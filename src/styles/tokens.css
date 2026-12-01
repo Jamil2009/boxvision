@@ -1,0 +1,68 @@
+/*
+ * Design tokens. One dark theme: the app is used in a gym next to a camera feed, where a
+ * light UI would glare and fight the video. Colours follow the validated reference palette
+ * (dataviz skill): series 1/2 for lead/rear hand, status amber for warnings.
+ */
+:root {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --page: #0d0d0d;
+  --surface: #1a1a19;
+  --surface-2: #222220;
+  --surface-3: #2c2c2a;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.14);
+
+  /* Ink */
+  --text: #f0efec;
+  --text-2: #c3c2b7;
+  --muted: #898781;
+
+  /* Data */
+  --lead: #3987e5;
+  --rear: #d95926;
+  --grid: #2c2c2a;
+  --axis: #383835;
+
+  /* Status (always paired with an icon and a label) */
+  --warning: #fab219;
+  --critical: #d03b3b;
+  --good: #0ca30c;
+
+  --focus: #3987e5;
+
+  /* Type */
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-md: 14px;
+  --fs-lg: 16px;
+  --fs-xl: 20px;
+  --fs-2xl: 28px;
+  --fs-hero: 56px;
+
+  /* Shape & space */
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --header-h: 56px;
+
+  /* Motion: short, ease-out, transform/opacity only */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --dur-fast: 120ms;
+  --dur: 200ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur: 0ms;
+  }
+}

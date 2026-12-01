@@ -1,0 +1,73 @@
+import { DEFAULT_ANALYZER_CONFIG, type AnalyzerConfig } from '../core/analyzer';
+import type { Stance } from '../core/types';
+import type { ModelVariant } from '../pose/poseEngine';
+
+export type Sensitivity = 'low' | 'medium' | 'high';
+
+export interface Settings {
+  stance: Stance;
+  sensitivity: Sensitivity;
+  /** Round length in seconds; 0 = no limit. */
+  roundLengthSec: number;
+  model: ModelVariant;
+  audioCues: boolean;
+  mirror: boolean;
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  stance: 'orthodox',
+  sensitivity: 'medium',
+  roundLengthSec: 180,
+  model: 'full',
+  audioCues: true,
+  mirror: true,
+};
+
+/** Minimum peak wrist speed per sensitivity level, m/s. Lower = counts softer punches. */
+export const SENSITIVITY_SPEED: Record<Sensitivity, number> = { low: 3.5, medium: 2.5, high: 1.8 };
+
+export const ROUND_LENGTHS = [0, 60, 120, 180] as const;
+
+export function analyzerConfigFor(settings: Settings): AnalyzerConfig {
+  return {
+    ...DEFAULT_ANALYZER_CONFIG,
+    stance: settings.stance,
+    punch: {
+      ...DEFAULT_ANALYZER_CONFIG.punch,
+      minPeakSpeed: SENSITIVITY_SPEED[settings.sensitivity],
+    },
+  };
+}
+
+const STORAGE_KEY = 'boxvision.settings.v1';
+
+const oneOf = <T>(value: unknown, options: readonly T[], fallback: T): T =>
+  options.includes(value as T) ? (value as T) : fallback;
+
+/** Reads settings from localStorage, keeping only valid values so a stale entry can't break the app. */
+export function loadSettings(): Settings {
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}');
+    if (typeof raw !== 'object' || raw === null) return DEFAULT_SETTINGS;
+    const r = raw as Record<string, unknown>;
+    const d = DEFAULT_SETTINGS;
+    return {
+      stance: oneOf(r.stance, ['orthodox', 'southpaw'] as const, d.stance),
+      sensitivity: oneOf(r.sensitivity, ['low', 'medium', 'high'] as const, d.sensitivity),
+      roundLengthSec: oneOf(r.roundLengthSec, ROUND_LENGTHS, d.roundLengthSec as 180),
+      model: oneOf(r.model, ['lite', 'full', 'heavy'] as const, d.model),
+      audioCues: typeof r.audioCues === 'boolean' ? r.audioCues : d.audioCues,
+      mirror: typeof r.mirror === 'boolean' ? r.mirror : d.mirror,
+    };
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
+}
+
+export function saveSettings(settings: Settings): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+  } catch {
+    // Private mode or quota: settings simply won't persist.
+  }
+}
