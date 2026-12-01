@@ -99,6 +99,7 @@ export class PoseEngine {
       t,
       image: image.map((p) => ({ x: p.x, y: p.y, z: p.z, visibility: p.visibility })),
       world: world.map((p) => ({ x: p.x, y: p.y, z: p.z })),
+      aspect: video.videoWidth > 0 ? video.videoWidth / video.videoHeight : 16 / 9,
     };
   }
 

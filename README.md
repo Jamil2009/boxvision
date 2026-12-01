@@ -2,7 +2,7 @@
 
 **An AI boxing coach that runs in the browser.** Point a phone at yourself and BoxVision counts your punches, measures how fast they are and warns you out loud when your guard drops. It works with a live camera or a recorded video. Nothing is uploaded: pose estimation runs on the device.
 
-> Status: v0.1 — rule-based detector, validated on synthetic data, first tests on real footage. See [Accuracy](#accuracy) for what is and isn't measured yet.
+> Status: v0.2. Detector v2 is calibrated and measured on hand-labelled real footage (F1 0.92 and 0.80). See [Accuracy](#accuracy).
 
 ## The problem
 
@@ -10,14 +10,15 @@ In a group class one coach watches 10–20 people. Beginners, and children espec
 
 ## What it does
 
-|                      |                                                                                                                     |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| **Punch counting**   | Lead and rear hand, live and per round                                                                              |
-| **Punch speed**      | Peak wrist speed in m/s for every punch                                                                             |
-| **Punch type**       | Straight, hook or uppercut (rule-based, v1)                                                                         |
-| **Guard monitor**    | A spoken "Hands up" when a hand stays below the jaw for over 0.5 s                                                  |
-| **Round report**     | Punch rate over time, speed of each punch, fatigue (speed at the end vs the start), type breakdown, CSV/JSON export |
-| **Framing feedback** | Tells you to step back or face the camera when the pose can't be measured reliably                                  |
+|                         |                                                                                                                     |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| **Punch counting**      | Lead and rear hand, live and per round                                                                              |
+| **Punch speed**         | Peak wrist speed in m/s for every punch                                                                             |
+| **Punch type**          | Straight, hook or uppercut (rule-based, v1)                                                                         |
+| **Guard monitor**       | A spoken "Hands up" when a hand stays below the jaw for over 0.5 s                                                  |
+| **Round report**        | Punch rate over time, speed of each punch, fatigue (speed at the end vs the start), type breakdown, CSV/JSON export |
+| **Framing feedback**    | Tells you to step back or face the camera when the pose can't be measured reliably                                  |
+| **Camera set-up guide** | Animated four-step guide before the first round: angle, height, framing, light                                      |
 
 ## How it works
 
@@ -40,11 +41,23 @@ camera / video ──► MediaPipe Pose (33 landmarks, image + metric 3D)
 
 **Smoothing.** Landmarks jitter by a few millimetres. A [One Euro filter](https://gery.casiez.net/1euro/) smooths them with a cutoff that rises with speed. It stays smooth when the hand is still and lags little during a punch. Tuning mattered: with the textbook parameters the filter flattened punch speed peaks by about 30 %.
 
-**Punch detection.** For each arm:
+**Punch detection (v2).** For each arm, how straight it is:
 
 $$\text{extension} = \frac{\lVert \text{wrist} - \text{shoulder} \rVert}{\lVert \text{elbow} - \text{shoulder} \rVert + \lVert \text{wrist} - \text{elbow} \rVert}$$
 
-This is 0.4 in guard and 1.0 with a straight arm, independent of body size and camera distance. A punch is an extension that rises by at least 0.12, reaches at least 0.5 and peaks at a wrist speed (relative to the shoulder) between a threshold (2.5 m/s by default) and 12 m/s. Anything faster is a tracking glitch. Retraction is also fast, but its extension decreases, so it never counts. A punch must also start from the guard. A fast swing beginning at belly height is a gesture, not a punch.
+This is ≈ 0.4 in guard and 1.0 with a straight arm, independent of body size and camera distance. It is measured twice and blended:
+
+- in **3D**, which is right when the arm points at the camera (a jab thrown at the lens);
+- in the **image plane**, which is right when the arm moves across the frame (filmed from the side). A straight arm stays a straight line in any projection, and MediaPipe's depth guess is weakest exactly in that view.
+
+The blend weight is how foreshortened the arm looks compared with its longest length seen so far.
+
+A punch is a **prominent, fast-rising peak** of extension: a rise of at least 0.08 above the recent minimum, at an average rate of at least 0.6 per second, to a peak of at least 0.7. Retraction never counts, because extension decreases during it. Four more rules came out of real footage:
+
+- A punch whose peak was reached still counts if the arm then disappears behind the body.
+- Two arms "punching" within 0.1 s are one punch: the more pronounced one is kept.
+- A punch must start from the guard. A fast swing beginning at belly height is a gesture, not a punch.
+- Speed (m/s) is measured and reported, but no longer required. In side views the 3D depth is too noisy to gate on it: v1 did, and missed a third of real punches.
 
 **Punch type.** Straight if the elbow opens past 145°. Otherwise uppercut if the wrist moves mainly upwards, and hook if it doesn't.
 
@@ -52,13 +65,38 @@ This is 0.4 in guard and 1.0 with a straight arm, independent of body size and c
 
 ## Accuracy
 
-| Test                                                          | Result                                                                                                                                               |
-| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Synthetic round, 60 fps, no noise (72 punches, all six types) | 100 % recall, 100 % precision, 100 % type accuracy                                                                                                   |
-| Synthetic round, 30 fps, 4 mm landmark noise                  | ≥ 95 % recall and precision (enforced by tests)                                                                                                      |
-| Real footage (3 phone clips, 8–19 s)                          | Runs end to end. Repeat runs of one clip differ by 1–2 punches when the browser skips frames (shown in the report). **Ground-truth counts pending.** |
+Measured on real phone footage against hand labels (`research/labels.json`), frame by frame, with the same code the app runs:
 
-The synthetic athlete (`src/core/synthetic.ts`) is a kinematic model: minimum-jerk hand paths and two-link arm IK, scripted with known punches. It is a regression test, not proof of real-world accuracy. The next step is to compare against counts made by hand and by a coach on real gym footage.
+```bash
+npm run eval
+```
+
+| Clip                      | Athlete's count     | Hand labels (sure + unsure) | v1 found | **v2 found** | v2 recall | v2 precision | v2 F1    |
+| ------------------------- | ------------------- | --------------------------- | -------- | ------------ | --------- | ------------ | -------- |
+| 1 — 10 s, side view       | 26                  | 24 + 6                      | 29       | **29**       | 96 %      | 88 %         | **0.92** |
+| 3 — 19 s, side view, fast | "many more than 28" | 38 + 20                     | 33       | **46**       | 84 %      | 76 %         | **0.80** |
+
+(v1 F1 on the same frames: 0.86 and 0.75. Detections on "unsure" moments count neither way. Pose model: MediaPipe Full. With Heavy, v2 scores 0.84 and 0.76; averaging both models gave no gain worth doubling the cost.)
+
+| Synthetic tests                             | Result                                      |
+| ------------------------------------------- | ------------------------------------------- |
+| Scripted round, 60 fps, all six punch types | ≥ 95 % recall, 100 % precision (unit tests) |
+| Same, 30 fps with 4 mm landmark noise       | ≥ 90 % recall, ≥ 95 % precision             |
+
+**Limits.** The labelled clips were filmed from the side and from behind, where one arm is hidden by the body: no pose model sees it reliably. That is why the app now opens with a camera set-up guide (front, 30° angle, chest height). Uppercuts with a deeply bent elbow are detected less reliably than straights and hooks. A trained classifier on labelled gym footage is the next step.
+
+### Research pipeline
+
+```bash
+# 1. Frame-exact pose extraction, every frame, any model (Python 3.12, mediapipe, opencv)
+python research/extract_landmarks.py data/raw/clip.mp4 --model full
+# 2. Replay through the app's analyser and list every punch
+npx tsx research/replay.ts data/raw/landmarks/clip.full.json
+# 3. Score against hand labels
+npm run eval
+```
+
+Footage and landmarks stay in `data/raw/` (git-ignored: they show real people).
 
 ## Run it
 

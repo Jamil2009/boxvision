@@ -3,6 +3,7 @@ import type { HandRole } from '../core/types';
 import { StatTile } from './controls';
 import { formatClock, formatSpeed, punchName } from './format';
 import { Icon } from './Icon';
+import { GuideLink } from './SetupGuide';
 
 interface LivePanelProps {
   source: SourceKind | null;
@@ -12,6 +13,7 @@ interface LivePanelProps {
   onCamera: () => void;
   onUpload: () => void;
   onDemo: () => void;
+  onGuide: () => void;
   onToggleRound: () => void;
 }
 
@@ -32,6 +34,7 @@ export function LivePanel({
   onCamera,
   onUpload,
   onDemo,
+  onGuide,
   onToggleRound,
 }: LivePanelProps) {
   const running = phase === 'running';
@@ -48,7 +51,10 @@ export function LivePanel({
   return (
     <>
       <div className="panel__section">
-        <div className="panel__heading">Input</div>
+        <div className="panel__heading">
+          Input
+          <GuideLink onClick={onGuide} label="Set-up guide" />
+        </div>
         <div className="segmented" role="group" aria-label="Input source">
           <button
             type="button"

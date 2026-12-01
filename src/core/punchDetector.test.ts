@@ -75,10 +75,12 @@ describe('PunchDetector', () => {
     expect(feed(new PunchDetector(), double, 1200)).toHaveLength(2);
   });
 
-  it('rejects physically impossible speeds as tracking glitches', () => {
+  it('caps physically impossible speeds instead of reporting them', () => {
     // Same jab shape, but a landmark jump covers it within one 60 fps frame (~21 m/s).
     const glitch = (t: number) => (t < 200 ? 0.4 : t < 400 ? 0.98 - 0.58 * ((t - 200) / 200) : 0.4);
-    expect(feed(new PunchDetector(), glitch, 1000)).toHaveLength(0);
+    const punches = feed(new PunchDetector(), glitch, 1000);
+    expect(punches).toHaveLength(1);
+    expect(punches[0]?.peakSpeed).toBeLessThanOrEqual(DEFAULT_PUNCH_CONFIG.maxPlausibleSpeed);
   });
 
   it('ignores a slow reach to full extension', () => {
@@ -89,6 +91,19 @@ describe('PunchDetector', () => {
   it('ignores small fast twitches', () => {
     const twitch = (t: number) => 0.4 + 0.06 * Math.sin(t / 20);
     expect(feed(new PunchDetector(), twitch, 2000)).toHaveLength(0);
+  });
+
+  it('still counts a punch when the arm is lost right after its peak', () => {
+    const d = new PunchDetector();
+    // Rise to full extension, then tracking drops out (arms crossing) before any retraction.
+    feed(d, (t) => (t < 200 ? 0.4 : t < 300 ? 0.4 + 0.58 * ((t - 200) / 100) : 0.98), 320);
+    expect(d.finish()).not.toBeNull();
+  });
+
+  it('does not invent a punch when the arm is lost mid-rise', () => {
+    const d = new PunchDetector();
+    feed(d, (t) => (t < 200 ? 0.4 : 0.4 + 0.2 * ((t - 200) / 100)), 230);
+    expect(d.finish()).toBeNull();
   });
 
   it('can be reset mid-punch', () => {

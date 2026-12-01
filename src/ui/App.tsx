@@ -10,7 +10,9 @@ import { loadSettings, saveSettings, type Settings } from '../app/settings';
 import { BrandMark, Icon } from './Icon';
 import { LivePanel } from './LivePanel';
 import { Report } from './Report';
+import { isGuideDismissed } from '../app/guideStorage';
 import { SettingsPanel } from './SettingsPanel';
+import { SetupGuide } from './SetupGuide';
 import { Stage } from './Stage';
 
 const EMPTY_SNAPSHOT: Snapshot = {
@@ -158,6 +160,28 @@ export function App() {
     };
   }, [attach]);
 
+  // The set-up guide runs before the first camera round or video, then whenever asked for.
+  const [guide, setGuide] = useState<'camera' | 'file' | 'info' | null>(null);
+  const withGuide = useCallback((purpose: 'camera' | 'file', go: () => void) => {
+    if (isGuideDismissed()) go();
+    else setGuide(purpose);
+  }, []);
+  const finishGuide = useCallback(() => {
+    const purpose = guide;
+    setGuide(null);
+    if (purpose === 'camera') void startCamera();
+    if (purpose === 'file') pickFile();
+  }, [guide, startCamera, pickFile]);
+  const openCamera = useCallback(() => {
+    withGuide('camera', () => void startCamera());
+  }, [withGuide, startCamera]);
+  const openFile = useCallback(() => {
+    withGuide('file', pickFile);
+  }, [withGuide, pickFile]);
+  const showGuide = useCallback(() => {
+    setGuide('info');
+  }, []);
+
   const running = snapshot.phase === 'running';
   const engineReady = source === 'demo' || engine.state === 'ready';
   const canStart = source !== null && sourceReady && engineReady;
@@ -190,7 +214,7 @@ export function App() {
         <div className="brand">
           <BrandMark />
           BoxVision
-          <span className="brand__version">v0.1</span>
+          <span className="brand__version">v0.2</span>
         </div>
         <div className="privacy-note">
           <Icon name="lock" size={15} />
@@ -221,9 +245,10 @@ export function App() {
           snapshot={snapshot}
           roundLengthSec={source === 'file' ? 0 : settings.roundLengthSec}
           error={error}
-          onCamera={() => void startCamera()}
-          onUpload={pickFile}
+          onCamera={openCamera}
+          onUpload={openFile}
           onDemo={startDemo}
+          onGuide={showGuide}
         />
         <aside className="panel" aria-label="Round controls and live statistics">
           <LivePanel
@@ -231,9 +256,10 @@ export function App() {
             phase={snapshot.phase}
             canStart={canStart}
             snapshot={snapshot}
-            onCamera={() => void startCamera()}
-            onUpload={pickFile}
+            onCamera={openCamera}
+            onUpload={openFile}
             onDemo={startDemo}
+            onGuide={showGuide}
             onToggleRound={toggleRound}
           />
           <SettingsPanel
@@ -253,6 +279,17 @@ export function App() {
         onChange={(e) => {
           void onFileChosen(e.target.files?.[0]);
           e.target.value = '';
+        }}
+      />
+
+      <SetupGuide
+        open={guide !== null}
+        finishLabel={
+          guide === 'camera' ? 'Start camera' : guide === 'file' ? 'Choose video' : 'Done'
+        }
+        onFinish={finishGuide}
+        onClose={() => {
+          setGuide(null);
         }}
       />
 

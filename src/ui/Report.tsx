@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import type { RoundResult } from '../app/controller';
-import { SENSITIVITY_SPEED } from '../app/settings';
 import { punchesToCsv, sessionToJson } from '../core/exportData';
 import { KINDS, MIN_PUNCHES_FOR_FATIGUE, ROLES, summarize } from '../core/summary';
 import { RateChart, SpeedChart } from './charts';
@@ -194,9 +193,9 @@ export function Report({ result, onNewRound }: { result: RoundResult; onNewRound
               landmarks in each frame, on this device.
             </p>
             <p>
-              <strong>Punch.</strong> The arm's extension (shoulder-to-wrist distance ÷ arm length)
-              rises fast and the wrist peaks above {SENSITIVITY_SPEED[result.settings.sensitivity]}{' '}
-              m/s relative to the shoulder.
+              <strong>Punch.</strong> A fast, pronounced straightening of the arm, measured both in
+              the image and in 3D so it works from the front and from the side (
+              {result.settings.sensitivity} sensitivity). Two arms at the same instant count once.
             </p>
             <p>
               <strong>Type.</strong> Straight if the elbow opens past 145°, uppercut if the wrist

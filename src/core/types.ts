@@ -21,6 +21,8 @@ export interface PoseFrame {
   image: ImageLandmark[];
   /** Metric 3D coordinates; used for speed and angles, so they don't depend on camera distance. */
   world: Vec3[];
+  /** Frame width ÷ height, to measure image distances undistorted. Defaults to 16:9. */
+  aspect?: number;
 }
 
 /** Anatomical side of the athlete (not the side of the screen). */

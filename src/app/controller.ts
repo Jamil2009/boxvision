@@ -363,6 +363,10 @@ export class AnalysisController {
   stopRound(): void {
     if (this.phase !== 'running' || !this.source) return;
     const durationMs = Math.max(0, this.lastClock - this.roundStartClock);
+    // Punches are held briefly to drop two-arm duplicates; collect the last ones.
+    for (const p of this.analyzer.flush()) {
+      this.punches.push({ ...p, t: p.t - this.roundStartClock });
+    }
     this.phase = 'idle';
     if (this.source === 'file') {
       this.video.pause();

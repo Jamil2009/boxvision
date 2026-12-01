@@ -3,6 +3,7 @@ import type { EngineStatus, Snapshot, SourceKind } from '../app/controller';
 import type { TrackingQuality } from '../core/analyzer';
 import { formatClock, ROLE_LABEL } from './format';
 import { Icon } from './Icon';
+import { GuideLink } from './SetupGuide';
 
 interface StageProps {
   videoRef: RefObject<HTMLVideoElement | null>;
@@ -17,6 +18,7 @@ interface StageProps {
   onCamera: () => void;
   onUpload: () => void;
   onDemo: () => void;
+  onGuide: () => void;
 }
 
 export function Stage({
@@ -32,6 +34,7 @@ export function Stage({
   onCamera,
   onUpload,
   onDemo,
+  onGuide,
 }: StageProps) {
   const usesVideo = source === 'camera' || source === 'file';
   const running = snapshot.phase === 'running';
@@ -129,6 +132,7 @@ export function Stage({
                 Try the demo
               </button>
             </div>
+            <GuideLink onClick={onGuide} />
           </div>
         </div>
       )}

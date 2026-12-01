@@ -24,7 +24,16 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 /** Minimum peak wrist speed per sensitivity level, m/s. Lower = counts softer punches. */
-export const SENSITIVITY_SPEED: Record<Sensitivity, number> = { low: 3.5, medium: 2.5, high: 1.8 };
+/**
+ * How pronounced and how fast an arm extension must be to count as a punch. Medium is the
+ * setting calibrated on hand-labelled clips; Low ignores half-hearted shots, High counts short
+ * close-range ones.
+ */
+export const SENSITIVITY: Record<Sensitivity, { minGain: number; minRiseRate: number }> = {
+  low: { minGain: 0.12, minRiseRate: 1.0 },
+  medium: { minGain: 0.08, minRiseRate: 0.6 },
+  high: { minGain: 0.06, minRiseRate: 0.45 },
+};
 
 export const ROUND_LENGTHS = [0, 60, 120, 180] as const;
 
@@ -34,7 +43,7 @@ export function analyzerConfigFor(settings: Settings): AnalyzerConfig {
     stance: settings.stance,
     punch: {
       ...DEFAULT_ANALYZER_CONFIG.punch,
-      minPeakSpeed: SENSITIVITY_SPEED[settings.sensitivity],
+      ...SENSITIVITY[settings.sensitivity],
     },
   };
 }

@@ -1,66 +1,68 @@
 import type { PunchKind, Vec3 } from './types';
 
 /**
- * Rule-based punch detector for one arm (v1).
+ * Punch detector for one arm (v2).
  *
- * The signal is the arm's *extension*: shoulder→wrist distance divided by the arm's own
- * length (upper arm + forearm), so 0.4 ≈ guard and 1.0 = fully straight. Using a ratio makes
- * the detector independent of the athlete's size and distance from the camera.
+ * The signal is the arm's *extension*: how straight the arm is, from 0.4 (folded, in guard)
+ * to 1.0 (fully straight). The analyser blends two estimates of it: straightness in the image
+ * (robust when the arm moves across the frame, e.g. filmed from the side) and in metric 3D
+ * (needed when the arm points at the camera). See analyzer.ts.
  *
- * A punch is an extension that
- *   1. rises by at least `minGain` above its recent minimum,
- *   2. while the wrist moves faster than `triggerSpeed`,
- *   3. reaches at least `minExtension`, and
- *   4. peaks at a wrist speed of at least `minPeakSpeed`.
- * It ends as soon as the extension falls `retractDrop` below its peak. The retraction that
- * follows is fast too, but extension *decreases* during it, so it never starts a new punch.
+ * A punch is a *prominent, fast-rising peak* of extension:
+ *   1. it rises at least `minGain` above its recent minimum,
+ *   2. at an average rate of at least `minRiseRate` per second,
+ *   3. and peaks at `minExtension` or more.
+ * It ends when extension falls `retractDrop` below the peak (or tracking is lost right after
+ * the peak, which happens when the arms cross). The retraction itself never counts: extension
+ * decreases during it.
  *
- * Type is a heuristic: a nearly straight elbow means a straight punch; otherwise a mostly
- * upward wrist velocity means an uppercut, and anything else is a hook. Version 2 replaces
- * this with a classifier trained on labelled footage.
+ * v1 gated on wrist speed in m/s instead. Measured against hand-labelled footage, that missed a
+ * third of real punches filmed from the side, where MediaPipe's depth estimate (and so the
+ * metric speed) is poor. Speed is still measured and reported, just not trusted as a gate.
  */
 export interface PunchDetectorConfig {
-  /** Peak wrist speed a movement must reach to count as a punch, m/s. */
-  minPeakSpeed: number;
-  /**
-   * Peaks above this are tracking glitches (a landmark jumping between body parts), not
-   * punches: elite boxers' fists peak around 9–10 m/s. m/s.
-   */
-  maxPlausibleSpeed: number;
-  /** Wrist speed at which a rising extension starts being tracked, m/s. */
-  triggerSpeed: number;
   /** Required rise of extension above its recent minimum. */
   minGain: number;
+  /** Required average rise rate of extension, per second (separates punches from reaches). */
+  minRiseRate: number;
   /** Extension the arm must reach at its peak. */
   minExtension: number;
   /** Fall from peak extension that marks the end of the punch. */
   retractDrop: number;
-  /** A tracked extension longer than this is closed (a reach, not a punch). */
+  /** A rise that lasts longer than this is closed and judged as is, ms. */
   maxDurationMs: number;
   /** Look-back window for the "recent minimum" extension, ms. */
   baselineWindowMs: number;
+  /** Optional speed gate, m/s. 0 disables it (default). */
+  minPeakSpeed: number;
+  /** Reported speeds are capped here: faster readings are tracking noise, m/s. */
+  maxPlausibleSpeed: number;
   /** Elbow angle at or above which a punch counts as straight, degrees. */
   straightElbowDeg: number;
   /** Upward speed must exceed horizontal speed by this factor for an uppercut. */
   uppercutRatio: number;
 }
 
+/** Calibrated on hand-labelled clips (research/labels.json); see README › Accuracy. */
 export const DEFAULT_PUNCH_CONFIG: PunchDetectorConfig = {
-  minPeakSpeed: 2.5,
-  maxPlausibleSpeed: 12,
-  triggerSpeed: 1.2,
-  minGain: 0.12,
-  minExtension: 0.5,
+  minGain: 0.08,
+  minRiseRate: 0.6,
+  minExtension: 0.7,
   retractDrop: 0.05,
-  maxDurationMs: 800,
-  baselineWindowMs: 600,
+  maxDurationMs: 600,
+  baselineWindowMs: 500,
+  minPeakSpeed: 0,
+  maxPlausibleSpeed: 12,
   straightElbowDeg: 145,
   uppercutRatio: 1.2,
 };
 
-/** Measurements for one arm in one frame, all in world (metric) coordinates. */
+/** Extension within this of the minimum still counts as "at rest" when timing a rise. */
+const BASELINE_TOLERANCE = 0.01;
+
 export interface ArmSample {
   t: number;
+  /** Blended arm straightness, 0…1. */
   extension: number;
   /** Wrist velocity relative to the shoulder, m/s. y grows downwards. */
   velocity: Vec3;
@@ -74,6 +76,8 @@ export interface DetectedPunch {
   peakSpeed: number;
   durationMs: number;
   elbowAngle: number;
+  /** Rise of extension above its baseline: how pronounced the punch was. */
+  gain: number;
 }
 
 interface ActivePunch {
@@ -83,6 +87,8 @@ interface ActivePunch {
   maxExtT: number;
   peakSpeed: number;
   peakVelocity: Vec3;
+  riseSpeedSum: number;
+  riseSamples: number;
   maxElbow: number;
 }
 
@@ -120,6 +126,19 @@ export class PunchDetector {
     this.active = null;
   }
 
+  /**
+   * Call when the arm stops being tracked. A punch whose peak was already reached still
+   * counts: arms often occlude each other right after full extension.
+   */
+  finish(): DetectedPunch | null {
+    const a = this.active;
+    this.reset();
+    if (!a) return null;
+    const gain = a.maxExt - a.baseline;
+    if (gain < this.config.minGain || a.maxExt < this.config.minExtension) return null;
+    return this.toPunch(a);
+  }
+
   push(s: ArmSample): DetectedPunch | null {
     const rising = this.prevExt !== null && s.extension > this.prevExt;
     this.prevExt = s.extension;
@@ -133,20 +152,17 @@ export class PunchDetector {
     }
 
     if (this.active === null) {
-      const baseline = this.recentMin();
-      if (
-        rising &&
-        s.speed >= this.config.triggerSpeed &&
-        s.extension - baseline >= this.config.minGain
-      ) {
-        const baselineT = this.history.find((h) => h.ext === baseline)?.t ?? s.t;
+      const base = this.recentMin();
+      if (rising && s.extension - base.ext >= this.config.minGain / 2) {
         this.active = {
-          startT: baselineT,
-          baseline,
+          startT: base.t,
+          baseline: base.ext,
           maxExt: s.extension,
           maxExtT: s.t,
           peakSpeed: s.speed,
           peakVelocity: s.velocity,
+          riseSpeedSum: s.speed,
+          riseSamples: 1,
           maxElbow: s.elbowAngle,
         };
       }
@@ -158,10 +174,14 @@ export class PunchDetector {
       a.maxExt = s.extension;
       a.maxExtT = s.t;
     }
-    // Only the outward phase counts towards peak speed and direction.
-    if (rising && s.speed > a.peakSpeed) {
-      a.peakSpeed = s.speed;
-      a.peakVelocity = s.velocity;
+    // Only the outward phase counts towards speed and direction.
+    if (rising) {
+      a.riseSpeedSum += s.speed;
+      a.riseSamples += 1;
+      if (s.speed > a.peakSpeed) {
+        a.peakSpeed = s.speed;
+        a.peakVelocity = s.velocity;
+      }
     }
     a.maxElbow = Math.max(a.maxElbow, s.elbowAngle);
 
@@ -173,25 +193,41 @@ export class PunchDetector {
     // Restart the baseline from here so a double jab needs a real second extension.
     this.history = [{ t: s.t, ext: s.extension }];
 
+    const gain = a.maxExt - a.baseline;
+    const riseSec = Math.max((a.maxExtT - a.startT) / 1000, 1e-3);
+    const punch = this.toPunch(a);
     const isPunch =
-      a.peakSpeed >= this.config.minPeakSpeed &&
-      a.peakSpeed <= this.config.maxPlausibleSpeed &&
+      gain >= this.config.minGain &&
+      gain / riseSec >= this.config.minRiseRate &&
       a.maxExt >= this.config.minExtension &&
-      a.maxExt - a.baseline >= this.config.minGain;
-    if (!isPunch) return null;
+      punch.peakSpeed >= this.config.minPeakSpeed;
+    return isPunch ? punch : null;
+  }
 
+  private toPunch(a: ActivePunch): DetectedPunch {
+    // A single noisy frame can spike the peak; bound it by the mean speed of the rise.
+    const meanRise = a.riseSpeedSum / a.riseSamples;
+    const speed = Math.min(a.peakSpeed, 2.5 * meanRise, this.config.maxPlausibleSpeed);
     return {
       t: a.maxExtT,
       kind: classifyPunch(a.maxElbow, a.peakVelocity, this.config),
-      peakSpeed: a.peakSpeed,
+      peakSpeed: speed,
       durationMs: a.maxExtT - a.startT,
       elbowAngle: a.maxElbow,
+      gain: a.maxExt - a.baseline,
     };
   }
 
-  private recentMin(): number {
+  /**
+   * The recent minimum extension, timed at the *last* moment the arm was still at it: the
+   * start of the rise. Timing it at the first moment would stretch the rise over however long
+   * the athlete held the guard and make a quick punch look slow.
+   */
+  private recentMin(): { t: number; ext: number } {
     let min = Infinity;
     for (const h of this.history) min = Math.min(min, h.ext);
-    return min;
+    let start = this.history[0] ?? { t: 0, ext: Infinity };
+    for (const h of this.history) if (h.ext <= min + BASELINE_TOLERANCE) start = h;
+    return { t: start.t, ext: min };
   }
 }

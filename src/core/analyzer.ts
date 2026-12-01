@@ -1,6 +1,11 @@
 import { ARM, LM } from './landmarks';
 import { OneEuroFilter, OneEuroFilter3, type OneEuroParams } from './oneEuroFilter';
-import { DEFAULT_PUNCH_CONFIG, PunchDetector, type PunchDetectorConfig } from './punchDetector';
+import {
+  DEFAULT_PUNCH_CONFIG,
+  PunchDetector,
+  type DetectedPunch,
+  type PunchDetectorConfig,
+} from './punchDetector';
 import type {
   ArmReading,
   GuardDropEvent,
@@ -31,8 +36,13 @@ export interface AnalyzerConfig {
    * the wrist above it.
    */
   chestLineRatio: number;
-  /** Landmarks below this visibility are treated as not tracked. */
+  /** Face and hip landmarks below this visibility are treated as not tracked. */
   minVisibility: number;
+  /**
+   * Arm landmarks need less: the model's confidence drops to 0.3–0.4 whenever the arms cross,
+   * which is exactly when punches are thrown. Measured on labelled clips.
+   */
+  minArmVisibility: number;
   /**
    * How far outside the frame a landmark may sit and still count, in normalised units.
    * MediaPipe extrapolates body parts beyond the edge; those guesses are not measurements.
@@ -40,6 +50,13 @@ export interface AnalyzerConfig {
   frameMargin: number;
   /** A gap between frames longer than this resets all motion state, ms. */
   maxGapMs: number;
+  /** Extension is averaged over this window to remove single-frame jitter, ms. */
+  smoothingMs: number;
+  /**
+   * Punches from the two hands closer than this are one punch seen twice (the other arm
+   * moves too, or the model swaps arms); the more pronounced one is kept, ms.
+   */
+  dedupeWindowMs: number;
 }
 
 export const DEFAULT_ANALYZER_CONFIG: AnalyzerConfig = {
@@ -50,16 +67,20 @@ export const DEFAULT_ANALYZER_CONFIG: AnalyzerConfig = {
   guardLineRatio: 0.75,
   chestLineRatio: 0.45,
   minVisibility: 0.5,
+  minArmVisibility: 0.3,
   frameMargin: 0.02,
   maxGapMs: 250,
+  smoothingMs: 50,
+  dedupeWindowMs: 100,
 };
 
 /** A landmark is usable when the model is confident and it lies inside the frame. */
 export function isReliable(
   p: ImageLandmark | undefined,
   config: Pick<AnalyzerConfig, 'minVisibility' | 'frameMargin'>,
+  minVisibility = config.minVisibility,
 ): boolean {
-  if (!p || p.visibility < config.minVisibility) return false;
+  if (!p || p.visibility < minVisibility) return false;
   const m = config.frameMargin;
   return p.x >= -m && p.x <= 1 + m && p.y >= -m && p.y <= 1 + m;
 }
@@ -75,6 +96,8 @@ export type TrackingQuality = 'none' | 'good' | 'partial' | 'faceHidden';
 const WORLD_FILTER: OneEuroParams = { minCutoff: 1.2, beta: 4, dCutoff: 2 };
 /** Normalised image coordinates move ~3× less per second than metres do. */
 const IMAGE_FILTER: OneEuroParams = { minCutoff: 1.0, beta: 2.0, dCutoff: 1.0 };
+/** How quickly the "longest the arm has looked" reference forgets, seconds. */
+const ARM_REFERENCE_DECAY_S = 20;
 
 export interface FrameResult {
   punches: PunchEvent[];
@@ -90,6 +113,28 @@ export function roleOf(side: Side, stance: Stance): HandRole {
 
 const UNTRACKED: ArmReading = { extension: 0, speed: 0, guardDown: false, tracked: false };
 
+/** Image-space distance, corrected for the frame's aspect ratio. */
+const dist2 = (a: ImageLandmark, b: ImageLandmark, aspect: number): number =>
+  Math.hypot((a.x - b.x) * aspect, a.y - b.y);
+
+/** Elbow angle in the image plane, degrees. */
+function angle2(s: ImageLandmark, e: ImageLandmark, w: ImageLandmark, aspect: number): number {
+  const flat = (p: ImageLandmark): Vec3 => ({ x: p.x * aspect, y: p.y, z: 0 });
+  return angleDeg(flat(s), flat(e), flat(w));
+}
+
+/** Average shoulder-to-hip length in the image, the body's own ruler; null without hips. */
+function torsoLength(frame: PoseFrame, aspect: number, config: AnalyzerConfig): number | null {
+  const im = frame.image;
+  const sL = im[LM.leftShoulder];
+  const sR = im[LM.rightShoulder];
+  const hL = im[LM.leftHip];
+  const hR = im[LM.rightHip];
+  if (!sL || !sR || !hL || !hR) return null;
+  if (!isReliable(hL, config) || !isReliable(hR, config)) return null;
+  return (dist2(sL, hL, aspect) + dist2(sR, hR, aspect)) / 2 || null;
+}
+
 class ArmTracker {
   readonly detector: PunchDetector;
   private readonly shoulder = new OneEuroFilter3(WORLD_FILTER);
@@ -97,18 +142,22 @@ class ArmTracker {
   private readonly wrist = new OneEuroFilter3(WORLD_FILTER);
   private readonly wristImageY = new OneEuroFilter(IMAGE_FILTER);
   private prevRel: Vec3 | null = null;
+  /** Longest this arm has looked in the image (in torso lengths): "fully in the image plane". */
+  private armReference = 0;
+  private lastTorso: number | null = null;
+  private recentExtension: { t: number; ext: number }[] = [];
 
   private belowSince: number | null = null;
   private aboveSince: number | null = null;
   private inDrop = false;
+  /** Recent "was the hand above chest level?" samples; null when the hips aren't visible. */
+  private handsUp: { t: number; up: boolean | null }[] = [];
 
   constructor(punch: PunchDetectorConfig) {
     this.detector = new PunchDetector(punch);
   }
 
-  /** Recent "was the hand above chest level?" samples; null when the hips aren't visible. */
-  private handsUp: { t: number; up: boolean | null }[] = [];
-
+  /** Clears motion state; the arm-length reference survives short tracking gaps. */
   reset(): void {
     this.detector.reset();
     this.shoulder.reset();
@@ -116,6 +165,7 @@ class ArmTracker {
     this.wrist.reset();
     this.wristImageY.reset();
     this.prevRel = null;
+    this.recentExtension = [];
     this.belowSince = null;
     this.aboveSince = null;
     this.inDrop = false;
@@ -128,31 +178,60 @@ class ArmTracker {
     side: Side,
     dtSec: number,
     config: AnalyzerConfig,
-  ): {
-    reading: ArmReading;
-    punch: ReturnType<PunchDetector['push']>;
-    dropStartedAt: number | null;
-  } {
+  ): { reading: ArmReading; punch: DetectedPunch | null; dropStartedAt: number | null } {
     const idx = ARM[side];
-    const visible = [idx.shoulder, idx.elbow, idx.wrist].every((i) =>
-      isReliable(frame.image[i], config),
-    );
+    const sI = frame.image[idx.shoulder];
+    const eI = frame.image[idx.elbow];
+    const wI = frame.image[idx.wrist];
     const sW = frame.world[idx.shoulder];
     const eW = frame.world[idx.elbow];
     const wW = frame.world[idx.wrist];
-    const wI = frame.image[idx.wrist];
-    if (!visible || !sW || !eW || !wW || !wI) {
+    const visible = [sI, eI, wI].every((p) => isReliable(p, config, config.minArmVisibility));
+    if (!visible || !sI || !eI || !wI || !sW || !eW || !wW) {
+      // A punch already at its peak still counts when the arm disappears behind the body.
+      let punch = this.detector.finish();
+      if (punch && this.startedBelowChest(punch.t - punch.durationMs)) punch = null;
       this.reset();
-      return { reading: UNTRACKED, punch: null, dropStartedAt: null };
+      return { reading: UNTRACKED, punch, dropStartedAt: null };
     }
 
-    const s = this.shoulder.filter(sW, dtSec);
-    const e = this.elbow.filter(eW, dtSec);
-    const w = this.wrist.filter(wW, dtSec);
+    const aspect = frame.aspect ?? 16 / 9;
 
+    // Straightness in 3D (right when the arm points at the camera) and in the image (right
+    // when it moves across the frame, where MediaPipe's depth guess is weakest).
+    const ext3 = distance(sW, wW) / (distance(sW, eW) + distance(eW, wW) || 1);
+    const ext2 = dist2(sI, wI, aspect) / (dist2(sI, eI, aspect) + dist2(eI, wI, aspect) || 1);
+    const torso = torsoLength(frame, aspect, config) ?? this.lastTorso;
+    let inPlane = 0;
+    if (torso) {
+      this.lastTorso = torso;
+      const armLen2 = (dist2(sI, eI, aspect) + dist2(eI, wI, aspect)) / torso;
+      this.armReference = Math.max(
+        this.armReference * Math.exp(-dtSec / ARM_REFERENCE_DECAY_S),
+        armLen2,
+      );
+      // 1 = the arm lies in the image plane; near 0 = it points at the lens (foreshortened).
+      const foreshortening = armLen2 / (this.armReference || 1);
+      inPlane = Math.min(1, Math.max(0, (foreshortening - 0.35) / 0.35));
+    }
+    const rawExtension = inPlane * ext2 + (1 - inPlane) * ext3;
+    const elbowAngle = inPlane * angle2(sI, eI, wI, aspect) + (1 - inPlane) * angleDeg(sW, eW, wW);
+
+    this.recentExtension.push({ t: frame.t, ext: rawExtension });
+    while (
+      this.recentExtension.length > 1 &&
+      frame.t - (this.recentExtension[0]?.t ?? frame.t) > config.smoothingMs
+    ) {
+      this.recentExtension.shift();
+    }
+    const extension =
+      this.recentExtension.reduce((sum, r) => sum + r.ext, 0) / this.recentExtension.length;
+
+    // Speed comes from filtered metric coordinates; it is reported, not used as a gate.
+    const s = this.shoulder.filter(sW, dtSec);
+    const w = this.wrist.filter(wW, dtSec);
+    this.elbow.filter(eW, dtSec);
     const rel = sub(w, s);
-    const armLength = distance(s, e) + distance(e, w);
-    const extension = armLength > 0 ? length(rel) / armLength : 0;
     const velocity =
       this.prevRel && dtSec > 0 ? scale(sub(rel, this.prevRel), 1 / dtSec) : { x: 0, y: 0, z: 0 };
     this.prevRel = rel;
@@ -161,16 +240,13 @@ class ArmTracker {
     const wristY = this.wristImageY.filter(wI.y, dtSec);
     this.recordHandsUp(frame, wristY, config);
 
-    let punch = this.detector.push({
-      t: frame.t,
-      extension,
-      velocity,
-      speed,
-      elbowAngle: angleDeg(s, e, w),
-    });
+    let punch = this.detector.push({ t: frame.t, extension, velocity, speed, elbowAngle });
     // Punches are thrown from the guard. A fast arm swing that starts at belly height is a
     // gesture (reaching, waving, adjusting a glove), not a punch.
     if (punch && this.startedBelowChest(punch.t - punch.durationMs)) punch = null;
+    // A punch legitimately takes the hand below the jaw (straights from the side, body shots);
+    // the guard clock restarts once it is counted.
+    if (punch) this.belowSince = null;
 
     const dropStartedAt = this.updateGuard(frame, wristY, config);
 
@@ -187,7 +263,7 @@ class ArmTracker {
     const hL = frame.image[LM.leftHip];
     const hR = frame.image[LM.rightHip];
     let up: boolean | null = null;
-    if (sL && sR && isReliable(hL, config) && isReliable(hR, config) && hL && hR) {
+    if (sL && sR && hL && hR && isReliable(hL, config) && isReliable(hR, config)) {
       const shoulderY = (sL.y + sR.y) / 2;
       const hipY = (hL.y + hR.y) / 2;
       up = wristY < shoulderY + config.chestLineRatio * (hipY - shoulderY);
@@ -220,13 +296,18 @@ class ArmTracker {
     const mouthY = (mouthL.y + mouthR.y) / 2;
     const shoulderY = (shL.y + shR.y) / 2;
     const guardLine = mouthY + config.guardLineRatio * (shoulderY - mouthY);
-    // While punching the hand legitimately leaves the guard (uppercuts start low).
-    const below = wristY > guardLine && !this.detector.isActive;
+    const below = wristY > guardLine;
 
     if (below) {
       this.aboveSince = null;
       this.belowSince ??= frame.t;
-      if (!this.inDrop && frame.t - this.belowSince >= config.guardGraceMs) {
+      // A hand passing low during a punch (an uppercut's dip) is not a dropped guard; one that
+      // stays low past the grace period is, and the drop is timed from when it went down.
+      if (
+        !this.inDrop &&
+        !this.detector.isActive &&
+        frame.t - this.belowSince >= config.guardGraceMs
+      ) {
         this.inDrop = true;
         return this.belowSince;
       }
@@ -244,6 +325,18 @@ class ArmTracker {
   }
 }
 
+interface PendingPunch {
+  side: Side;
+  punch: DetectedPunch;
+}
+
+/**
+ * How long a detected punch is held before it is reported, ms. A punch is finalised when its
+ * arm starts retracting, up to ~200 ms after its peak; holding it this long lets a duplicate
+ * from the other arm (same moment, smaller rise) be dropped instead of double-counted.
+ */
+const RELEASE_DELAY_MS = 250;
+
 /**
  * Turns a stream of pose frames into punch and guard events. Pure and synchronous:
  * the same frames always give the same events, which is what makes it unit-testable
@@ -256,6 +349,7 @@ export class SessionAnalyzer {
   private nextPunchId = 1;
   private nextDropId = 1;
   private lastResult: FrameResult | null = null;
+  private pending: PendingPunch[] = [];
 
   constructor(config: AnalyzerConfig = DEFAULT_ANALYZER_CONFIG) {
     this.config = config;
@@ -274,10 +368,18 @@ export class SessionAnalyzer {
     this.arms.right.reset();
     this.prevT = null;
     this.lastResult = null;
+    this.pending = [];
     if (resetIds) {
       this.nextPunchId = 1;
       this.nextDropId = 1;
     }
+  }
+
+  /** Releases punches still held for de-duplication. Call at the end of a session. */
+  flush(): PunchEvent[] {
+    const out = this.pending.map((p) => this.toEvent(p));
+    this.pending = [];
+    return out;
   }
 
   push(frame: PoseFrame): FrameResult {
@@ -285,17 +387,19 @@ export class SessionAnalyzer {
     if (this.lastResult && frame.t === this.prevT) {
       return { ...this.lastResult, punches: [], guardDrops: [] };
     }
+    const released: PunchEvent[] = [];
     if (
       this.prevT !== null &&
       (frame.t <= this.prevT || frame.t - this.prevT > this.config.maxGapMs)
     ) {
+      released.push(...this.flush());
       this.reset();
     }
     const dtSec = this.prevT === null ? 0 : (frame.t - this.prevT) / 1000;
     this.prevT = frame.t;
 
     const result: FrameResult = {
-      punches: [],
+      punches: released,
       guardDrops: [],
       arms: { left: UNTRACKED, right: UNTRACKED },
       quality: 'none',
@@ -310,12 +414,15 @@ export class SessionAnalyzer {
         this.config,
       );
       result.arms[side] = reading;
-      if (punch) {
-        result.punches.push({ id: this.nextPunchId++, side, role, ...punch });
-      }
+      if (punch) this.hold(side, punch);
       if (dropStartedAt !== null) {
         result.guardDrops.push({ id: this.nextDropId++, t: dropStartedAt, side, role });
       }
+    }
+
+    while (this.pending[0] && frame.t - this.pending[0].punch.t > RELEASE_DELAY_MS) {
+      const p = this.pending.shift();
+      if (p) result.punches.push(this.toEvent(p));
     }
 
     const face =
@@ -329,5 +436,34 @@ export class SessionAnalyzer {
           : 'faceHidden';
     this.lastResult = result;
     return result;
+  }
+
+  /** Queues a punch, dropping it or a held one if both arms "punched" at the same moment. */
+  private hold(side: Side, punch: DetectedPunch): void {
+    const clash = this.pending.find(
+      (p) => p.side !== side && Math.abs(p.punch.t - punch.t) < this.config.dedupeWindowMs,
+    );
+    if (clash) {
+      if (punch.gain > clash.punch.gain) {
+        clash.side = side;
+        clash.punch = punch;
+      }
+      return;
+    }
+    this.pending.push({ side, punch });
+    this.pending.sort((a, b) => a.punch.t - b.punch.t);
+  }
+
+  private toEvent({ side, punch }: PendingPunch): PunchEvent {
+    return {
+      id: this.nextPunchId++,
+      side,
+      role: roleOf(side, this.config.stance),
+      t: punch.t,
+      kind: punch.kind,
+      peakSpeed: punch.peakSpeed,
+      durationMs: punch.durationMs,
+      elbowAngle: punch.elbowAngle,
+    };
   }
 }
