@@ -1,5 +1,6 @@
 import { DEFAULT_ANALYZER_CONFIG, type AnalyzerConfig } from '../core/analyzer';
 import type { DrillLevel } from '../core/drill';
+import { PROGRAM_IDS, type ProgramId } from '../core/programs';
 import { REST_LENGTHS, ROUND_COUNTS } from '../core/workout';
 import type { Stance } from '../core/types';
 import type { ModelVariant } from '../pose/poseEngine';
@@ -24,6 +25,8 @@ export interface Settings {
   restSec: number;
   /** Round bell and the ten-second clapper. */
   bell: boolean;
+  /** A ready-made workout program, or 'custom' for the rounds above. */
+  program: ProgramId;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -39,6 +42,7 @@ export const DEFAULT_SETTINGS: Settings = {
   rounds: 3,
   restSec: 60,
   bell: true,
+  program: 'custom',
 };
 
 /**
@@ -90,6 +94,7 @@ export function loadSettings(): Settings {
       rounds: oneOf(r.rounds, ROUND_COUNTS, d.rounds as 3),
       restSec: oneOf(r.restSec, REST_LENGTHS, d.restSec as 60),
       bell: typeof r.bell === 'boolean' ? r.bell : d.bell,
+      program: oneOf(r.program, PROGRAM_IDS, d.program),
     };
   } catch {
     return DEFAULT_SETTINGS;

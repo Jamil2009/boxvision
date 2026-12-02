@@ -18,3 +18,13 @@ createRoot(root).render(
     </I18nProvider>
   </StrictMode>,
 );
+
+// Offline support (public/sw.js). Production only: in development a cache would serve stale
+// modules and hide changes.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {
+      // Unsupported context (http, private mode): the app still works online.
+    });
+  });
+}

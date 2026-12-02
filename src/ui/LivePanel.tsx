@@ -1,4 +1,5 @@
 import type { Phase, Snapshot, SourceKind } from '../app/controller';
+import { programDurationSec, type Program } from '../core/programs';
 import type { HandRole } from '../core/types';
 import { useI18n } from '../i18n/context';
 import { StatTile } from './controls';
@@ -13,7 +14,9 @@ interface LivePanelProps {
   /** A round or a rest is running: the input can't change. */
   locked: boolean;
   /** The workout the start button will begin, when more than one round is set. */
-  plan: { rounds: number; roundSec: number; restSec: number } | null;
+  plan: Program | null;
+  /** Pace target of the running round, punches per minute. */
+  target: number | null;
   workout: { index: number; total: number; resting: boolean } | null;
   snapshot: Snapshot;
   onCamera: () => void;
@@ -33,6 +36,7 @@ export function LivePanel({
   locked,
   plan,
   workout,
+  target,
   snapshot,
   onCamera,
   onUpload,
@@ -104,11 +108,16 @@ export function LivePanel({
         </button>
         {plan && !running && !workout?.resting && (
           <p className="panel__hint workout-plan tabular">
-            {t.workout.plan(
-              plan.rounds,
-              formatClock(plan.roundSec * 1000),
-              formatClock(plan.restSec * 1000),
-            )}
+            {plan.id === 'custom'
+              ? t.workout.plan(
+                  plan.rounds.length,
+                  formatClock((plan.rounds[0]?.lengthSec ?? 0) * 1000),
+                  formatClock(plan.restSec * 1000),
+                )
+              : `${t.programs.names[plan.id]} · ${t.programs.summary(
+                  plan.rounds.length,
+                  formatClock(programDurationSec(plan) * 1000),
+                )}`}
           </p>
         )}
       </div>
@@ -122,7 +131,11 @@ export function LivePanel({
         </div>
         <div className="tiles">
           <StatTile label={t.panel.punches} value={punches.length} />
-          <StatTile label={t.panel.perMinute} value={perMinute ?? '—'} />
+          <StatTile
+            label={t.panel.perMinute}
+            value={perMinute ?? '—'}
+            note={target === null ? undefined : t.programs.target(target)}
+          />
           <StatTile label={t.panel.peakSpeed} value={formatSpeed(peak)} unit={t.units.mps} />
           <StatTile label={t.panel.guardDrops} value={drops.length} />
         </div>

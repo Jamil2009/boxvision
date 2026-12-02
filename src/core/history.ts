@@ -111,11 +111,18 @@ export interface Bests {
   fastest: HistoryEntry | null;
 }
 
+/**
+ * A pace record needs a real round: ten seconds of flurry (or a short clip) says nothing
+ * about the pace a boxer can hold, ms.
+ */
+export const MIN_RECORD_ROUND_MS = 60_000;
+
 export function personalBests(entries: readonly HistoryEntry[]): Bests {
   let bestPace: HistoryEntry | null = null;
   let fastest: HistoryEntry | null = null;
   for (const e of entries) {
-    if (!bestPace || e.perMinute > bestPace.perMinute) bestPace = e;
+    const counts = e.durationMs >= MIN_RECORD_ROUND_MS;
+    if (counts && (!bestPace || e.perMinute > bestPace.perMinute)) bestPace = e;
     if (e.peakSpeed !== null && (!fastest || e.peakSpeed > (fastest.peakSpeed ?? 0))) fastest = e;
   }
   return {

@@ -173,3 +173,131 @@
     min-width: 120px;
   }
 }
+
+/* ── Programs ─────────────────────────────────────────────────────────────── */
+
+.chip__extra {
+  color: var(--text-2);
+}
+
+/* Live pace against the round's target, readable from 2–3 m away. */
+.target-chip {
+  font-size: var(--fs-md);
+  font-weight: 650;
+}
+
+.target-chip--ok {
+  color: var(--good);
+  border-color: color-mix(in srgb, var(--good) 45%, transparent);
+}
+
+.target-chip--low {
+  color: var(--warning);
+  border-color: color-mix(in srgb, var(--warning) 45%, transparent);
+}
+
+.rest__focus {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  font-size: var(--fs-sm);
+  font-weight: 550;
+}
+
+.program-summary {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-2) 0 var(--space-3);
+}
+
+.program-summary__rounds {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+
+.program-summary__rounds li {
+  display: grid;
+  grid-template-columns: 30px 40px 1fr;
+  gap: var(--space-2);
+}
+
+.workout-table__task {
+  color: var(--text-2);
+}
+
+.goal {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+}
+
+.goal--met {
+  color: var(--good);
+}
+
+.goal--missed {
+  color: var(--warning);
+}
+
+/* HUD: status, round and target stack on the left; clock and close stay on the right. */
+.stage__hud-start {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.stage__hud .chip {
+  white-space: nowrap;
+}
+
+/* ── Backup / move to another device ──────────────────────────────────────── */
+
+.backup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+}
+
+.backup__text .card__subtitle {
+  max-width: 72ch;
+  line-height: 1.5;
+}
+
+.backup__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.backup__status {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 1em;
+  font-size: var(--fs-sm);
+  color: var(--good);
+}
+
+.backup__status:empty {
+  display: none;
+}
+
+.backup__status--error {
+  color: var(--warning);
+}
+
+@media (max-width: 720px) {
+  .backup {
+    grid-template-columns: 1fr;
+  }
+}

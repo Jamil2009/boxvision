@@ -102,4 +102,11 @@ describe('addEntry and personalBests', () => {
       fastest: null,
     });
   });
+
+  it('takes no pace record from a round shorter than a minute', () => {
+    const flurry = { ...entry('2026-12-03T10:00:00Z', 166, 9), durationMs: 10_000 };
+    const b = personalBests([entry('2026-12-01T10:00:00Z', 50), flurry]);
+    expect(b.bestPace?.perMinute).toBe(50);
+    expect(b.fastest?.peakSpeed).toBe(9); // a fast punch is a fast punch, however short the round
+  });
 });

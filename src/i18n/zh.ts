@@ -1,3 +1,4 @@
+import type { RoundFocus } from '../core/programs';
 import type { HandRole, PunchKind } from '../core/types';
 import type { Messages } from './en';
 
@@ -205,6 +206,52 @@ export const zh: Messages = {
     confirmClear: '要删除本设备上所有已保存的回合吗？此操作无法撤销。',
     record: '个人最佳',
   },
+  programs: {
+    label: '训练计划',
+    names: {
+      custom: '自定义回合',
+      fundamentals: '基础',
+      classic: '经典 3 × 3',
+      endurance: '耐力 6 × 3',
+      intervals: '速度间歇',
+    },
+    about: {
+      custom: '回合数、时长和休息按你的设置。',
+      fundamentals: '适合初学者：一回合热身，然后两回合由教练喊出的基础组合拳。',
+      classic: '先练技术，再练进阶组合拳，最后一回合比你平时的节奏快 10%。',
+      endurance: '六个冠军赛回合。从第 2 回合起，保持至少第一回合 90% 的节奏。',
+      intervals: '八次 30 秒爆发，比你平时的节奏高 30%，休息 30 秒。',
+    },
+    focus: (f: RoundFocus) =>
+      f.kind === 'combos'
+        ? f.level === 'basic'
+          ? '教练：基础组合拳'
+          : '教练：进阶组合拳'
+        : f.kind === 'pace'
+          ? `节奏：比平时高 ${Math.round((f.factor - 1) * 100)}%`
+          : f.kind === 'hold'
+            ? `保持第一回合 ${Math.round(f.share * 100)}% 的节奏`
+            : '自由空击',
+    focusShort: (f: RoundFocus) =>
+      f.kind === 'combos'
+        ? '组合拳'
+        : f.kind === 'pace'
+          ? '节奏'
+          : f.kind === 'hold'
+            ? '保持节奏'
+            : '自由',
+    target: (n: number) => `目标 每分钟 ${n} 拳`,
+    paceNow: (now: number, target: number) => `每分钟 ${now} / ${target}`,
+    summary: (rounds: number, total: string) => `${rounds} 回合 · 含休息共 ${total}`,
+    restEach: (time: string) => `休息 ${time}`,
+    total: (time: string) => `总计 ${time}`,
+    goalsMet: '达成目标',
+    goalsNote: '节奏目标，完整回合',
+    goal: '目标',
+    task: '任务',
+    met: '已达成',
+    notMet: '未达成',
+  },
   workout: {
     roundOf: (i: number, n: number) => `第 ${i} / ${n} 回合`,
     rest: '休息',
@@ -218,6 +265,7 @@ export const zh: Messages = {
     plan: (rounds: number, round: string, rest: string) =>
       `${rounds} 回合 × ${round}，休息 ${rest} · 回合铃与 10 秒提示`,
     reportTitle: (n: number) => `训练 · ${n} 回合`,
+    roundsOf: (done: number, total: number) => `${total} 回合中完成 ${done} 回合`,
     cardTitle: '逐回合',
     cardSubtitle: '从第一声铃到最后一声，你的输出保持得如何',
     totalPunches: '全部回合出拳数',
@@ -307,6 +355,18 @@ export const zh: Messages = {
     labelled: '标注',
     hint: '手动标注此视频，即可查看计数器在这段视频上的准确度。',
     labelIt: '标注此视频',
+  },
+  backup: {
+    title: '迁移到其他设备',
+    subtitle:
+      '回合和标注只保存在本浏览器中。将它们保存为文件，在手机或另一台电脑上打开（通过微信、数据线或 U 盘），然后在那里导入。不会通过互联网发送任何内容；导入只会合并，不会删除。',
+    export: '保存为文件',
+    import: '从文件导入',
+    exported: (n: number) => `已将 ${n} 个回合保存到文件。`,
+    imported: (rounds: number, videos: number) =>
+      `已添加 ${rounds} 个回合${videos > 0 ? `，以及 ${videos} 个视频的标注` : ''}。`,
+    nothingNew: '此文件中的内容这里都已经有了。',
+    notBackup: '这不是 BoxVision 备份文件。',
   },
   guide: {
     eyebrow: (i: number, n: number) => `摄像头摆放 · 第 ${i}/${n} 步`,

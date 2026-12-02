@@ -29,6 +29,10 @@ describe('summarizeWorkout', () => {
     expect(s.total).toBe(130);
   });
 
+  it('names no best round on a tie', () => {
+    expect(summarizeWorkout([round(30, 5), round(30, 5)]).bestRound).toBeNull();
+  });
+
   it('has no change for a single round or an empty first round', () => {
     expect(summarizeWorkout([round(10, 5)]).paceChange).toBeNull();
     const s = summarizeWorkout([round(0, 0), round(10, 5)]);

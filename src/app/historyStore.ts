@@ -26,3 +26,6 @@ export const deleteRound = (id: string): HistoryEntry[] =>
   save(loadHistory().filter((e) => e.id !== id));
 
 export const clearHistory = (): HistoryEntry[] => save([]);
+
+/** Replaces the whole history (after merging an imported backup). */
+export const replaceHistory = (entries: HistoryEntry[]): HistoryEntry[] => save(entries);

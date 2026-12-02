@@ -1,6 +1,7 @@
 import type { HistoryEntry } from '../core/history';
 import { personalBests, weekSummary } from '../core/history';
 import { useI18n } from '../i18n/context';
+import { BackupCard } from './BackupCard';
 import { PaceChart } from './charts';
 import { StatTile } from './controls';
 import { formatClock, formatSpeed } from './format';
@@ -12,9 +13,10 @@ interface HistoryProps {
   onDelete: (id: string) => void;
   onClear: () => void;
   onBack: () => void;
+  onImported: (entries: HistoryEntry[]) => void;
 }
 
-export function History({ entries, onDelete, onClear, onBack }: HistoryProps) {
+export function History({ entries, onDelete, onClear, onBack, onImported }: HistoryProps) {
   const { t, locale } = useI18n();
   const h = t.history;
   const bests = personalBests(entries);
@@ -183,6 +185,8 @@ export function History({ entries, onDelete, onClear, onBack }: HistoryProps) {
           </section>
         </>
       )}
+
+      <BackupCard entries={entries} onImported={onImported} />
     </article>
   );
 }

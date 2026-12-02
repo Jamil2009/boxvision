@@ -8,6 +8,7 @@ import type {
 } from '../app/controller';
 import type { TrackingQuality } from '../core/analyzer';
 import { roleOfNumber } from '../core/combos';
+import { metTarget, type ProgramId, type RoundFocus } from '../core/programs';
 import { useI18n } from '../i18n/context';
 import { formatClock } from './format';
 import { Icon } from './Icon';
@@ -23,10 +24,20 @@ interface StageProps {
   snapshot: Snapshot;
   roundLengthSec: number;
   error: string | null;
-  /** Round number within a workout, when one is running. */
-  workout: { index: number; total: number } | null;
-  /** The rest between rounds, while it runs. */
-  rest: { leftMs: number; lastRound: RoundResult | null } | null;
+  /** The workout round running now: number, focus and pace target. */
+  workout: {
+    index: number;
+    total: number;
+    focus: RoundFocus | null;
+    target: number | null;
+    programId: ProgramId;
+  } | null;
+  /** The rest between rounds, while it runs, and what the next round asks for. */
+  rest: {
+    leftMs: number;
+    lastRound: RoundResult | null;
+    next: { focus: RoundFocus | null; target: number | null; programId: ProgramId } | null;
+  } | null;
   onSkipRest: () => void;
   onEndWorkout: () => void;
   /** Closes the camera or video; null while it can't be closed (a round or rest is running). */
@@ -62,6 +73,12 @@ export function Stage({
   const running = snapshot.phase === 'running';
   const limitMs = roundLengthSec * 1000;
   const clockMs = limitMs > 0 ? Math.max(0, limitMs - snapshot.elapsedMs) : snapshot.elapsedMs;
+  // Pace needs a few seconds of punching before it means anything.
+  const paceNow =
+    snapshot.elapsedMs >= 10_000
+      ? Math.round(snapshot.punches.length / (snapshot.elapsedMs / 60_000))
+      : null;
+  const target = running ? (workout?.target ?? null) : null;
 
   return (
     <section
@@ -82,13 +99,35 @@ export function Stage({
       {source !== null && (
         <div className="stage__hud">
           <div className="stage__hud-row">
-            <StatusChip source={source} quality={snapshot.quality} running={running} />
-            <div className="stage__hud-end">
+            <div className="stage__hud-start">
+              <StatusChip source={source} quality={snapshot.quality} running={running} />
               {running && workout && (
                 <span className="chip tabular">
                   {t.workout.roundOf(workout.index, workout.total)}
+                  {workout.programId !== 'custom' && workout.focus && (
+                    <span className="chip__extra">· {t.programs.focusShort(workout.focus)}</span>
+                  )}
                 </span>
               )}
+              {target !== null && (
+                <span
+                  className={`chip tabular target-chip${
+                    paceNow === null
+                      ? ''
+                      : metTarget(paceNow, target)
+                        ? ' target-chip--ok'
+                        : ' target-chip--low'
+                  }`}
+                  role="status"
+                >
+                  <Icon name="target" size={14} />
+                  {paceNow === null
+                    ? t.programs.target(target)
+                    : t.programs.paceNow(paceNow, target)}
+                </span>
+              )}
+            </div>
+            <div className="stage__hud-end">
               {running && (
                 <span
                   className={`round-clock tabular${
@@ -138,6 +177,12 @@ export function Stage({
               {formatClock(Math.ceil(rest.leftMs / 1000) * 1000)}
             </span>
             <span className="rest__next">{t.workout.next(workout.index + 1, workout.total)}</span>
+            {rest.next?.focus && rest.next.programId !== 'custom' && (
+              <span className="rest__focus">
+                {t.programs.focus(rest.next.focus)}
+                {rest.next.target !== null && ` · ${t.programs.target(rest.next.target)}`}
+              </span>
+            )}
             {rest.lastRound && (
               <span className="rest__last tabular">
                 {t.workout.lastRound(

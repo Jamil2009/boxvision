@@ -41,7 +41,7 @@ export interface WorkoutSummary {
   paceChange: number | null;
   /** Mean punch speed of the last round relative to the first, or null. */
   speedChange: number | null;
-  /** The round with the highest pace. */
+  /** The full round with the highest pace; null on a tie. */
   bestRound: number | null;
 }
 
@@ -75,6 +75,9 @@ export function summarizeWorkout(rounds: readonly WorkoutRound[]): WorkoutSummar
     const best = bestRound === null ? undefined : lines[bestRound - 1];
     if (l.total > 0 && (!best || l.perMinute > best.perMinute)) bestRound = l.round;
   }
+  // A tie isn't a best round.
+  const bestPace = bestRound === null ? null : Math.round(lines[bestRound - 1]?.perMinute ?? 0);
+  if (full.filter((l) => Math.round(l.perMinute) === bestPace).length > 1) bestRound = null;
   return {
     lines,
     total,

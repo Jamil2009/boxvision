@@ -1,5 +1,12 @@
 import type { SourceKind } from '../app/controller';
 import { ROUND_LENGTHS, type Settings } from '../app/settings';
+import {
+  PROGRAM_IDS,
+  PROGRAMS,
+  programDurationSec,
+  type Program,
+  type RoundPlan,
+} from '../core/programs';
 import { REST_LENGTHS, ROUND_COUNTS } from '../core/workout';
 import { formatClock } from './format';
 import { useI18n } from '../i18n/context';
@@ -88,36 +95,57 @@ export function SettingsPanel({
 
       <div>
         <SelectRow
-          label={s.roundLength}
-          value={settings.roundLengthSec}
-          disabled={running}
-          options={ROUND_LENGTHS.map((sec) => ({
-            value: sec,
-            label: sec === 0 ? s.noLimit : t.units.min(sec / 60),
-          }))}
-          onChange={(roundLengthSec) => {
-            onChange({ roundLengthSec });
+          label={t.programs.label}
+          value={settings.program}
+          disabled={running || source === 'file'}
+          options={PROGRAM_IDS.map((id) => ({ value: id, label: t.programs.names[id] }))}
+          onChange={(program) => {
+            onChange({ program });
           }}
         />
-        <SelectRow
-          label={s.rounds}
-          value={settings.rounds}
-          disabled={running || settings.roundLengthSec === 0}
-          options={ROUND_COUNTS.map((n) => ({ value: n, label: n === 1 ? s.oneRound : String(n) }))}
-          onChange={(rounds) => {
-            onChange({ rounds });
-          }}
-        />
-        {settings.rounds > 1 && settings.roundLengthSec > 0 && (
-          <SelectRow
-            label={s.rest}
-            value={settings.restSec}
-            disabled={running}
-            options={REST_LENGTHS.map((sec) => ({ value: sec, label: formatClock(sec * 1000) }))}
-            onChange={(restSec) => {
-              onChange({ restSec });
-            }}
-          />
+        {settings.program === 'custom' ? (
+          <>
+            <SelectRow
+              label={s.roundLength}
+              value={settings.roundLengthSec}
+              disabled={running}
+              options={ROUND_LENGTHS.map((sec) => ({
+                value: sec,
+                label: sec === 0 ? s.noLimit : t.units.min(sec / 60),
+              }))}
+              onChange={(roundLengthSec) => {
+                onChange({ roundLengthSec });
+              }}
+            />
+            <SelectRow
+              label={s.rounds}
+              value={settings.rounds}
+              disabled={running || settings.roundLengthSec === 0}
+              options={ROUND_COUNTS.map((n) => ({
+                value: n,
+                label: n === 1 ? s.oneRound : String(n),
+              }))}
+              onChange={(rounds) => {
+                onChange({ rounds });
+              }}
+            />
+            {settings.rounds > 1 && settings.roundLengthSec > 0 && (
+              <SelectRow
+                label={s.rest}
+                value={settings.restSec}
+                disabled={running}
+                options={REST_LENGTHS.map((sec) => ({
+                  value: sec,
+                  label: formatClock(sec * 1000),
+                }))}
+                onChange={(restSec) => {
+                  onChange({ restSec });
+                }}
+              />
+            )}
+          </>
+        ) : (
+          <ProgramSummary program={PROGRAMS[settings.program]} />
         )}
         <Switch
           label={s.bell}
@@ -180,6 +208,41 @@ export function SettingsPanel({
           />
         )}
       </div>
+    </div>
+  );
+}
+
+/** Consecutive identical rounds read better as one line: "2–6 · 3:00 · hold pace". */
+function groupRounds(program: Program): { from: number; to: number; plan: RoundPlan }[] {
+  const groups: { from: number; to: number; plan: RoundPlan }[] = [];
+  program.rounds.forEach((plan, i) => {
+    const last = groups[groups.length - 1];
+    if (last && JSON.stringify(last.plan) === JSON.stringify(plan)) last.to = i + 1;
+    else groups.push({ from: i + 1, to: i + 1, plan });
+  });
+  return groups;
+}
+
+/** What a ready-made program asks for, round by round, so there are no surprises. */
+function ProgramSummary({ program }: { program: Program }) {
+  const { t } = useI18n();
+  const p = t.programs;
+  return (
+    <div className="program-summary">
+      <p className="panel__hint">{p.about[program.id]}</p>
+      <ol className="program-summary__rounds">
+        {groupRounds(program).map((g) => (
+          <li key={g.from}>
+            <span className="tabular muted">{g.from === g.to ? g.from : `${g.from}–${g.to}`}</span>
+            <span className="tabular muted">{formatClock(g.plan.lengthSec * 1000)}</span>
+            {p.focus(g.plan.focus)}
+          </li>
+        ))}
+      </ol>
+      <p className="panel__hint tabular">
+        {p.restEach(formatClock(program.restSec * 1000))} ·{' '}
+        {p.total(formatClock(programDurationSec(program) * 1000))}
+      </p>
     </div>
   );
 }

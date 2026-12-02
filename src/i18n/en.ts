@@ -1,4 +1,5 @@
 import { plural } from './plural';
+import type { RoundFocus } from '../core/programs';
 import type { HandRole, PunchKind } from '../core/types';
 
 /**
@@ -217,6 +218,54 @@ export const en = {
     confirmClear: 'Delete all saved rounds from this device? This cannot be undone.',
     record: 'Personal best',
   },
+  programs: {
+    label: 'Program',
+    names: {
+      custom: 'Your own rounds',
+      fundamentals: 'Fundamentals',
+      classic: 'Classic 3 × 3',
+      endurance: 'Endurance 6 × 3',
+      intervals: 'Speed intervals',
+    },
+    about: {
+      custom: 'Rounds, length and rest as you set them.',
+      fundamentals:
+        'For beginners: a warm-up round, then two rounds of basic combinations called by the coach.',
+      classic: 'Technique, then advanced combinations, then a round 10% above your usual pace.',
+      endurance:
+        'Six championship rounds. From round 2, keep at least 90% of your first-round pace.',
+      intervals: 'Eight 30-second bursts at 30% above your usual pace, 30 s rest.',
+    },
+    focus: (f: RoundFocus): string =>
+      f.kind === 'combos'
+        ? f.level === 'basic'
+          ? 'Coach: basic combinations'
+          : 'Coach: advanced combinations'
+        : f.kind === 'pace'
+          ? `Pace: ${Math.round((f.factor - 1) * 100)}% above your usual`
+          : f.kind === 'hold'
+            ? `Hold ${Math.round(f.share * 100)}% of round 1 pace`
+            : 'Free shadow boxing',
+    focusShort: (f: RoundFocus): string =>
+      f.kind === 'combos'
+        ? 'Combinations'
+        : f.kind === 'pace'
+          ? 'Pace'
+          : f.kind === 'hold'
+            ? 'Hold pace'
+            : 'Free',
+    target: (n: number) => `target ${n}/min`,
+    paceNow: (now: number, target: number) => `${now} / ${target} per min`,
+    summary: (rounds: number, total: string) => `${rounds} rounds · ${total} with rest`,
+    restEach: (time: string) => `rest ${time}`,
+    total: (time: string) => `${time} in total`,
+    goalsMet: 'Goals met',
+    goalsNote: 'pace targets, full rounds',
+    goal: 'Target',
+    task: 'Task',
+    met: 'met',
+    notMet: 'not met',
+  },
   workout: {
     roundOf: (i: number, n: number) => `Round ${i} / ${n}`,
     rest: 'Rest',
@@ -230,6 +279,7 @@ export const en = {
     plan: (rounds: number, round: string, rest: string) =>
       `${rounds} × ${round} rounds, ${rest} rest · bell and 10-second clapper`,
     reportTitle: (n: number) => `Workout · ${n} rounds`,
+    roundsOf: (done: number, total: number) => `${done} of ${total} rounds`,
     cardTitle: 'Round by round',
     cardSubtitle: 'How your output held up from the first bell to the last',
     totalPunches: 'Punches, all rounds',
@@ -321,6 +371,19 @@ export const en = {
     labelled: 'Labelled',
     hint: 'Label this video by hand to see how accurate the counter is on it.',
     labelIt: 'Label this video',
+  },
+  backup: {
+    title: 'Move to another device',
+    subtitle:
+      'Rounds and labels live only in this browser. Save them to a file, open the file on your phone or another computer (by messenger, cable or USB stick) and import it there. Nothing is sent over the internet; importing merges, it never deletes.',
+    export: 'Save to file',
+    import: 'Import file',
+    exported: (n: number) =>
+      plural('en', n, { one: 'Saved # round to the file.', other: 'Saved # rounds to the file.' }),
+    imported: (rounds: number, videos: number) =>
+      `Added ${plural('en', rounds, { one: '# round', other: '# rounds' })}${videos > 0 ? ` and labels for ${plural('en', videos, { one: '# video', other: '# videos' })}` : ''}.`,
+    nothingNew: 'Everything in this file is already here.',
+    notBackup: 'This is not a BoxVision backup file.',
   },
   guide: {
     eyebrow: (i: number, n: number) => `Camera set-up · ${i} of ${n}`,

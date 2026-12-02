@@ -1,3 +1,4 @@
+import type { RoundFocus } from '../core/programs';
 import type { HandRole, PunchKind } from '../core/types';
 import type { Messages } from './en';
 import { plural } from './plural';
@@ -224,6 +225,56 @@ export const ru: Messages = {
     confirmClear: 'Удалить все сохранённые раунды с этого устройства? Отменить будет нельзя.',
     record: 'Личный рекорд',
   },
+  programs: {
+    label: 'Программа',
+    names: {
+      custom: 'Свои раунды',
+      fundamentals: 'Основа',
+      classic: 'Классика 3 × 3',
+      endurance: 'Выносливость 6 × 3',
+      intervals: 'Скоростные интервалы',
+    },
+    about: {
+      custom: 'Раунды, длина и отдых — как вы их задали.',
+      fundamentals:
+        'Для начинающих: раунд разминки, затем два раунда базовых комбинаций под команды тренера.',
+      classic:
+        'Техника, затем сложные комбинации, затем раунд на 10% быстрее вашего обычного темпа.',
+      endurance:
+        'Шесть чемпионских раундов. Со второго раунда держите не меньше 90% темпа первого.',
+      intervals: 'Восемь рывков по 30 секунд на 30% выше вашего обычного темпа, отдых 30 с.',
+    },
+    focus: (f: RoundFocus) =>
+      f.kind === 'combos'
+        ? f.level === 'basic'
+          ? 'Тренер: базовые комбинации'
+          : 'Тренер: сложные комбинации'
+        : f.kind === 'pace'
+          ? `Темп: на ${Math.round((f.factor - 1) * 100)}% выше обычного`
+          : f.kind === 'hold'
+            ? `Держать ${Math.round(f.share * 100)}% темпа первого раунда`
+            : 'Свободный бой с тенью',
+    focusShort: (f: RoundFocus) =>
+      f.kind === 'combos'
+        ? 'Комбинации'
+        : f.kind === 'pace'
+          ? 'Темп'
+          : f.kind === 'hold'
+            ? 'Держать темп'
+            : 'Свободно',
+    target: (n: number) => `цель ${n} в мин`,
+    paceNow: (now: number, target: number) => `${now} / ${target} в мин`,
+    summary: (rounds: number, total: string) =>
+      `${plural('ru', rounds, { one: '# раунд', few: '# раунда', many: '# раундов', other: '# раунда' })} · ${total} с отдыхом`,
+    restEach: (time: string) => `отдых ${time}`,
+    total: (time: string) => `всего ${time}`,
+    goalsMet: 'Цели выполнены',
+    goalsNote: 'цели темпа, полные раунды',
+    goal: 'Цель',
+    task: 'Задача',
+    met: 'выполнена',
+    notMet: 'не выполнена',
+  },
   workout: {
     roundOf: (i: number, n: number) => `Раунд ${i} / ${n}`,
     rest: 'Отдых',
@@ -238,6 +289,8 @@ export const ru: Messages = {
       `${plural('ru', rounds, { one: '# раунд', few: '# раунда', many: '# раундов', other: '# раунда' })} × ${round}, отдых ${rest} · гонг и сигнал за 10 с`,
     reportTitle: (n: number) =>
       `Тренировка · ${plural('ru', n, { one: '# раунд', few: '# раунда', many: '# раундов', other: '# раунда' })}`,
+    roundsOf: (done: number, total: number) =>
+      `${done} из ${plural('ru', total, { one: '# раунда', few: '# раундов', many: '# раундов', other: '# раунда' })}`,
     cardTitle: 'По раундам',
     cardSubtitle: 'Как держался темп от первого гонга до последнего',
     totalPunches: 'Ударов за все раунды',
@@ -346,6 +399,19 @@ export const ru: Messages = {
     labelled: 'Разметка',
     hint: 'Разметьте это видео вручную, чтобы увидеть, насколько точно на нём считает счётчик.',
     labelIt: 'Разметить это видео',
+  },
+  backup: {
+    title: 'Перенос на другое устройство',
+    subtitle:
+      'Раунды и разметка хранятся только в этом браузере. Сохраните их в файл, откройте файл на телефоне или другом компьютере (через мессенджер, кабель или флешку) и импортируйте там. В интернет ничего не отправляется; импорт только добавляет, ничего не удаляет.',
+    export: 'Сохранить в файл',
+    import: 'Импорт из файла',
+    exported: (n: number) =>
+      `В файл ${plural('ru', n, { one: 'сохранён # раунд', few: 'сохранено # раунда', many: 'сохранено # раундов', other: 'сохранено # раунда' })}.`,
+    imported: (rounds: number, videos: number) =>
+      `Добавлено: ${plural('ru', rounds, { one: '# раунд', few: '# раунда', many: '# раундов', other: '# раунда' })}${videos > 0 ? `, разметка ${plural('ru', videos, { one: '# видео', few: '# видео', many: '# видео', other: '# видео' })}` : ''}.`,
+    nothingNew: 'Всё из этого файла здесь уже есть.',
+    notBackup: 'Это не файл резервной копии BoxVision.',
   },
   guide: {
     eyebrow: (i: number, n: number) => `Установка камеры · ${i} из ${n}`,

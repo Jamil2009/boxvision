@@ -1,3 +1,4 @@
+import type { RoundFocus } from '../core/programs';
 import type { HandRole, PunchKind } from '../core/types';
 import type { Messages } from './en';
 
@@ -214,6 +215,54 @@ export const az: Messages = {
       'Bu cihazdakı bütün saxlanmış raundlar silinsin? Bunu geri qaytarmaq mümkün olmayacaq.',
     record: 'Şəxsi rekord',
   },
+  programs: {
+    label: 'Proqram',
+    names: {
+      custom: 'Öz raundlarım',
+      fundamentals: 'Əsaslar',
+      classic: 'Klassik 3 × 3',
+      endurance: 'Dözümlülük 6 × 3',
+      intervals: 'Sürət intervalları',
+    },
+    about: {
+      custom: 'Raundlar, müddət və istirahət — sizin qurduğunuz kimi.',
+      fundamentals:
+        'Yeni başlayanlar üçün: isinmə raundu, sonra məşqçinin dediyi əsas kombinasiyalarla iki raund.',
+      classic: 'Texnika, sonra mürəkkəb kombinasiyalar, sonra adi tempinizdən 10% sürətli raund.',
+      endurance:
+        'Altı çempionat raundu. 2-ci raunddan başlayaraq birinci raundun tempinin ən azı 90%-ni saxlayın.',
+      intervals: 'Adi tempinizdən 30% yüksək səkkiz 30 saniyəlik sıçrayış, 30 san istirahət.',
+    },
+    focus: (f: RoundFocus) =>
+      f.kind === 'combos'
+        ? f.level === 'basic'
+          ? 'Məşqçi: əsas kombinasiyalar'
+          : 'Məşqçi: mürəkkəb kombinasiyalar'
+        : f.kind === 'pace'
+          ? `Temp: adidən ${Math.round((f.factor - 1) * 100)}% yüksək`
+          : f.kind === 'hold'
+            ? `Birinci raundun tempinin ${Math.round(f.share * 100)}%-ni saxla`
+            : 'Sərbəst kölgə ilə döyüş',
+    focusShort: (f: RoundFocus) =>
+      f.kind === 'combos'
+        ? 'Kombinasiyalar'
+        : f.kind === 'pace'
+          ? 'Temp'
+          : f.kind === 'hold'
+            ? 'Tempi saxla'
+            : 'Sərbəst',
+    target: (n: number) => `hədəf dəqiqədə ${n}`,
+    paceNow: (now: number, target: number) => `dəqiqədə ${now} / ${target}`,
+    summary: (rounds: number, total: string) => `${rounds} raund · istirahətlə ${total}`,
+    restEach: (time: string) => `istirahət ${time}`,
+    total: (time: string) => `cəmi ${time}`,
+    goalsMet: 'Hədəflər yerinə yetirilib',
+    goalsNote: 'temp hədəfləri, tam raundlar',
+    goal: 'Hədəf',
+    task: 'Tapşırıq',
+    met: 'yerinə yetirilib',
+    notMet: 'yerinə yetirilməyib',
+  },
   workout: {
     roundOf: (i: number, n: number) => `Raund ${i} / ${n}`,
     rest: 'İstirahət',
@@ -227,6 +276,7 @@ export const az: Messages = {
     plan: (rounds: number, round: string, rest: string) =>
       `${rounds} raund × ${round}, istirahət ${rest} · qonq və 10 san siqnalı`,
     reportTitle: (n: number) => `Məşq · ${n} raund`,
+    roundsOf: (done: number, total: number) => `${total} raunddan ${done}`,
     cardTitle: 'Raundlar üzrə',
     cardSubtitle: 'İlk qonqdan sonuncuya qədər temp necə saxlanıldı',
     totalPunches: 'Bütün raundlarda zərbələr',
@@ -320,6 +370,18 @@ export const az: Messages = {
     labelled: 'İşarə',
     hint: 'Sayğacın bu videoda nə qədər dəqiq olduğunu görmək üçün onu əl ilə işarələyin.',
     labelIt: 'Bu videonu işarələ',
+  },
+  backup: {
+    title: 'Başqa cihaza köçürmə',
+    subtitle:
+      'Raundlar və işarələr yalnız bu brauzerdə saxlanılır. Onları fayla yazın, faylı telefonda və ya başqa kompüterdə açın (messencer, kabel və ya fleş ilə) və orada idxal edin. İnternetə heç nə göndərilmir; idxal yalnız əlavə edir, heç nəyi silmir.',
+    export: 'Fayla saxla',
+    import: 'Fayldan idxal',
+    exported: (n: number) => `Fayla ${n} raund saxlanıldı.`,
+    imported: (rounds: number, videos: number) =>
+      `Əlavə edildi: ${rounds} raund${videos > 0 ? `, ${videos} videonun işarələri` : ''}.`,
+    nothingNew: 'Bu fayldakı hər şey artıq buradadır.',
+    notBackup: 'Bu, BoxVision ehtiyat nüsxə faylı deyil.',
   },
   guide: {
     eyebrow: (i: number, n: number) => `Kameranın qurulması · ${i}/${n}`,

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AnalysisController,
   VIDEO_FORMAT_ERROR,
@@ -8,10 +8,19 @@ import {
   type SourceKind,
 } from '../app/controller';
 import { isGuideDismissed } from '../app/guideStorage';
+import { useWakeLock } from '../app/useWakeLock';
 import { clearHistory, deleteRound, loadHistory, saveRound } from '../app/historyStore';
 import { loadSettings, saveSettings, type Settings } from '../app/settings';
 import { summarizeDrill } from '../core/drill';
 import { buildEntry, type HistoryEntry } from '../core/history';
+import {
+  customProgram,
+  PROGRAMS,
+  targetPace,
+  usualPace,
+  type Program,
+  type RoundPlan,
+} from '../core/programs';
 import { WARNING_SEC } from '../core/workout';
 import { useI18n } from '../i18n/context';
 import type { Messages } from '../i18n/en';
@@ -20,7 +29,7 @@ import { History } from './History';
 import { BrandMark, Icon } from './Icon';
 import { Labeler, type DetectorRun } from './Labeler';
 import { LivePanel } from './LivePanel';
-import { Report } from './Report';
+import { Report, type WorkoutRecord } from './Report';
 import { SettingsPanel } from './SettingsPanel';
 import { SetupGuide } from './SetupGuide';
 import { Stage } from './Stage';
@@ -64,14 +73,27 @@ function fileError(err: unknown): AppError {
 
 type View = 'train' | 'history' | 'label';
 
-/** A workout in progress: rounds done so far, and the rest timer between rounds. */
+/** A workout in progress: the program, rounds done so far, and the rest between rounds. */
 interface Workout {
-  total: number;
+  program: Program;
   /** 1-based number of the current (or next, while resting) round. */
   index: number;
   results: RoundResult[];
+  /** Pace target of each round started so far (null = no number for that round). */
+  targets: (number | null)[];
+  /** The athlete's usual pace when the workout began, punches per minute. */
+  usual: number | null;
   /** performance.now() at which the rest ends; null while a round runs. */
   restEndsAt: number | null;
+}
+
+const roundPace = (r: RoundResult | undefined): number | null =>
+  r && r.durationMs > 0 ? r.punches.length / (r.durationMs / 60_000) : null;
+
+/** Target of round `index` (1-based): needs round 1's actual pace for "hold" rounds. */
+function targetOf(w: Workout, index: number): number | null {
+  const plan = w.program.rounds[index - 1];
+  return plan ? targetPace(plan.focus, w.usual, roundPace(w.results[0])) : null;
 }
 
 export function App() {
@@ -102,8 +124,8 @@ export function App() {
   const [workout, setWorkoutState] = useState<Workout | null>(null);
   const workoutRef = useRef<Workout | null>(null);
   const [restLeftMs, setRestLeftMs] = useState(0);
-  /** All rounds of a finished workout, for the report; null after a single round. */
-  const [workoutResults, setWorkoutResults] = useState<RoundResult[] | null>(null);
+  /** A finished workout, for the report; null after a single round. */
+  const [workoutRecord, setWorkoutRecord] = useState<WorkoutRecord | null>(null);
   /** The athlete's previous saved round from the same source, to compare against. */
   const [previous, setPrevious] = useState<HistoryEntry | null>(null);
 
@@ -111,6 +133,47 @@ export function App() {
     workoutRef.current = w;
     setWorkoutState(w);
   }, []);
+
+  /**
+   * Starts round `index` of a workout: the controller gets that round's length and, in a
+   * program, its coach setting; the athlete's own settings come back when the workout ends.
+   */
+  const beginRound = useCallback(
+    (w: Workout, index: number) => {
+      const c = controllerRef.current;
+      const plan: RoundPlan | undefined = w.program.rounds[index - 1];
+      if (!c || !plan) return;
+      const base = settingsRef.current;
+      const focus = plan.focus;
+      c.updateSettings({
+        ...base,
+        roundLengthSec: plan.lengthSec,
+        ...(w.program.id === 'custom'
+          ? {}
+          : {
+              coach: focus.kind === 'combos',
+              coachLevel: focus.kind === 'combos' ? focus.level : base.coachLevel,
+            }),
+      });
+      const targets = [...w.targets];
+      targets[index - 1] = targetOf(w, index);
+      setWorkout({ ...w, index, targets, restEndsAt: null });
+      void c.startRound();
+    },
+    [setWorkout],
+  );
+
+  /** Ends the workout: the athlete's settings return, and the report gets every round. */
+  const closeWorkout = useCallback(
+    (w: Workout, results: RoundResult[]) => {
+      setWorkout(null);
+      controllerRef.current?.updateSettings(settingsRef.current);
+      setWorkoutRecord(
+        results.length > 1 ? { program: w.program, results, targets: w.targets } : null,
+      );
+    },
+    [setWorkout],
+  );
 
   /** History and the labeller's comparison track, for every finished round. */
   const saveToHistory = useCallback((r: RoundResult): void => {
@@ -141,23 +204,22 @@ export function App() {
       saveToHistory(r);
       if (w && r.source !== 'file') {
         const results = [...w.results, r];
-        if (r.endedBy === 'time' && w.index < w.total) {
+        if (r.endedBy === 'time' && w.index < w.program.rounds.length) {
           // Between rounds: rest, then the next round starts on its own.
-          const restMs = settingsRef.current.restSec * 1000;
+          const restMs = w.program.restSec * 1000;
           setRestLeftMs(restMs);
           setWorkout({ ...w, results, restEndsAt: performance.now() + restMs });
           return;
         }
-        setWorkout(null);
-        setWorkoutResults(results.length > 1 ? results : null);
+        closeWorkout(w, results);
         setPrevious(results.length > 1 ? null : before);
       } else {
-        setWorkoutResults(null);
+        setWorkoutRecord(null);
         setPrevious(before);
       }
       setResult(r);
     },
-    [setWorkout, saveToHistory],
+    [setWorkout, saveToHistory, closeWorkout],
   );
 
   useEffect(() => {
@@ -303,29 +365,30 @@ export function App() {
 
   const resting = workout?.restEndsAt != null;
   // A workout needs timed rounds and someone training: the camera, or the demo to show it.
-  const workoutPlanned =
-    settings.rounds > 1 &&
-    settings.roundLengthSec > 0 &&
-    (source === 'camera' || source === 'demo');
+  const plannedProgram = useMemo((): Program | null => {
+    if (source !== 'camera' && source !== 'demo') return null;
+    if (settings.program !== 'custom') return PROGRAMS[settings.program];
+    return settings.rounds > 1 && settings.roundLengthSec > 0
+      ? customProgram(settings.rounds, settings.roundLengthSec, settings.restSec)
+      : null;
+  }, [source, settings.program, settings.rounds, settings.roundLengthSec, settings.restSec]);
 
   const nextRound = useCallback(() => {
     const w = workoutRef.current;
     if (!w || w.restEndsAt === null) return;
-    setWorkout({ ...w, index: w.index + 1, restEndsAt: null });
-    void controllerRef.current?.startRound();
-  }, [setWorkout]);
+    beginRound(w, w.index + 1);
+  }, [beginRound]);
 
   /** Ends the workout during a rest and shows the rounds done so far. */
   const endWorkout = useCallback(() => {
     const w = workoutRef.current;
     if (!w) return;
-    setWorkout(null);
+    closeWorkout(w, w.results);
     const last = w.results[w.results.length - 1];
     if (!last) return;
-    setWorkoutResults(w.results.length > 1 ? w.results : null);
     setPrevious(null);
     setResult(last);
-  }, [setWorkout]);
+  }, [closeWorkout]);
 
   // The rest between rounds: a countdown, the clapper at ten seconds, then the next round.
   const restEndsAt = workout?.restEndsAt ?? null;
@@ -355,18 +418,32 @@ export function App() {
     if (running) c.stopRound();
     else if (resting) nextRound();
     else if (canStart) {
-      setWorkout(
-        workoutPlanned ? { total: settings.rounds, index: 1, results: [], restEndsAt: null } : null,
-      );
-      void c.startRound();
+      if (plannedProgram) {
+        const w: Workout = {
+          program: plannedProgram,
+          index: 1,
+          results: [],
+          targets: [],
+          usual: usualPace(history),
+          restEndsAt: null,
+        };
+        beginRound(w, 1);
+      } else {
+        setWorkout(null);
+        void c.startRound();
+      }
     }
-  }, [running, resting, canStart, workoutPlanned, settings.rounds, nextRound, setWorkout]);
+  }, [running, resting, canStart, plannedProgram, history, nextRound, beginRound, setWorkout]);
+
+  // Screen stays on with the camera up and through the whole workout, rests included.
+  useWakeLock(source === 'camera' || running || resting);
 
   /** The × on the stage: closes the camera or the video and returns to the start screen. */
   const removeSource = useCallback(() => {
     const c = controllerRef.current;
     if (!c || c.isRunning()) return;
     setWorkout(null);
+    c.updateSettings(settingsRef.current);
     c.detachSource();
     setSource(null);
     setSourceReady(false);
@@ -415,6 +492,25 @@ export function App() {
     [onFileChosen],
   );
 
+  /** The round running now (or about to, while resting), for the HUD. */
+  const currentRound = workout
+    ? {
+        index: workout.index,
+        total: workout.program.rounds.length,
+        focus: workout.program.rounds[workout.index - 1]?.focus ?? null,
+        target: workout.targets[workout.index - 1] ?? null,
+        programId: workout.program.id,
+      }
+    : null;
+  const nextRoundInfo =
+    workout && resting
+      ? {
+          focus: workout.program.rounds[workout.index]?.focus ?? null,
+          target: targetOf(workout, workout.index + 1),
+          programId: workout.program.id,
+        }
+      : null;
+
   const navItems: readonly { view: View; icon: 'target' | 'history' | 'tag'; label: string }[] = [
     { view: 'train', icon: 'target', label: t.app.train },
     { view: 'history', icon: 'history', label: t.app.history },
@@ -427,7 +523,7 @@ export function App() {
         <div className="brand">
           <BrandMark />
           <span className="brand__name">BoxVision</span>
-          <span className="brand__version">v0.5</span>
+          <span className="brand__version">v0.6</span>
         </div>
 
         <nav className="nav" aria-label={t.app.nav}>
@@ -500,13 +596,14 @@ export function App() {
           onBack={() => {
             setView('train');
           }}
+          onImported={setHistory}
         />
       )}
 
       {training && result && (
         <Report
           result={result}
-          workout={workoutResults}
+          workout={workoutRecord}
           previous={previous}
           onNewRound={() => {
             setResult(null);
@@ -528,14 +625,19 @@ export function App() {
           mirror={settings.mirror}
           engine={engine}
           snapshot={snapshot}
-          roundLengthSec={source === 'file' ? 0 : settings.roundLengthSec}
+          roundLengthSec={
+            source === 'file'
+              ? 0
+              : (workout?.program.rounds[workout.index - 1]?.lengthSec ?? settings.roundLengthSec)
+          }
           error={errorText}
-          workout={workout ? { index: workout.index, total: workout.total } : null}
+          workout={currentRound}
           rest={
             workout && resting
               ? {
                   leftMs: restLeftMs,
                   lastRound: workout.results[workout.results.length - 1] ?? null,
+                  next: nextRoundInfo,
                 }
               : null
           }
@@ -553,16 +655,13 @@ export function App() {
             phase={snapshot.phase}
             canStart={canStart || resting}
             locked={running || resting}
-            plan={
-              workoutPlanned
-                ? {
-                    rounds: settings.rounds,
-                    roundSec: settings.roundLengthSec,
-                    restSec: settings.restSec,
-                  }
+            plan={plannedProgram}
+            workout={
+              workout
+                ? { index: workout.index, total: workout.program.rounds.length, resting }
                 : null
             }
-            workout={workout ? { index: workout.index, total: workout.total, resting } : null}
+            target={running ? (currentRound?.target ?? null) : null}
             snapshot={snapshot}
             onCamera={openCamera}
             onUpload={openFile}

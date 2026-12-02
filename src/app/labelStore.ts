@@ -10,7 +10,8 @@ import type { VideoIdentity } from './controller';
 /** Label files saved on this device, one per video. */
 const STORAGE_KEY = 'boxvision.labels.v1';
 
-function readAll(): Record<string, LabelFile> {
+/** Every saved label file, by video key. */
+export function readAll(): Record<string, LabelFile> {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return {};
@@ -27,7 +28,7 @@ function readAll(): Record<string, LabelFile> {
   }
 }
 
-function writeAll(all: Record<string, LabelFile>): void {
+export function writeAll(all: Record<string, LabelFile>): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
   } catch {

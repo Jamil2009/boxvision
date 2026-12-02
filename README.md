@@ -2,7 +2,7 @@
 
 **An AI boxing coach that runs in the browser.** Point a phone at yourself and BoxVision counts your punches, measures how fast they are and warns you out loud when your guard drops. It works with a live camera or a recorded video. Nothing is uploaded: pose estimation runs on the device.
 
-> Status: v0.5. Workouts in rounds (bell, 10-second clapper, rest timer, round-by-round report), weekly totals and training streak, a built-in punch labelling tool with an accuracy check; four languages (Azərbaycanca, Русский, English, 中文), coach drill and combinations.
+> Status: v0.6. Training programs with personal pace targets, timed rounds with bell and rest, offline use and home-screen install, moving data between devices without a server, weekly progress, a punch labelling tool with an accuracy check; four languages (Azərbaycanca, Русский, English, 中文).
 
 ## The problem
 
@@ -76,6 +76,18 @@ Boxers train in rounds, so the app does too. Set the round length, the number of
 - The report adds **Round by round**: punches, pace, peak speed and guard drops per round, and how pace and punch speed changed from the first full round to the last, the conditioning number a coach watches. A round stopped early is shown but not compared or ranked.
 - After a single round the report compares pace with the previous saved round. History opens with **This week**: rounds, punches against last week, time, and the streak of consecutive training days.
 - The **×** on the stage turns off the camera or removes the video at any time outside a round; the labeller has its own × to close a video (its labels stay saved).
+
+## Programs
+
+Ready-made workouts, each round with a task: **Fundamentals** (warm-up, then basic combinations called by the coach), **Classic 3 × 3** (technique, advanced combinations, a pace round), **Endurance 6 × 3** (hold 90 % of your first-round pace), **Speed intervals** (8 × 30 s bursts), or your own rounds.
+
+Pace targets are personal: they start from your usual pace, the median of your 10 most recent full camera rounds (45 per minute until you have any), so the same program is hard for a beginner and for a pro. During the round a chip shows your pace against the target, green when on it, amber when below; the rest screen tells you what the next round asks for; the report marks every target met or missed. Pace records likewise count only rounds of a minute or more.
+
+## Daily use
+
+- **Works offline.** After one visit online, a service worker (`public/sw.js`, production builds only) keeps the app, the MediaPipe runtime and the pose model you use, so it opens and counts with no signal. Your data and video never go through it. Installable to the home screen (`manifest.webmanifest`, icons from `scripts/make_icons.py`).
+- **Screen stays on** with the camera up and through the whole workout, rests included (Screen Wake Lock API).
+- **Move to another device:** History → _Save to file_, then _Import file_ on the phone or another computer. Rounds are matched by id and labels by video, so importing merges, never duplicates, never deletes. No cloud on purpose: the data stays the athlete's, and it works in mainland China.
 
 ## Coach drill
 

@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import type { RoundResult, VideoIdentity } from '../app/controller';
 import { findLabels } from '../app/labelStore';
 import type { HistoryEntry } from '../core/history';
+import { metTarget, type Program } from '../core/programs';
 import { summarizeWorkout } from '../core/workout';
 import { comboStats, findCombos, roleOfNumber } from '../core/combos';
 import { summarizeDrill, type CalloutResult } from '../core/drill';
@@ -34,10 +35,17 @@ export function ComboCode({ code }: { code: string }) {
   );
 }
 
+/** A finished workout: its program, every round, and each round's pace target. */
+export interface WorkoutRecord {
+  program: Program;
+  results: readonly RoundResult[];
+  targets: readonly (number | null)[];
+}
+
 interface ReportProps {
   result: RoundResult;
-  /** Every round of the workout this round closed, or null for a single round. */
-  workout: readonly RoundResult[] | null;
+  /** The workout this round closed, or null for a single round. */
+  workout: WorkoutRecord | null;
   /** The previous saved round from the same source, for a "vs last time" line. */
   previous: HistoryEntry | null;
   onNewRound: () => void;
@@ -81,7 +89,14 @@ export function Report({ result, workout, previous, onNewRound, onLabel }: Repor
       <header className="report__head">
         <div>
           <h1 id="report-title" className="report__title">
-            {workout ? t.workout.reportTitle(workout.length) : r.title}
+            {workout
+              ? workout.program.id === 'custom'
+                ? t.workout.reportTitle(workout.results.length)
+                : `${t.programs.names[workout.program.id]} · ${t.workout.roundsOf(
+                    workout.results.length,
+                    workout.program.rounds.length,
+                  )}`
+              : r.title}
           </h1>
           <p className="report__meta">
             {result.startedAt.toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })} ·{' '}
@@ -148,7 +163,7 @@ export function Report({ result, workout, previous, onNewRound, onLabel }: Repor
         </div>
       </section>
 
-      {workout && <WorkoutCard rounds={workout} />}
+      {workout && <WorkoutCard record={workout} />}
 
       {result.video && (
         <AccuracyCard video={result.video} punches={result.punches} onLabel={onLabel} />
@@ -453,13 +468,22 @@ function VersusLast({ perMinute, previous }: { perMinute: number; previous: Hist
 }
 
 /** Round by round: how output holds up from the first bell to the last. */
-function WorkoutCard({ rounds }: { rounds: readonly RoundResult[] }) {
+function WorkoutCard({ record }: { record: WorkoutRecord }) {
   const { t, locale } = useI18n();
   const w = t.workout;
-  const s = useMemo(() => summarizeWorkout(rounds), [rounds]);
+  const s = useMemo(() => summarizeWorkout(record.results), [record]);
+  const isProgram = record.program.id !== 'custom';
+  // Goals count only for rounds that ran their full length.
+  const goals = s.lines.flatMap((l) => {
+    const target = record.targets[l.round - 1] ?? null;
+    return target === null || l.partial ? [] : [metTarget(l.perMinute, target)];
+  });
   const maxPace = Math.max(...s.lines.map((l) => l.perMinute), 1);
-  const pct = (x: number | null) =>
-    x === null ? '—' : `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(Math.round(x * 100))}%`;
+  const pct = (x: number | null) => {
+    if (x === null) return '—';
+    const n = Math.round(x * 100);
+    return `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}%`;
+  };
   return (
     <section className="card">
       <h2 className="card__title">{w.cardTitle}</h2>
@@ -472,54 +496,91 @@ function WorkoutCard({ rounds }: { rounds: readonly RoundResult[] }) {
           value={pct(s.paceChange)}
           note={s.paceChange === null ? w.needFull : w.firstToLast}
         />
-        <StatTile
-          label={w.speedChange}
-          value={pct(s.speedChange)}
-          note={s.speedChange === null ? w.needFull : w.firstToLast}
-        />
+        {goals.length > 0 ? (
+          <StatTile
+            label={t.programs.goalsMet}
+            value={`${goals.filter(Boolean).length} / ${goals.length}`}
+            note={t.programs.goalsNote}
+          />
+        ) : (
+          <StatTile
+            label={w.speedChange}
+            value={pct(s.speedChange)}
+            note={s.speedChange === null ? w.needFull : w.firstToLast}
+          />
+        )}
       </div>
       <div className="table-scroll">
         <table className="table workout-table">
           <thead>
             <tr>
               <th scope="col">{w.round}</th>
+              {isProgram && <th scope="col">{t.programs.task}</th>}
               <th scope="col">{t.history.punches}</th>
               <th scope="col" className="workout-table__bar-col">
                 {t.history.pace}
               </th>
+              {goals.length > 0 && <th scope="col">{t.programs.goal}</th>}
               <th scope="col">{t.history.peak}</th>
               <th scope="col">{t.history.drops}</th>
             </tr>
           </thead>
           <tbody>
-            {s.lines.map((l) => (
-              <tr key={l.round} className={l.partial ? 'workout-table__partial' : undefined}>
-                <td>
-                  {l.round}
-                  {l.round === s.bestRound && s.lines.length > 1 && (
-                    <span className="badge" style={{ marginLeft: 8 }}>
-                      {w.best}
-                    </span>
+            {s.lines.map((l) => {
+              const plan = record.program.rounds[l.round - 1];
+              const target = record.targets[l.round - 1] ?? null;
+              const met = target !== null && !l.partial ? metTarget(l.perMinute, target) : null;
+              return (
+                <tr key={l.round} className={l.partial ? 'workout-table__partial' : undefined}>
+                  <td>
+                    {l.round}
+                    {l.round === s.bestRound && s.lines.length > 1 && (
+                      <span className="badge" style={{ marginLeft: 8 }}>
+                        {w.best}
+                      </span>
+                    )}
+                    {l.partial && (
+                      <span className="muted workout-table__note">
+                        {w.partial(formatClock(l.durationMs))}
+                      </span>
+                    )}
+                  </td>
+                  {isProgram && (
+                    <td className="workout-table__task">
+                      {plan ? t.programs.focusShort(plan.focus) : '—'}
+                    </td>
                   )}
-                  {l.partial && (
-                    <span className="muted workout-table__note">
-                      {w.partial(formatClock(l.durationMs))}
+                  <td>{l.total}</td>
+                  <td className="workout-table__bar-col">
+                    <span className="workout-bar">
+                      <span className="workout-bar__track" aria-hidden="true">
+                        <span style={{ transform: `scaleX(${l.perMinute / maxPace})` }} />
+                      </span>
+                      <span className="tabular">{Math.round(l.perMinute)}</span>
                     </span>
+                  </td>
+                  {goals.length > 0 && (
+                    <td>
+                      {target === null ? (
+                        '—'
+                      ) : (
+                        <span
+                          className={`goal${met === null ? '' : met ? ' goal--met' : ' goal--missed'}`}
+                        >
+                          {met !== null && <Icon name={met ? 'check' : 'close'} size={14} />}
+                          {target}
+                          <span className="visually-hidden">
+                            {met === null ? '' : met ? t.programs.met : t.programs.notMet}
+                          </span>
+                        </span>
+                      )}
+                    </td>
                   )}
-                </td>
-                <td>{l.total}</td>
-                <td className="workout-table__bar-col">
-                  <span className="workout-bar">
-                    <span className="workout-bar__track" aria-hidden="true">
-                      <span style={{ transform: `scaleX(${l.perMinute / maxPace})` }} />
-                    </span>
-                    <span className="tabular">{Math.round(l.perMinute)}</span>
-                  </span>
-                </td>
-                <td>{formatSpeed(l.peakSpeed)}</td>
-                <td>{l.guardDrops}</td>
-              </tr>
-            ))}
+                  <td>{formatSpeed(l.peakSpeed)}</td>
+                  <td>{l.guardDrops}</td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
