@@ -403,6 +403,61 @@ export const az: Messages = {
     skipped: (n: number) => `${n} raund yerləşmədi: tarixçə doludur.`,
     notBackup: 'Bu, BoxVision ehtiyat nüsxə faylı deyil.',
   },
+  home: {
+    headline: 'Hər\nzərbə\nsayılır',
+    facts: [
+      'Telefonda süni intellekt',
+      '33 bədən nöqtəsi',
+      'Saniyədə 60 kadr',
+      'İnternetsiz işləyir',
+      'Buluda 0 bayt',
+    ],
+    quote1: 'Telefonun — məşqçin.',
+    quote1Text: 'Poza tanınması brauzerdə işləyir. Hesab, server, video yükləmə yoxdur.',
+    quote2: 'Siqnalsız zallar üçün.',
+    quote2Text: 'Əsas ekrana quraşdırılır, oflayn işləyir, xaricdən heç nə yükləmir.',
+    open: 'Tətbiqi aç',
+    how: 'Necə işləyir',
+    note: 'Qeydiyyatsız · quraşdırmasız · telefonun brauzerində açılır',
+    leadTitle: 'Hər zərbəni görən kamera.',
+    leadP1:
+      'BoxVision istənilən telefonun kamerasını boks məşqçisinə çevirir. Poza modeli hər kadrda bədənin 33 nöqtəsini tapır; zalda işarələnmiş videolar üzərində qurulub yoxlanılmış detektor zərbələri sayır, cəbi yan zərbədən ayırır və sürəti ölçür.',
+    leadP2:
+      'Qonqla raundlar keçirir, kombinasiyaları səslə deyir və cavabınızı qiymətləndirir, bugünkü proqramı isə öz tarixçənizə görə seçir — Azərbaycan, rus, ingilis və Çin dillərində.',
+    numbers: {
+      f1: 'Real videolarda F1',
+      landmarks: 'Kadrda bədən nöqtəsi',
+      uploaded: 'Göndərilən bayt',
+      languages: 'Dillər',
+    },
+    featuresLabel: 'İmkanlar',
+    marquee: ['Proqramlar', 'Məşqçi', 'Oflayn', 'İşarələmə', 'Avto'],
+    cards: [
+      {
+        title: 'Avto proqram',
+        text: 'Son məşqlərinizə baxır: temp düşür — dözümlülük, kombinasiyalar alınır — daha mürəkkəbləri.',
+        tag: 'Fərdi',
+      },
+      {
+        title: 'Səsli məşqçi',
+        text: '“Bir, iki, üç!” — tətbiq kombinasiyanı deyir, necə vurduğunuza baxır, əllərin ardıcıllığını və reaksiyanı qiymətləndirir.',
+        tag: 'Səs',
+      },
+      {
+        title: 'Məxfilik əsasdır',
+        text: 'Təhlükəsizlik siyasəti tətbiqin özündən başqa heç kimlə əlaqə saxlamasına imkan vermir. Raundlarınız telefonda qalır.',
+        tag: 'Kənara 0 bayt',
+      },
+      {
+        title: 'Ölçülüb',
+        text: 'Videonuzu əl ilə işarələyin — hesabat sayğacın nəyi tapdığını, buraxdığını və ya artıq saydığını göstərəcək.',
+        tag: 'F1 0,92',
+      },
+    ],
+    prev: 'Geri',
+    next: 'İrəli',
+    home: 'Əsas səhifə',
+  },
   guide: {
     eyebrow: (i: number, n: number) => `Kameranın qurulması · ${i}/${n}`,
     steps: [

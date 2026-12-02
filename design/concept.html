@@ -1,0 +1,816 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>BoxVision — design concept: editorial shell, instrument core</title>
+    <style>
+      /* Concept mock-up only, not the app. Display face: a condensed grotesque (Oswald, OFL, would
+     be self-hosted for China); this preview falls back to system condensed faces. */
+      :root {
+        --ink: #0d0d0d;
+        --ink-2: #161616;
+        --line: rgba(255, 255, 255, 0.1);
+        --paper: #f2f2f2;
+        --white: #ffffff;
+        --grey: #9e9e9e;
+        --red: #d92b2b;
+        --lead: #3987e5;
+        --display:
+          'Oswald', 'Bahnschrift SemiCondensed', 'Arial Narrow', 'Roboto Condensed', Impact,
+          sans-serif;
+        --text:
+          system-ui, -apple-system, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      body {
+        background: var(--ink);
+        color: var(--white);
+        font-family: var(--text);
+      }
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 28px;
+        background: var(--paper);
+        color: var(--ink);
+        font: 600 12px/1 var(--text);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      .topbar .mark {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font: 700 15px/1 var(--text);
+        letter-spacing: 0;
+        text-transform: none;
+      }
+      .topbar nav {
+        display: flex;
+        gap: 22px;
+      }
+      .topbar nav span {
+        opacity: 0.7;
+      }
+      .topbar nav .lang {
+        opacity: 1;
+        border: 1px solid var(--ink);
+        padding: 4px 8px;
+        border-radius: 999px;
+      }
+
+      /* ── Hero ── */
+      .hero {
+        position: relative;
+        overflow: hidden;
+        padding: 40px 28px 0;
+      }
+      @property --ray-angle {
+        syntax: '<angle>';
+        inherits: false;
+        initial-value: 180deg;
+      }
+      .rays {
+        position: absolute;
+        inset: 0;
+        background: repeating-conic-gradient(
+          from var(--ray-angle) at 50% 92%,
+          rgba(217, 43, 43, 0.13) 0deg 4deg,
+          transparent 4deg 12deg
+        );
+        mask-image: radial-gradient(ellipse at 50% 92%, #000 0%, transparent 70%);
+        animation:
+          ray-turn 120s linear infinite,
+          ray-breathe 7s ease-in-out infinite alternate;
+      }
+      @keyframes ray-turn {
+        to {
+          --ray-angle: 540deg;
+        }
+      }
+      @keyframes ray-breathe {
+        from {
+          opacity: 0.55;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+      .headline {
+        position: relative;
+        z-index: 1;
+        text-align: center;
+        font: 700 clamp(96px, 17vw, 236px)/0.84 var(--display);
+        font-stretch: condensed;
+        letter-spacing: -0.01em;
+        text-transform: uppercase;
+        color: var(--red);
+      }
+      .headline .front {
+        position: relative;
+        z-index: 3;
+      }
+      .strip {
+        position: relative;
+        z-index: 4;
+        margin: 26px -28px 0;
+        padding: 10px 0;
+        border-top: 1px solid var(--line);
+        border-bottom: 1px solid var(--line);
+        background: rgba(13, 13, 13, 0.78);
+        backdrop-filter: blur(6px);
+        font: 600 13px/1 var(--display);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        white-space: nowrap;
+        overflow: hidden;
+      }
+      .strip__track {
+        display: inline-flex;
+        animation: run 36s linear infinite;
+      }
+      .strip:hover .strip__track {
+        animation-play-state: paused;
+      }
+      .strip span {
+        color: var(--grey);
+      }
+      .strip b {
+        color: var(--red);
+        margin: 0 14px;
+      }
+      @keyframes run {
+        to {
+          transform: translateX(-50%);
+        }
+      }
+      .quotes {
+        position: relative;
+        z-index: 4;
+        display: flex;
+        justify-content: space-between;
+        gap: 24px;
+        padding: 28px 0 40px;
+      }
+      .quote {
+        max-width: 260px;
+        font: 700 20px/1.15 var(--display);
+        text-transform: uppercase;
+        letter-spacing: 0.02em;
+      }
+      .quote small {
+        display: block;
+        margin-top: 8px;
+        font: 500 12px/1.4 var(--text);
+        color: var(--grey);
+        text-transform: none;
+        letter-spacing: 0;
+      }
+      .quote.right {
+        text-align: right;
+      }
+      .cta {
+        display: flex;
+        justify-content: center;
+        gap: 12px;
+        position: relative;
+        z-index: 4;
+        padding-bottom: 36px;
+      }
+      .btn {
+        font: 700 15px/1 var(--display);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        padding: 16px 26px;
+        border-radius: 999px;
+        border: 1px solid var(--white);
+        color: var(--white);
+        background: transparent;
+      }
+      .btn {
+        text-decoration: none;
+        transition:
+          transform 0.2s cubic-bezier(0.23, 1, 0.32, 1),
+          background-color 0.2s;
+      }
+      .btn:hover {
+        transform: translateY(-2px);
+      }
+      .btn:active {
+        transform: scale(0.97);
+      }
+      .btn.primary {
+        background: var(--red);
+        border-color: var(--red);
+      }
+      .btn.primary:hover {
+        background: #e63a3a;
+      }
+      .cta-note {
+        position: relative;
+        z-index: 4;
+        text-align: center;
+        padding-bottom: 40px;
+        margin-top: -18px;
+        font-size: 12px;
+        color: var(--grey);
+        letter-spacing: 0.06em;
+      }
+
+      /* ── Lead statement ── */
+      .lead {
+        padding: 72px 28px 56px;
+        display: grid;
+        grid-template-columns: 1.1fr 1fr;
+        gap: 48px;
+        border-top: 1px solid var(--line);
+      }
+      .lead h2 {
+        font: 700 clamp(40px, 5vw, 68px)/0.92 var(--display);
+        text-transform: uppercase;
+        color: var(--red);
+        padding-left: 6%;
+      }
+      .lead h2 .zh {
+        display: block;
+        margin-top: 14px;
+        font: 700 clamp(26px, 3vw, 38px)/1.1 var(--text);
+        color: var(--white);
+      }
+      .cols {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+        font-size: 13.5px;
+        line-height: 1.6;
+        color: var(--grey);
+        align-self: end;
+      }
+      .numbers {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 0;
+        margin-top: 24px;
+        border-top: 1px solid var(--line);
+      }
+      .num {
+        padding: 22px 18px 0 0;
+      }
+      .num b {
+        display: block;
+        font: 700 56px/1 var(--display);
+      }
+      .num b em {
+        font-style: normal;
+        color: var(--red);
+      }
+      .num span {
+        font-size: 12px;
+        color: var(--grey);
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+      }
+
+      /* ── Instrument: the training screen with brand accents ── */
+      .instrument {
+        padding: 64px 28px;
+        background: var(--ink-2);
+        border-top: 1px solid var(--line);
+      }
+      .kicker {
+        font: 600 12px/1 var(--text);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--grey);
+        margin-bottom: 18px;
+      }
+      .app {
+        display: grid;
+        grid-template-columns: 1fr 320px;
+        gap: 16px;
+        max-width: 1180px;
+        margin: 0 auto;
+      }
+      .stage {
+        position: relative;
+        aspect-ratio: 16/10;
+        border-radius: 14px;
+        background: #101010;
+        border: 1px solid var(--line);
+        overflow: hidden;
+      }
+      .stage .hud {
+        position: absolute;
+        inset: 14px;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+      }
+      .chip {
+        display: inline-flex;
+        gap: 8px;
+        align-items: center;
+        padding: 7px 12px;
+        border-radius: 999px;
+        background: rgba(13, 13, 13, 0.75);
+        border: 1px solid var(--line);
+        font: 600 12px/1 var(--text);
+      }
+      .chip.rec::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--red);
+      }
+      .scoreboard {
+        text-align: right;
+      }
+      .clock {
+        font: 700 64px/0.9 var(--display);
+        letter-spacing: 0.02em;
+        padding: 8px 14px;
+        border-radius: 12px;
+        background: rgba(13, 13, 13, 0.75);
+        border: 1px solid var(--line);
+      }
+      .round {
+        margin-top: 8px;
+        font: 600 12px/1 var(--display);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--grey);
+      }
+      .round b {
+        color: var(--red);
+      }
+      .stage svg {
+        position: absolute;
+        left: 50%;
+        top: 52%;
+        transform: translate(-50%, -50%);
+        height: 82%;
+      }
+      .panel {
+        background: #121212;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 18px;
+        display: grid;
+        gap: 16px;
+        align-content: start;
+      }
+      .big {
+        font: 700 112px/0.82 var(--display);
+      }
+      .big small {
+        display: block;
+        font: 600 12px/1.4 var(--text);
+        color: var(--grey);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        margin-top: 10px;
+      }
+      .tiles {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .tile {
+        background: #1a1a1a;
+        border-radius: 10px;
+        padding: 12px;
+      }
+      .tile span {
+        display: block;
+        font-size: 11px;
+        color: var(--grey);
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+      }
+      .tile b {
+        font: 700 30px/1.1 var(--display);
+      }
+      .target {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px;
+        border-radius: 10px;
+        border: 1px solid rgba(12, 163, 12, 0.5);
+        color: #4fd04f;
+        font: 700 15px/1 var(--display);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+      .stop {
+        text-align: center;
+        padding: 15px;
+        border-radius: 12px;
+        background: #2a2a2a;
+        font: 700 15px/1 var(--display);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+
+      /* ── Marquee + cards ── */
+      .marquee {
+        padding: 40px 0 8px;
+        border-top: 1px solid var(--line);
+        overflow: hidden;
+        white-space: nowrap;
+      }
+      .marquee__track {
+        display: inline-flex;
+        align-items: center;
+        animation: run 48s linear infinite reverse;
+        font: 700 clamp(40px, 7vw, 96px)/1 var(--display);
+        text-transform: uppercase;
+        letter-spacing: 0.01em;
+      }
+      .marquee .dim {
+        color: #3b3b3b;
+      }
+      .marquee .solid {
+        color: var(--red);
+      }
+      .marquee .star {
+        color: var(--red);
+        margin: 0 0.35em;
+        font-size: 0.5em;
+      }
+      .cards {
+        display: flex;
+        gap: 16px;
+        padding: 24px 28px 40px;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        scroll-padding: 28px;
+        scrollbar-width: none;
+        scroll-behavior: smooth;
+      }
+      .cards::-webkit-scrollbar {
+        display: none;
+      }
+      .card {
+        scroll-snap-align: start;
+      }
+      .card {
+        flex: 0 0 300px;
+      }
+      .card .art {
+        height: 210px;
+        border-radius: 6px;
+        background: #151515;
+        border: 1px solid var(--line);
+        display: grid;
+        place-items: center;
+      }
+      .card h3 {
+        margin-top: 14px;
+        font: 700 26px/1 var(--display);
+        text-transform: uppercase;
+        color: var(--red);
+      }
+      .card p {
+        margin-top: 8px;
+        font-size: 13px;
+        line-height: 1.55;
+        color: var(--grey);
+      }
+      .pill {
+        display: inline-block;
+        margin-top: 12px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        border: 1px solid #3a3a3a;
+        font: 600 11px/1 var(--text);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      .nav {
+        display: flex;
+        justify-content: center;
+        gap: 12px;
+        padding-bottom: 56px;
+      }
+      .nav button {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        border: 0;
+        display: grid;
+        place-items: center;
+        background: var(--red);
+        color: var(--white);
+        font: 700 18px/1 var(--display);
+        cursor: pointer;
+        transition: transform 0.2s cubic-bezier(0.23, 1, 0.32, 1);
+      }
+      .nav button:active {
+        transform: scale(0.94);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .rays,
+        .strip__track,
+        .marquee__track {
+          animation: none;
+        }
+      }
+      @media (max-width: 760px) {
+        .marquee {
+          padding-top: 28px;
+        }
+        .marquee__track {
+          font-size: 38px;
+        }
+        .cta {
+          flex-direction: column;
+          align-items: stretch;
+          padding-left: 8px;
+          padding-right: 8px;
+        }
+        .btn {
+          text-align: center;
+        }
+        .topbar nav span:not(.lang) {
+          display: none;
+        }
+        .quotes {
+          flex-direction: column;
+        }
+        .quote.right {
+          text-align: left;
+        }
+        .lead {
+          grid-template-columns: 1fr;
+        }
+        .lead h2 {
+          padding-left: 0;
+        }
+        .cols {
+          grid-template-columns: 1fr;
+        }
+        .numbers {
+          grid-template-columns: 1fr 1fr;
+          row-gap: 16px;
+        }
+        .app {
+          grid-template-columns: 1fr;
+        }
+        .big {
+          font-size: 88px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="topbar">
+      <div class="mark">
+        <svg
+          width="16"
+          height="21"
+          viewBox="0 0 56 74"
+          fill="none"
+          stroke="#141b2d"
+          stroke-width="3.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path
+            d="M8.2 49.6 C5.6 41 3.6 31 2.6 22.5 C1.6 13 5.2 6.4 13 3.6 C19 1.6 27.5 1.4 34 2.6 C40.6 3.9 44.6 8 44.8 13.6 L44.8 16"
+          />
+          <path d="M44.8 16 C49.4 15.4 53 19.4 53.4 25.6 C53.8 32.2 50.6 38.6 38.6 49.6" />
+          <path
+            d="M7 17.4 C9.6 18.2 10.6 21 12 23.4 C14.6 27.6 19.6 29.6 25.2 29.4 C31.8 29.2 36.4 26.6 38.2 22.6"
+          />
+          <path
+            d="M8.2 49.6 L41.4 49.2 L41.4 68 C41.4 69.4 40.4 70.2 38.8 70.4 C31 71.6 18 71.6 10.8 70.4 C9.2 70.2 8.2 69.4 8.2 68 Z"
+          />
+          <path d="M24.8 51 L24.8 69" />
+        </svg>
+        BoxVision
+      </div>
+      <nav>
+        <span>Train</span><span>Programs</span><span>History</span><span>How it works</span
+        ><span class="lang">EN · 中文 · RU · AZ</span>
+      </nav>
+    </div>
+
+    <section class="hero">
+      <div class="rays" aria-hidden="true"></div>
+      <h1 class="headline">Every<br /><span class="front">punch</span><br />counted</h1>
+      <div class="strip" aria-hidden="true">
+        <div class="strip__track">
+          <span>On-device AI</span><b>»</b><span>33 body landmarks</span><b>»</b><span>60 fps</span
+          ><b>»</b><span>Works offline</span><b>»</b><span>0 bytes uploaded</span><b>»</b
+          ><span>每一拳都算数</span><b>»</b><span>Каждый удар на счету</span><b>»</b
+          ><span>Hər zərbə sayılır</span><b>»</b><span>On-device AI</span><b>»</b
+          ><span>33 body landmarks</span><b>»</b><span>60 fps</span><b>»</b
+          ><span>Works offline</span><b>»</b><span>0 bytes uploaded</span><b>»</b
+          ><span>每一拳都算数</span><b>»</b><span>Каждый удар на счету</span><b>»</b
+          ><span>Hər zərbə sayılır</span><b>»</b>
+        </div>
+      </div>
+      <div class="quotes">
+        <p class="quote">
+          Your phone is the coach.<small
+            >Pose estimation runs in the browser. No account, no server, no video upload.</small
+          >
+        </p>
+        <p class="quote right">
+          Built for gyms with no signal.<small
+            >Installs to the home screen, works offline, loads nothing from abroad.</small
+          >
+        </p>
+      </div>
+      <div class="cta">
+        <a class="btn primary" href="../">Open the app &nbsp;→</a>
+        <a class="btn" href="#how">How it works</a>
+      </div>
+      <p class="cta-note">No sign-up · no download · opens in the browser on your phone</p>
+    </section>
+
+    <section class="lead" id="how">
+      <h2>A camera that sees every punch.<span class="zh">看见每一拳的摄像头。</span></h2>
+      <div class="cols">
+        <p>
+          BoxVision turns any phone camera into a boxing coach. A pose model finds 33 body landmarks
+          in every frame; a detector built and measured on labelled gym footage counts punches,
+          tells jab from hook, and times your speed.
+        </p>
+        <p>
+          It runs rounds with a bell, calls combinations out loud and scores your answers, and picks
+          today’s program from your own history — in Azerbaijani, Russian, English and Chinese.
+        </p>
+        <div class="numbers">
+          <div class="num"><b>0.92</b><span>F1 on real footage</span></div>
+          <div class="num"><b>33</b><span>Landmarks / frame</span></div>
+          <div class="num">
+            <b><em>0</em> B</b><span>Uploaded</span>
+          </div>
+          <div class="num"><b>4</b><span>Languages</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="instrument">
+      <p class="kicker">Inside: the instrument stays calm and readable from 3 metres</p>
+      <div class="app">
+        <div class="stage">
+          <div class="hud">
+            <span class="chip rec">Athlete tracked</span>
+            <div class="scoreboard">
+              <div class="clock">2:14</div>
+              <div class="round">Round <b>2</b> / 3 · Combinations</div>
+            </div>
+          </div>
+          <svg viewBox="0 0 400 500" aria-hidden="true">
+            <g stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none" opacity=".85">
+              <path
+                d="M200 100 L200 112 M165 122 L240 118 M165 122 L180 250 M240 118 L230 250 M180 250 L230 250 M180 250 L160 340 L138 432 M230 250 L252 336 L272 432 M240 118 L252 172 L216 142"
+              />
+              <circle cx="200" cy="72" r="26" />
+            </g>
+            <path
+              d="M165 122 L108 126 L40 118"
+              stroke="#3987e5"
+              stroke-width="6"
+              stroke-linecap="round"
+              fill="none"
+            />
+          </svg>
+        </div>
+        <aside class="panel">
+          <div class="big">74<small>punches · 61 per minute</small></div>
+          <div class="target"><span>Pace 61 / 59</span><span>✓</span></div>
+          <div class="tiles">
+            <div class="tile"><span>Peak speed</span><b>8.4</b></div>
+            <div class="tile"><span>Guard drops</span><b>2</b></div>
+          </div>
+          <div class="stop">■ Stop round</div>
+        </aside>
+      </div>
+    </section>
+
+    <section>
+      <div class="marquee" aria-hidden="true">
+        <div class="marquee__track">
+          <span class="dim">Programs</span><span class="star">✳</span
+          ><span class="solid">Coach</span><span class="star">✳</span
+          ><span class="dim">Offline</span><span class="star">✳</span><span class="dim">Labels</span
+          ><span class="star">✳</span><span class="solid">Auto</span><span class="star">✳</span
+          ><span class="dim">Programs</span><span class="star">✳</span
+          ><span class="solid">Coach</span><span class="star">✳</span
+          ><span class="dim">Offline</span><span class="star">✳</span><span class="dim">Labels</span
+          ><span class="star">✳</span><span class="solid">Auto</span><span class="star">✳</span>
+        </div>
+      </div>
+      <div class="cards">
+        <article class="card">
+          <div class="art">
+            <svg
+              width="90"
+              height="90"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#d92b2b"
+              stroke-width="1.5"
+            >
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7v5l3 2" />
+            </svg>
+          </div>
+          <h3>Auto program</h3>
+          <p>
+            Reads your last sessions: pace fading? Endurance. Combinations landing? Harder ones.
+          </p>
+          <span class="pill">Personal</span>
+        </article>
+        <article class="card">
+          <div class="art">
+            <svg
+              width="90"
+              height="90"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#d92b2b"
+              stroke-width="1.5"
+            >
+              <path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4" />
+            </svg>
+          </div>
+          <h3>Coach calls</h3>
+          <p>
+            “One, two, three!” — the app calls a combination, watches you throw it, scores hand
+            order and reaction.
+          </p>
+          <span class="pill">Voice</span>
+        </article>
+        <article class="card">
+          <div class="art">
+            <svg
+              width="90"
+              height="90"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#d92b2b"
+              stroke-width="1.5"
+            >
+              <rect x="5" y="10" width="14" height="10" rx="2" />
+              <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+            </svg>
+          </div>
+          <h3>Private by design</h3>
+          <p>
+            A security policy lets the app talk to nobody but itself. Your rounds stay on your
+            phone.
+          </p>
+          <span class="pill">0 bytes out</span>
+        </article>
+        <article class="card">
+          <div class="art">
+            <svg
+              width="90"
+              height="90"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#d92b2b"
+              stroke-width="1.5"
+            >
+              <path d="M4 18 9 12l4 3 7-8" />
+            </svg>
+          </div>
+          <h3>Measured</h3>
+          <p>
+            Hand-label your own video; the report shows exactly what the counter found, missed or
+            invented.
+          </p>
+          <span class="pill">F1 0.92</span>
+        </article>
+      </div>
+      <div class="nav">
+        <button type="button" aria-label="Previous" data-dir="-1">‹</button>
+        <button type="button" aria-label="Next" data-dir="1">›</button>
+      </div>
+    </section>
+    <script>
+      // Carousel arrows: one card per press; swipe works natively (scroll snap).
+      const cards = document.querySelector('.cards');
+      for (const b of document.querySelectorAll('.nav button')) {
+        b.addEventListener('click', () => {
+          const step = (cards.querySelector('.card')?.offsetWidth ?? 300) + 16;
+          cards.scrollBy({ left: Number(b.dataset.dir) * step });
+        });
+      }
+    </script>
+  </body>
+</html>

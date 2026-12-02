@@ -412,6 +412,56 @@ export const en = {
       }),
     notBackup: 'This is not a BoxVision backup file.',
   },
+  home: {
+    /** Display lines separated by \n; each language breaks its slogan its own way. */
+    headline: 'Every\npunch\ncounted',
+    facts: ['On-device AI', '33 body landmarks', '60 fps', 'Works offline', '0 bytes uploaded'],
+    quote1: 'Your phone is the coach.',
+    quote1Text: 'Pose estimation runs in the browser. No account, no server, no video upload.',
+    quote2: 'Built for gyms with no signal.',
+    quote2Text: 'Installs to the home screen, works offline, loads nothing from abroad.',
+    open: 'Open the app',
+    how: 'How it works',
+    note: 'No sign-up · nothing to install · opens in your phone’s browser',
+    leadTitle: 'A camera that sees every punch.',
+    leadP1:
+      'BoxVision turns any phone camera into a boxing coach. A pose model finds 33 body landmarks in every frame; a detector built and measured on labeled gym footage counts punches, tells a jab from a hook and times your speed.',
+    leadP2:
+      'It runs rounds with a bell, calls combinations out loud and scores your answers, and picks today’s program from your own history — in Azerbaijani, Russian, English and Chinese.',
+    numbers: {
+      f1: 'F1 on real footage',
+      landmarks: 'Landmarks per frame',
+      uploaded: 'Bytes uploaded',
+      languages: 'Languages',
+    },
+    featuresLabel: 'Features',
+    marquee: ['Programs', 'Coach', 'Offline', 'Labels', 'Auto'],
+    cards: [
+      {
+        title: 'Auto program',
+        text: 'Reads your last sessions: pace fading? Endurance. Combinations landing? Harder ones.',
+        tag: 'Personal',
+      },
+      {
+        title: 'Coach calls',
+        text: '“One, two, three!” — the app calls a combination, watches you throw it and scores hand order and reaction.',
+        tag: 'Voice',
+      },
+      {
+        title: 'Private by design',
+        text: 'A security policy lets the app talk to nobody but itself. Your rounds stay on your phone.',
+        tag: '0 bytes out',
+      },
+      {
+        title: 'Measured',
+        text: 'Label your own video by hand; the report shows what the counter found, missed or invented.',
+        tag: 'F1 0.92',
+      },
+    ],
+    prev: 'Previous',
+    next: 'Next',
+    home: 'Home',
+  },
   guide: {
     eyebrow: (i: number, n: number) => `Camera set-up · ${i} of ${n}`,
     steps: [

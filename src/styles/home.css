@@ -1,0 +1,490 @@
+/* ── Cover (Home.tsx): editorial outside, the instrument stays calm inside ────────────── */
+
+.home {
+  width: 100%;
+  overflow: hidden;
+  animation: report-in var(--dur) var(--ease-out);
+}
+
+/* Hero */
+
+.home-hero {
+  position: relative;
+  padding: var(--space-6) var(--space-5) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+@property --ray-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 180deg;
+}
+
+/* Rays fanning up from below the headline: they turn slowly and breathe. */
+.home-hero__rays {
+  position: absolute;
+  inset: 0;
+  background: repeating-conic-gradient(
+    from var(--ray-angle) at 50% 92%,
+    rgba(217, 43, 43, 0.13) 0deg 4deg,
+    transparent 4deg 12deg
+  );
+  mask-image: radial-gradient(ellipse at 50% 92%, #000 0%, transparent 70%);
+  animation:
+    ray-turn 120s linear infinite,
+    ray-breathe 7s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+@keyframes ray-turn {
+  to {
+    --ray-angle: 540deg;
+  }
+}
+
+@keyframes ray-breathe {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.home-hero__title {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  /* Room for Cyrillic and Azerbaijani marks: Й, Ə above the cap height, Д, Ц, Щ below. */
+  font: 700 clamp(72px, min(16vw, 17vh), 228px) / 1 var(--font-display);
+  row-gap: 0.04em;
+  letter-spacing: -0.005em;
+  text-transform: uppercase;
+  color: var(--brand);
+  text-align: center;
+}
+
+.home-hero__title:focus {
+  outline: none;
+}
+
+/* Chinese has no condensed caps: a bold system face, set a little tighter. */
+.home-hero__title:lang(zh) {
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  line-height: 1.05;
+}
+
+/* Tickers: two identical halves, moved by exactly one half, loop without a seam. */
+.ticker {
+  position: relative;
+  margin: var(--space-5) calc(-1 * var(--space-5)) 0;
+  padding: 11px 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: rgba(13, 13, 13, 0.78);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.ticker__track {
+  display: inline-flex;
+  animation: ticker-run 40s linear infinite;
+}
+
+.ticker:hover .ticker__track {
+  animation-play-state: paused;
+}
+
+.ticker__item {
+  font: 500 14px / 1 var(--font-display);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+
+.ticker__item b {
+  margin: 0 14px;
+  color: var(--brand);
+}
+
+@keyframes ticker-run {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.home-hero__quotes {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-5);
+  padding: var(--space-5) 0 var(--space-6);
+}
+
+.home-quote {
+  max-width: 280px;
+  font: 600 21px / 1.15 var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.home-quote small {
+  display: block;
+  margin-top: 8px;
+  font: 400 var(--fs-sm) / 1.45 var(--font);
+  color: var(--text-2);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.home-quote--right {
+  text-align: right;
+}
+
+.home-hero__cta,
+.home-features__cta {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.home-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 28px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: transparent;
+  color: var(--text);
+  font: 600 16px / 1 var(--font-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform var(--dur) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
+}
+
+.home-btn:hover {
+  transform: translateY(-2px);
+}
+
+.home-btn:active {
+  transform: scale(0.97);
+}
+
+.home-btn--primary {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: #fff;
+}
+
+.home-btn--primary:hover {
+  background: var(--brand-hover);
+}
+
+.home-hero__note {
+  position: relative;
+  padding: var(--space-3) 0 var(--space-6);
+  text-align: center;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  letter-spacing: 0.04em;
+}
+
+/* Lead statement */
+
+.home-lead {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: var(--space-6);
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 72px var(--space-5) 56px;
+  scroll-margin-top: var(--header-h);
+}
+
+.home-lead__title {
+  padding-left: 6%;
+  font: 700 clamp(40px, 5vw, 68px) / 0.94 var(--font-display);
+  text-transform: uppercase;
+  color: var(--brand);
+}
+
+.home-lead__title:lang(zh) {
+  line-height: 1.2;
+}
+
+.home-lead__echo {
+  display: block;
+  margin-top: var(--space-3);
+  font: 700 clamp(24px, 2.8vw, 36px) / 1.15 var(--font);
+  color: var(--text);
+  text-transform: none;
+}
+
+.home-lead__body {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-5);
+  align-self: end;
+  font-size: var(--fs-md);
+  line-height: 1.6;
+  color: var(--text-2);
+}
+
+.home-numbers {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: var(--space-4) 0 0;
+  border-top: 1px solid var(--border);
+}
+
+.home-numbers div {
+  display: flex;
+  flex-direction: column-reverse;
+  padding: 22px 16px 0 0;
+}
+
+.home-numbers dd {
+  margin: 0;
+  font: 700 56px / 1 var(--font-display);
+  color: var(--text);
+}
+
+.home-numbers em {
+  font-style: normal;
+  color: var(--brand);
+}
+
+.home-numbers dt {
+  margin-top: 6px;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+/* Features: marquee words, cards, the way back in */
+
+.home-features {
+  border-top: 1px solid var(--border);
+  padding-bottom: 64px;
+}
+
+.marquee {
+  padding: 40px 0 8px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.marquee__track {
+  display: inline-flex;
+  align-items: center;
+  animation: ticker-run 52s linear infinite reverse;
+  font: 700 clamp(40px, 7vw, 96px) / 1 var(--font-display);
+  text-transform: uppercase;
+}
+
+/* Solid fills only: an outline (text-stroke) shows every overlapping contour of the glyphs. */
+.marquee__dim {
+  color: #62625c; /* 3.1:1 on the page: the minimum for large text, still a quiet grey */
+}
+
+.marquee__solid {
+  color: var(--brand);
+}
+
+.marquee__star {
+  margin: 0 0.35em;
+  font-size: 0.5em;
+  color: var(--brand);
+}
+
+.home-cards {
+  display: flex;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-5) var(--space-4);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding: var(--space-5);
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+}
+
+.home-cards::-webkit-scrollbar {
+  display: none;
+}
+
+.home-card {
+  flex: 0 0 300px;
+  scroll-snap-align: start;
+}
+
+.home-card__art {
+  display: grid;
+  place-items: center;
+  height: 200px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--brand);
+}
+
+.home-card h3 {
+  margin-top: var(--space-3);
+  font: 700 26px / 1 var(--font-display);
+  text-transform: uppercase;
+  color: var(--brand);
+}
+
+.home-card p {
+  margin-top: var(--space-2);
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+  color: var(--text-2);
+}
+
+.home-card__pill {
+  display: inline-block;
+  margin-top: var(--space-3);
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.home-cards__nav {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0 var(--space-6);
+}
+
+.home-cards__nav button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--brand);
+  color: #fff;
+  font: 600 20px / 1 var(--font-display);
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.home-cards__nav button:active {
+  transform: scale(0.94);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-hero__rays,
+  .ticker__track,
+  .marquee__track {
+    animation: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .home-hero {
+    padding: var(--space-5) var(--space-3) 0;
+  }
+
+  .ticker {
+    margin-left: calc(-1 * var(--space-3));
+    margin-right: calc(-1 * var(--space-3));
+  }
+
+  .home-hero__quotes {
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .home-quote--right {
+    text-align: left;
+  }
+
+  .home-hero__cta {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .home-lead {
+    grid-template-columns: 1fr;
+    padding: 48px var(--space-3) 40px;
+  }
+
+  .home-lead__title {
+    padding-left: 0;
+  }
+
+  .home-lead__body {
+    grid-template-columns: 1fr;
+  }
+
+  .home-numbers {
+    grid-template-columns: 1fr 1fr;
+    row-gap: var(--space-4);
+  }
+
+  .marquee {
+    padding-top: 28px;
+  }
+
+  .marquee__track {
+    font-size: 38px;
+  }
+
+  .home-cards {
+    padding-left: var(--space-3);
+    padding-right: var(--space-3);
+  }
+}
+
+/* ── Brand inside the app: the same voice, kept calm ───────────────────────────────── */
+
+/* The main action in every view is crimson, like the cover's "Open the app". */
+.btn--primary {
+  background: var(--brand);
+  color: #fff;
+}
+
+.btn--primary:hover:not(:disabled) {
+  background: var(--brand-hover);
+}
+
+/* Numbers you read from 2–3 m and view titles speak in the condensed display face. */
+.round-clock,
+.rest__clock,
+.hero__value,
+.tile__value,
+.labeler__count,
+.coach-call__num {
+  font-family: var(--font-display);
+  letter-spacing: 0;
+}
+
+.round-clock {
+  font-size: 40px;
+  font-weight: 600;
+}
+
+.report__title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+}

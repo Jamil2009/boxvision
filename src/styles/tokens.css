@@ -32,11 +32,21 @@
 
   --focus: #3987e5;
 
+  /* Brand: crimson for calls to action and big headings; never used for data, where red
+     would read as an error or as the rear hand. */
+  --brand: #d92b2b;
+  --brand-hover: #bf2222; /* darker on hover: white text keeps 6:1 */
+
   /* Type */
   /* System UI fonts; CJK fallbacks so Chinese renders in a native face on every platform. */
   --font:
     system-ui, -apple-system, 'Segoe UI', Roboto, 'PingFang SC', 'Hiragino Sans GB',
     'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+  /* Condensed display face (Oswald, OFL, self-hosted via @fontsource: nothing loads from
+     Google, which mainland China blocks). Chinese falls back to the system's bold face. */
+  --font-display:
+    'Oswald Variable', 'Oswald', 'Bahnschrift SemiCondensed', 'Arial Narrow', 'PingFang SC',
+    'Microsoft YaHei', sans-serif;
   --fs-xs: 12px;
   --fs-sm: 13px;
   --fs-md: 14px;

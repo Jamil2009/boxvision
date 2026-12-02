@@ -89,9 +89,24 @@ select {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: var(--fs-lg);
-  font-weight: 650;
+  padding: 4px 6px;
+  margin-left: -6px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text);
+  font: 650 var(--fs-lg) / 1 var(--font);
   letter-spacing: -0.01em;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.brand:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.brand:disabled {
+  cursor: default;
 }
 
 .brand__version {

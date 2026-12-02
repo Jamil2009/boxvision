@@ -8,6 +8,7 @@ import {
   type SourceKind,
 } from '../app/controller';
 import { isGuideDismissed } from '../app/guideStorage';
+import { hasSeenHome, markHomeSeen } from '../app/homeStorage';
 import { useWakeLock } from '../app/useWakeLock';
 import { clearHistory, deleteRound, loadHistory, saveRound } from '../app/historyStore';
 import { loadSettings, saveSettings, type Settings } from '../app/settings';
@@ -27,6 +28,7 @@ import { useI18n } from '../i18n/context';
 import type { Messages } from '../i18n/en';
 import { LOCALE_ORDER, MESSAGES, type Locale } from '../i18n/locales';
 import { History } from './History';
+import { Home } from './Home';
 import { BrandMark, Icon } from './Icon';
 import { Labeler, type DetectorRun } from './Labeler';
 import { LivePanel } from './LivePanel';
@@ -72,7 +74,7 @@ function fileError(err: unknown): AppError {
   return err instanceof Error ? { raw: err.message } : { key: 'videoGeneric' };
 }
 
-type View = 'train' | 'history' | 'label';
+type View = 'home' | 'train' | 'history' | 'label';
 
 /** A workout in progress: the program, rounds done so far, and the rest between rounds. */
 interface Workout {
@@ -114,7 +116,7 @@ export function App() {
   const [aspect, setAspect] = useState(16 / 9);
   const [result, setResult] = useState<RoundResult | null>(null);
   const [error, setError] = useState<AppError | null>(null);
-  const [view, setView] = useState<View>('train');
+  const [view, setView] = useState<View>(() => (hasSeenHome() ? 'train' : 'home'));
   const [history, setHistory] = useState<HistoryEntry[]>(loadHistory);
   /** The detector's punches from the last analysed video, shown beside the hand labels. */
   const [lastRun, setLastRun] = useState<DetectorRun | null>(null);
@@ -481,6 +483,11 @@ export function App() {
   // Screen stays on with the camera up and through the whole workout, rests included.
   useWakeLock(source === 'camera' || running || resting);
 
+  // Every view starts at its top: coming from the long cover, training must not open halfway down.
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [view, result]);
+
   /** The × on the stage: closes the camera or the video and returns to the start screen. */
   const removeSource = useCallback(() => {
     const c = controllerRef.current;
@@ -569,11 +576,21 @@ export function App() {
   return (
     <div className="app">
       <header className="header">
-        <div className="brand">
+        <button
+          type="button"
+          className="brand"
+          aria-current={view === 'home' ? 'page' : undefined}
+          disabled={running || resting}
+          onClick={() => {
+            setView('home');
+          }}
+        >
           <BrandMark />
           <span className="brand__name">BoxVision</span>
-          <span className="brand__version">v0.7</span>
-        </div>
+          <span className="brand__version">v0.8</span>
+          {/* The accessible name keeps the visible text and adds where the button goes. */}
+          <span className="visually-hidden"> · {t.home.home}</span>
+        </button>
 
         <nav className="nav" aria-label={t.app.nav}>
           {navItems.map((item) => (
@@ -622,6 +639,14 @@ export function App() {
       </header>
 
       <main className="view">
+        {view === 'home' && (
+          <Home
+            onOpen={() => {
+              markHomeSeen();
+              setView('train');
+            }}
+          />
+        )}
         {view === 'label' && (
           <Labeler
             key={labelVideo?.url ?? ''}

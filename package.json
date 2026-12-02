@@ -1,7 +1,7 @@
 {
   "name": "boxvision",
   "private": true,
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "On-device boxing analysis: punch counting, punch speed and guard monitoring from a phone camera.",
   "license": "MIT",
   "type": "module",
@@ -23,6 +23,7 @@
     "eval": "tsx research/evaluate.ts"
   },
   "dependencies": {
+    "@fontsource-variable/oswald": "^5.3.0",
     "@mediapipe/tasks-vision": "^1.2.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

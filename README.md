@@ -2,7 +2,7 @@
 
 **An AI boxing coach that runs in the browser.** Point a phone at yourself and BoxVision counts your punches, measures how fast they are and warns you out loud when your guard drops. It works with a live camera or a recorded video. Nothing is uploaded: pose estimation runs on the device.
 
-> Status: v0.6. Training programs with personal pace targets, timed rounds with bell and rest, offline use and home-screen install, moving data between devices without a server, weekly progress, a punch labelling tool with an accuracy check; four languages (Azərbaycanca, Русский, English, 中文).
+> Status: v0.8. A cover page in four languages and a brand of its own (the BoxVision glove, crimson, a condensed display face); programs with personal targets and an Auto mode; timed rounds with bell and rest; offline use and home-screen install; a punch labelling tool with an accuracy check. Audited by three independent AI reviews, axe-core and offline tests.
 
 ## The problem
 
@@ -76,6 +76,12 @@ Boxers train in rounds, so the app does too. Set the round length, the number of
 - The report adds **Round by round**: punches, pace, peak speed and guard drops per round, and how pace and punch speed changed from the first full round to the last, the conditioning number a coach watches. A round stopped early is shown but not compared or ranked.
 - After a single round the report compares pace with the previous saved round. History opens with **This week**: rounds, punches against last week, time, and the streak of consecutive training days.
 - The **×** on the stage turns off the camera or removes the video at any time outside a round; the labeller has its own × to close a video (its labels stay saved).
+
+## Design
+
+Editorial outside, instrument inside. The first visit opens on a cover: the slogan in huge condensed type ("Каждый удар на счету", "Every punch counted", "Hər zərbə sayılır", "每一拳都算数"), slowly turning rays, a ticker of the facts that matter (on-device, 33 landmarks, offline, 0 bytes uploaded), and one button into the app. Returning athletes land straight on training; the glove logo leads back. Inside, the screens stay calm and readable from 2–3 m, with the same voice: crimson for the main action, the display face for the round clock, big numbers and view titles.
+
+The display face is Oswald (OFL), self-hosted through `@fontsource-variable/oswald`, so nothing loads from Google (blocked in mainland China); only the character sets a page needs are fetched (~70 kB). Chinese, which has no condensed capitals, uses the system's heaviest face. Crimson is reserved for the brand and never encodes data. The cover's motion stops under `prefers-reduced-motion`. The approved concept is kept in `design/concept.html`.
 
 ## Programs
 
