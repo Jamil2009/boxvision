@@ -225,6 +225,7 @@ export const en = {
     removeLabel: (date: string) => `Delete round from ${date}`,
     clear: 'Clear history',
     confirmClear: 'Delete all saved rounds from this device? This cannot be undone.',
+    showMore: (next: number, left: number) => `Show ${next} more (${left} left)`,
     record: 'Personal best',
   },
   programs: {

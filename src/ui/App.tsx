@@ -502,6 +502,11 @@ export function App() {
   // Screen stays on with the camera up and through the whole workout, rests included.
   useWakeLock(source === 'camera' || running || resting);
 
+  // Pose detection pauses while training is out of sight (see controller.setVisible).
+  useEffect(() => {
+    controllerRef.current?.setVisible(view === 'train' && result === null);
+  }, [view, result]);
+
   // Every view starts at its top: coming from the long cover, training must not open halfway down.
   useEffect(() => {
     window.scrollTo({ top: 0 });

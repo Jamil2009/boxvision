@@ -209,6 +209,7 @@ export const zh: Messages = {
     removeLabel: (date: string) => `删除 ${date} 的回合`,
     clear: '清空历史',
     confirmClear: '要删除本设备上所有已保存的回合吗？此操作无法撤销。',
+    showMore: (next: number, left: number) => `再显示 ${next} 条（还剩 ${left} 条）`,
     record: '个人最佳',
   },
   programs: {

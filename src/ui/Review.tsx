@@ -62,6 +62,8 @@ export function Review({ source, onBack }: ReviewProps) {
   const stopAtRef = useRef<number | null>(null);
   /** The described punch, for the draw loop (which runs outside React's render). */
   const currentRef = useRef(-1);
+  /** What the canvas shows now; an unchanged paused frame isn't drawn again. */
+  const drawnRef = useRef('');
   /** The punch chosen with ← →: it stays the one described while its slow-motion runs. */
   const [focus, setFocus] = useState<number | null>(null);
 
@@ -158,6 +160,9 @@ export function Review({ source, onBack }: ReviewProps) {
       canvas.width = w;
       canvas.height = h;
     }
+    const key = `${cur}|${w}|${h}|${currentRef.current}`;
+    if (key === drawnRef.current) return;
+    drawnRef.current = key;
     const frame = frameAt(track, cur);
     // Only the punch being described flashes: two labels at two close gloves overlap, and
     // the card below already names it.

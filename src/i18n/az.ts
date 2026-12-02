@@ -219,6 +219,7 @@ export const az: Messages = {
     clear: 'Tarixçəni təmizlə',
     confirmClear:
       'Bu cihazdakı bütün saxlanmış raundlar silinsin? Bunu geri qaytarmaq mümkün olmayacaq.',
+    showMore: (next: number, left: number) => `Daha ${next} göstər (${left} qalıb)`,
     record: 'Şəxsi rekord',
   },
   programs: {

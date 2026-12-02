@@ -155,6 +155,8 @@ export class AnalysisController {
   private demoStartedAt = 0;
 
   private phase: Phase = 'idle';
+  /** False while another view covers training: the camera stays on, the work pauses. */
+  private visible = true;
   /** The current round's pose track and camera recording, for the video review. */
   private track: TrackFrame[] = [];
   private recorder: MediaRecorder | null = null;
@@ -520,6 +522,15 @@ export class AnalysisController {
     this.emitSnapshot(true);
   }
 
+  /**
+   * The training view is shown or hidden (report, history, cover). Hidden and not in a round,
+   * the loop skips pose detection and drawing: on a phone, detection is the battery's biggest
+   * cost. The camera keeps streaming, so coming back is instant.
+   */
+  setVisible(visible: boolean): void {
+    this.visible = visible;
+  }
+
   isRunning(): boolean {
     return this.phase === 'running';
   }
@@ -630,6 +641,7 @@ export class AnalysisController {
   private readonly tick = (): void => {
     if (this.disposed) return;
     this.rafId = requestAnimationFrame(this.tick);
+    if (!this.visible && this.phase !== 'running') return;
     const now = performance.now();
 
     const frame = this.nextFrame();

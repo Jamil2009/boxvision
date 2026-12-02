@@ -14,31 +14,38 @@
   border-bottom: 1px solid var(--border);
 }
 
-@property --ray-angle {
-  syntax: '<angle>';
-  inherits: false;
-  initial-value: 180deg;
-}
-
-/* Rays fanning up from below the headline: they turn slowly and breathe. */
+/* Rays fanning up from below the headline: they turn slowly and breathe. The fan is painted
+   once on an oversized layer and turned with transform, so the GPU composites it; animating
+   the gradient's own angle would repaint the whole hero on every frame. */
 .home-hero__rays {
   position: absolute;
   inset: 0;
+  overflow: hidden;
+  mask-image: radial-gradient(ellipse at 50% 92%, #000 0%, transparent 70%);
+  animation: ray-breathe 7s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+.home-hero__rays::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 92%;
+  width: 260vmax;
+  height: 260vmax;
+  margin: -130vmax 0 0 -130vmax;
   background: repeating-conic-gradient(
-    from var(--ray-angle) at 50% 92%,
+    from 180deg,
     rgba(217, 43, 43, 0.13) 0deg 4deg,
     transparent 4deg 12deg
   );
-  mask-image: radial-gradient(ellipse at 50% 92%, #000 0%, transparent 70%);
-  animation:
-    ray-turn 120s linear infinite,
-    ray-breathe 7s ease-in-out infinite alternate;
-  pointer-events: none;
+  animation: ray-turn 120s linear infinite;
+  will-change: transform;
 }
 
 @keyframes ray-turn {
   to {
-    --ray-angle: 540deg;
+    transform: rotate(360deg);
   }
 }
 
@@ -392,6 +399,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .home-hero__rays,
+  .home-hero__rays::before,
   .ticker__track,
   .marquee__track {
     animation: none;

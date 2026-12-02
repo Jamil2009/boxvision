@@ -232,6 +232,7 @@ export const ru: Messages = {
     removeLabel: (date: string) => `Удалить раунд от ${date}`,
     clear: 'Очистить историю',
     confirmClear: 'Удалить все сохранённые раунды с этого устройства? Отменить будет нельзя.',
+    showMore: (next: number, left: number) => `Показать ещё ${next} (осталось ${left})`,
     record: 'Личный рекорд',
   },
   programs: {

@@ -1,4 +1,5 @@
 import { useFocusOnMount } from './useFocusOnMount';
+import { useState } from 'react';
 import type { HistoryEntry } from '../core/history';
 import { personalBests, weekSummary } from '../core/history';
 import { useI18n } from '../i18n/context';
@@ -9,6 +10,9 @@ import { formatClock, formatSpeed } from './format';
 import { Icon } from './Icon';
 import { ComboCode } from './Report';
 
+/** Rounds shown at first and added per "show more". */
+const PAGE = 50;
+
 interface HistoryProps {
   entries: readonly HistoryEntry[];
   onDelete: (id: string) => void;
@@ -18,6 +22,8 @@ interface HistoryProps {
 }
 
 export function History({ entries, onDelete, onClear, onBack, onImported }: HistoryProps) {
+  // A year of training is ~1000 rounds: rendering them all at once took 2 s. Newest first, in pages.
+  const [shown, setShown] = useState(PAGE);
   const titleRef = useFocusOnMount<HTMLHeadingElement>();
   const { t, locale } = useI18n();
   const h = t.history;
@@ -138,7 +144,7 @@ export function History({ entries, onDelete, onClear, onBack, onImported }: Hist
                   </tr>
                 </thead>
                 <tbody>
-                  {entries.map((e) => {
+                  {entries.slice(0, shown).map((e) => {
                     const date = dateFmt.format(new Date(e.startedAt));
                     const isBest = e.id === bests.bestPace?.id || e.id === bests.fastest?.id;
                     return (
@@ -184,6 +190,19 @@ export function History({ entries, onDelete, onClear, onBack, onImported }: Hist
                 </tbody>
               </table>
             </div>
+            {entries.length > shown && (
+              <div className="history-more">
+                <button
+                  type="button"
+                  className="btn btn--secondary btn--sm"
+                  onClick={() => {
+                    setShown((n) => n + PAGE);
+                  }}
+                >
+                  {h.showMore(Math.min(PAGE, entries.length - shown), entries.length - shown)}
+                </button>
+              </div>
+            )}
           </section>
         </>
       )}
