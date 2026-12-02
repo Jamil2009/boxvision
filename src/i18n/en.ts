@@ -497,6 +497,112 @@ export const en = {
       `${plural('en', rounds, { one: '# round', other: '# rounds' })}${change === null ? '' : ` · pace ${change > 0 ? '+' : change < 0 ? '−' : ''}${Math.abs(change)}% first to last`}`,
     footer: 'AI on the phone · no video uploaded · boxvision',
   },
+  coachNotes: {
+    title: 'Coach’s notes',
+    subtitle: 'From this round’s numbers: what to fix, what to try, what went well.',
+    fix: 'Fix',
+    tip: 'Try',
+    good: 'Good',
+    drill: 'Drill',
+    guardDrops: {
+      title: 'Keep your hands up',
+      body: (count: number, hand: string) =>
+        `Your guard dropped ${plural('en', count, { one: 'once', other: '# times' })}, mostly the ${hand}.`,
+      drill:
+        'After every punch, bring the glove straight back to your chin. One round of slow 1-2s, saying “back” on every return.',
+    },
+    guardSolid: {
+      title: 'Guard held',
+      body: (min: number) =>
+        `No guard drops in ${plural('en', min, { one: '# minute', other: '# minutes' })}.`,
+      drill: 'Next: the same round at a higher pace. Tired hands are the test.',
+    },
+    leadOnly: {
+      title: 'Use the rear hand too',
+      body: (pct: number) =>
+        `${pct}% of your punches came from the lead hand. The rear hand carries the power.`,
+      drill: 'One round of 1-2, 1-1-2 and 1-2-3: every jab followed by a cross.',
+    },
+    rearHeavy: {
+      title: 'Start with the jab',
+      body: (pct: number) =>
+        `${pct}% of your punches came from the rear hand. Without a jab, the power shot is easy to see coming.`,
+      drill: 'One round where every combination starts with the jab: 1-2, 1-1-2, 1-2-1.',
+    },
+    straightsOnly: {
+      title: 'Add hooks and uppercuts',
+      body: (pct: number) =>
+        `${pct}% of your punches were straights. Mixed angles are harder to read.`,
+      drill: 'Shadow box 1-2-3, 1-6-3 and 2-3-2.',
+    },
+    singles: {
+      title: 'Put punches together',
+      body: (pct: number) => `${pct}% of your punches were thrown one at a time.`,
+      drill: 'For one round, throw nothing alone: at least two punches, then move.',
+    },
+    combosGood: {
+      title: 'Good combinations',
+      body: (n: number, code: string) => `Your longest combination was ${n} punches (${code}).`,
+      drill: 'Next: finish every combination with a step out to the side.',
+    },
+    paceFade: {
+      title: 'Your pace faded',
+      body: (pct: number) =>
+        `In the last third of the round you threw ${pct}% fewer punches than in the first.`,
+      drill: 'Start the round a little calmer, or build up with the Endurance program.',
+    },
+    speedFade: {
+      title: 'Your punches slowed down',
+      body: (pct: number) =>
+        `Mean punch speed fell ${pct}% from the start of the round to the end.`,
+      drill: 'Speed intervals: 30 seconds all-out, 30 seconds rest.',
+    },
+    workoutFade: {
+      title: 'Output dropped across the rounds',
+      body: (pct: number) => `From the first full round to the last, your pace fell ${pct}%.`,
+      drill: 'Endurance 6 × 3 asks for 90% of round one; build up to it.',
+    },
+    idleGap: {
+      title: 'Don’t stand still',
+      body: (sec: number, at: string) => `${sec} seconds without a punch from ${at}.`,
+      drill: 'Keep a jab working while you move: waiting gives the round away.',
+    },
+    paceUp: {
+      title: 'Faster than last time',
+      body: (pct: number) => `Your pace is ${pct}% higher than in your previous round.`,
+      drill: 'Hold this pace and add one more round.',
+    },
+    paceDown: {
+      title: 'Slower than last time',
+      body: (pct: number) => `Your pace is ${pct}% lower than in your previous round.`,
+      drill: 'Set a target: the Classic program puts a pace number on round 3.',
+    },
+    drillLow: {
+      title: 'Right hand first, then speed',
+      body: (pct: number) => `You hit ${pct}% of the coach’s combinations.`,
+      drill: 'Basic combinations, slower: get the hand order right before going fast.',
+    },
+    reactionSlow: {
+      title: 'React faster',
+      body: (sec: string) => `Your mean reaction to a call was ${sec} s.`,
+      drill: 'Move on the first sound of the call, not after hearing all of it.',
+    },
+    drillGood: {
+      title: 'Sharp on the calls',
+      body: (pct: number) => `You hit ${pct}% of the coach’s combinations.`,
+      drill: 'Switch the coach to advanced combinations.',
+    },
+    speedRecord: {
+      title: 'New speed record',
+      body: (speed: string) => `Fastest punch: ${speed} m/s, your best so far.`,
+      drill: 'Speed fades with fatigue: check it again in your last round.',
+    },
+    tooShort: {
+      title: 'Too short for advice',
+      body: 'The coach needs at least 30 seconds and 10 punches.',
+      drill: 'Start a 1-minute round.',
+    },
+  },
   guide: {
     eyebrow: (i: number, n: number) => `Camera set-up · ${i} of ${n}`,
     steps: [

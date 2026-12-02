@@ -19,6 +19,8 @@ import { download } from './download';
 import { formatClock, formatSpeed } from './format';
 import { Icon } from './Icon';
 import { ShareDialog } from './ShareDialog';
+import { CoachNotesCard } from './CoachNotesCard';
+import { coachNotes } from '../core/coachNotes';
 import type { CardData } from './shareCard';
 
 const stamp = (d: Date): string => {
@@ -52,6 +54,8 @@ interface ReportProps {
   workout: WorkoutRecord | null;
   /** The previous saved round from the same source, for a "vs last time" line. */
   previous: HistoryEntry | null;
+  /** Saved rounds, newest first: the coach compares this round with them. */
+  history: readonly HistoryEntry[];
   onNewRound: () => void;
   /** Opens the video review; null when this round has nothing to replay. */
   onReview: (() => void) | null;
@@ -59,7 +63,15 @@ interface ReportProps {
   onLabel: () => void;
 }
 
-export function Report({ result, workout, previous, onNewRound, onReview, onLabel }: ReportProps) {
+export function Report({
+  result,
+  workout,
+  previous,
+  history,
+  onNewRound,
+  onReview,
+  onLabel,
+}: ReportProps) {
   const titleRef = useFocusOnMount<HTMLHeadingElement>();
   const { t, locale } = useI18n();
   const r = t.report;
@@ -72,6 +84,23 @@ export function Report({ result, workout, previous, onNewRound, onReview, onLabe
   const fatigue = summary.fatigue;
   const fileBase = `boxvision_${stamp(result.startedAt)}`;
   const [sharing, setSharing] = useState(false);
+
+  // The coach's notes: this round against its own numbers and the athlete's earlier rounds.
+  const notes = useMemo(() => {
+    const started = result.startedAt.getTime();
+    const earlier =
+      result.source === 'demo'
+        ? []
+        : history.filter((e) => e.source === result.source && Date.parse(e.startedAt) < started);
+    return coachNotes({
+      durationMs: result.durationMs,
+      punches: result.punches,
+      drops: result.drops,
+      drill: result.drill ? summarizeDrill(result.drill) : null,
+      history: earlier,
+      workoutPaceChange: workout ? summarizeWorkout(workout.results).paceChange : null,
+    });
+  }, [result, history, workout]);
 
   /** The round card: this round, or the whole workout when it closed one. */
   const card = useMemo((): CardData => {
@@ -235,6 +264,8 @@ export function Report({ result, workout, previous, onNewRound, onReview, onLabe
           />
         </div>
       </section>
+
+      <CoachNotesCard notes={notes} />
 
       {workout && <WorkoutCard record={workout} />}
 

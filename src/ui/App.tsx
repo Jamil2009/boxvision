@@ -633,7 +633,7 @@ export function App() {
         >
           <BrandMark />
           <span className="brand__name">BoxVision</span>
-          <span className="brand__version">v1.0</span>
+          <span className="brand__version">v1.1</span>
           {/* The accessible name keeps the visible text and adds where the button goes. */}
           <span className="visually-hidden"> · {t.home.home}</span>
         </button>
@@ -739,6 +739,7 @@ export function App() {
             result={result}
             workout={workoutRecord}
             previous={previous}
+            history={history}
             onNewRound={() => {
               setResult(null);
               // The next thing to do is start again: put focus on Start.

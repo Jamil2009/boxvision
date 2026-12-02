@@ -378,3 +378,83 @@
 .share__status {
   text-align: center;
 }
+
+/* ── Coach's notes ─────────────────────────────────────────────────────────── */
+
+.coach-notes__list {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.coach-note {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--r-md);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.coach-note__icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--surface-3);
+}
+
+.coach-note--fix .coach-note__icon {
+  color: var(--warning);
+}
+
+.coach-note--tip .coach-note__icon {
+  color: var(--lead);
+}
+
+.coach-note--good .coach-note__icon {
+  color: var(--good);
+}
+
+.coach-note__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.coach-note__head strong {
+  font: 600 19px / 1.15 var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.coach-note__tone {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.coach-note__body {
+  margin-top: 4px;
+  color: var(--text);
+  font-size: var(--fs-md);
+}
+
+.coach-note__drill {
+  margin-top: 6px;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+
+.coach-note__drill span {
+  font-weight: 600;
+  color: var(--text);
+}

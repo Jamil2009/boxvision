@@ -491,6 +491,107 @@ export const az: Messages = {
       `${rounds} raund${change === null ? '' : ` · temp ${change > 0 ? '+' : change < 0 ? '−' : ''}${Math.abs(change)}% son raunda qədər`}`,
     footer: 'Telefonda süni intellekt · video heç yerə göndərilmir · boxvision',
   },
+  coachNotes: {
+    title: 'Məşqçinin məsləhətləri',
+    subtitle: 'Bu raundun rəqəmlərinə görə: nəyi düzəltməli, nəyi sınamalı, nə alındı.',
+    fix: 'Düzəlt',
+    tip: 'Sına',
+    good: 'Yaxşı',
+    drill: 'Tapşırıq',
+    guardDrops: {
+      title: 'Əlləri yuxarıda saxla',
+      body: (count: number, hand: string) => `Müdafiə ${count} dəfə endi, daha çox ${hand}.`,
+      drill:
+        'Hər zərbədən sonra əlcəyi düz çənəyə qaytar. Yavaş “bir-iki” raundu, hər qayıdışda “geri” de.',
+    },
+    guardSolid: {
+      title: 'Müdafiə saxlanıldı',
+      body: (min: number) => `${min} dəqiqədə müdafiə bir dəfə də enmədi.`,
+      drill: 'Növbəti: eyni raund daha yüksək templə. Yorğun əllər əsl sınaqdır.',
+    },
+    leadOnly: {
+      title: 'Arxa əllə də işlə',
+      body: (pct: number) => `Zərbələrin ${pct}%-i qabaq əllə. Güc arxa əldədir.`,
+      drill: '1-2, 1-1-2 və 1-2-3 raundu: hər cəbdən sonra kross.',
+    },
+    rearHeavy: {
+      title: 'Cəblə başla',
+      body: (pct: number) =>
+        `Zərbələrin ${pct}%-i arxa əllə. Cəb olmadan güclü zərbəni əvvəlcədən görmək asandır.`,
+      drill: 'Hər kombinasiyanın cəblə başladığı raund: 1-2, 1-1-2, 1-2-1.',
+    },
+    straightsOnly: {
+      title: 'Yan zərbələr və aperkotlar əlavə et',
+      body: (pct: number) =>
+        `Zərbələrin ${pct}%-i düz zərbədir. Müxtəlif bucaqlar oxunmağa çətindir.`,
+      drill: 'Kölgə ilə döyüş: 1-2-3, 1-6-3 və 2-3-2.',
+    },
+    singles: {
+      title: 'Zərbələri birləşdir',
+      body: (pct: number) => `Zərbələrin ${pct}%-i tək-tək vurulub.`,
+      drill: 'Bir raund tək zərbə yoxdur: ən azı iki zərbə, sonra hərəkət.',
+    },
+    combosGood: {
+      title: 'Yaxşı kombinasiyalar',
+      body: (n: number, code: string) => `Ən uzun kombinasiya: ardıcıl ${n} zərbə (${code}).`,
+      drill: 'Növbəti: hər kombinasiyanı yana addımla bitir.',
+    },
+    paceFade: {
+      title: 'Temp düşdü',
+      body: (pct: number) => `Raundun son üçdə birində birincidən ${pct}% az zərbə var.`,
+      drill: 'Raunda bir az sakit başla və ya “Dözümlülük” proqramı ilə məşq et.',
+    },
+    speedFade: {
+      title: 'Zərbələr yavaşladı',
+      body: (pct: number) => `Orta zərbə sürəti raundun əvvəlindən sonuna ${pct}% düşdü.`,
+      drill: 'Sürət intervalları: 30 saniyə maksimum, 30 saniyə istirahət.',
+    },
+    workoutFade: {
+      title: 'Temp raunddan raunda düşdü',
+      body: (pct: number) => `Birinci tam raunddan sonuncuya temp ${pct}% düşdü.`,
+      drill: '“Dözümlülük 6 × 3” birinci raundun tempinin 90%-ni tələb edir — ona tədricən çat.',
+    },
+    idleGap: {
+      title: 'Yerində dayanma',
+      body: (sec: number, at: string) => `${at} anından ${sec} saniyə zərbəsiz.`,
+      drill: 'Hərəkət edərkən cəbi işlət: gözləmək raundu rəqibə verir.',
+    },
+    paceUp: {
+      title: 'Keçən dəfədən sürətli',
+      body: (pct: number) => `Temp əvvəlki raunddan ${pct}% yüksəkdir.`,
+      drill: 'Bu tempi saxla və bir raund da əlavə et.',
+    },
+    paceDown: {
+      title: 'Keçən dəfədən yavaş',
+      body: (pct: number) => `Temp əvvəlki raunddan ${pct}% aşağıdır.`,
+      drill: 'Hədəf qoy: “Klassik” proqramı 3-cü raundda temp hədəfi verir.',
+    },
+    drillLow: {
+      title: 'Əvvəl düzgün əl, sonra sürət',
+      body: (pct: number) => `Məşqçinin kombinasiyaları ${pct}% hallarda alındı.`,
+      drill: 'Əsas kombinasiyalar, daha yavaş: əvvəl əllərin düzgün ardıcıllığı, sonra sürət.',
+    },
+    reactionSlow: {
+      title: 'Daha tez reaksiya ver',
+      body: (sec: string) => `Əmrə orta reaksiya ${sec} san.`,
+      drill: 'Hərəkətə əmrin ilk səsindən başla, sonuna qədər qulaq asmadan.',
+    },
+    drillGood: {
+      title: 'Əmrlərə dəqiq',
+      body: (pct: number) => `Məşqçinin kombinasiyaları ${pct}% hallarda alındı.`,
+      drill: 'Məşqçini mürəkkəb kombinasiyalara keçir.',
+    },
+    speedRecord: {
+      title: 'Yeni sürət rekordu',
+      body: (speed: string) => `Ən sürətli zərbə: ${speed} m/s, sənin ən yaxşı nəticən.`,
+      drill: 'Yorğunluqla sürət düşür: son raundda onu yenidən yoxla.',
+    },
+    tooShort: {
+      title: 'Məsləhət üçün çox qısadır',
+      body: 'Məşqçiyə ən azı 30 saniyə və 10 zərbə lazımdır.',
+      drill: '1 dəqiqəlik raund başla.',
+    },
+  },
   guide: {
     eyebrow: (i: number, n: number) => `Kameranın qurulması · ${i}/${n}`,
     steps: [

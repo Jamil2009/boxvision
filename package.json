@@ -1,7 +1,7 @@
 {
   "name": "boxvision",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "On-device boxing analysis: punch counting, punch speed and guard monitoring from a phone camera.",
   "license": "MIT",
   "type": "module",

@@ -83,6 +83,12 @@ Editorial outside, instrument inside. The first visit opens on a cover: the slog
 
 The display face is Oswald (OFL), self-hosted through `@fontsource-variable/oswald`, so nothing loads from Google (blocked in mainland China); only the character sets a page needs are fetched (~70 kB). Chinese, which has no condensed capitals, uses the system's heaviest face. Crimson is reserved for the brand and never encodes data. The cover's motion stops under `prefers-reduced-motion`. The approved concept is kept in `design/concept.html`.
 
+## Coach's notes
+
+After every round the report opens with the coach's notes: at most four, the two most important fixes first, one thing to try, and one thing that went well, each with the round's own numbers and a drill. Examples: "Keep your hands up: your guard dropped 3 times, mostly the rear hand", "Your pace faded: 31 % fewer punches in the last third", "Don't stand still: 14 seconds without a punch from 1:20", "New speed record: 9.1 m/s".
+
+It is a rule-based expert system (`src/core/coachNotes.ts`, with tests), not a language model, on purpose: it runs offline on the phone, sends nothing anywhere, works in mainland China, and can only say what the data shows. The rules cover the guard (drops per minute and which hand), pace and speed fading through the round and across a workout's rounds, hand balance, punch variety, single shots against combinations, standing still, the coach drill's accuracy and reaction time, and the round against the athlete's own previous rounds and speed record. Rounds under 30 s or 10 punches get no advice.
+
 ## Video review and round card
 
 **Video review.** After a video analysis or a camera round, the report opens a replay: the round at 0.25×, 0.5× or 1× with the skeleton the model saw drawn over the video, and each punch flashing on the glove that threw it. ← → step punch by punch; each one replays in slow motion ("Cross 8.4 m/s, punch 3 of 30"). The timeline marks punches by hand and guard drops. Camera rounds are recorded for this in memory only (MediaRecorder) and replaced by the next round; a setting turns recording off. The pose track is packed at ~400 bytes per frame (`src/core/replay.ts`, with tests).

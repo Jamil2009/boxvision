@@ -468,6 +468,104 @@ export const zh: Messages = {
       `${rounds} 回合${change === null ? '' : ` · 节奏变化 ${change > 0 ? '+' : change < 0 ? '−' : ''}${Math.abs(change)}%（首回合到末回合）`}`,
     footer: '手机端 AI · 视频不上传 · boxvision',
   },
+  coachNotes: {
+    title: '教练建议',
+    subtitle: '根据本回合的数据：要纠正什么、可以尝试什么、哪些做得好。',
+    fix: '纠正',
+    tip: '尝试',
+    good: '做得好',
+    drill: '练习',
+    guardDrops: {
+      title: '手要抬高',
+      body: (count: number, hand: string) => `护手下落了 ${count} 次，多为${hand}。`,
+      drill: '每出一拳，拳套直接收回到下巴。慢速打一回合一二拳，每次收回时说“回”。',
+    },
+    guardSolid: {
+      title: '防守稳住了',
+      body: (min: number) => `${min} 分钟内护手一次也没有下落。`,
+      drill: '下一步：以更快的节奏打同样的回合。疲劳时才是真正的考验。',
+    },
+    leadOnly: {
+      title: '后手也要用起来',
+      body: (pct: number) => `${pct}% 的拳来自前手。力量在后手。`,
+      drill: '一回合练 1-2、1-1-2 和 1-2-3：每个刺拳后接后手直拳。',
+    },
+    rearHeavy: {
+      title: '从刺拳开始',
+      body: (pct: number) => `${pct}% 的拳来自后手。没有刺拳铺垫，重拳很容易被看穿。`,
+      drill: '一回合中每个组合都以刺拳开始：1-2、1-1-2、1-2-1。',
+    },
+    straightsOnly: {
+      title: '加入摆拳和上勾拳',
+      body: (pct: number) => `${pct}% 的拳是直拳。角度多变更难被读懂。`,
+      drill: '空击练习：1-2-3、1-6-3 和 2-3-2。',
+    },
+    singles: {
+      title: '把拳连起来',
+      body: (pct: number) => `${pct}% 的拳是单拳。`,
+      drill: '一回合不打单拳：至少连续两拳，然后移动。',
+    },
+    combosGood: {
+      title: '组合拳不错',
+      body: (n: number, code: string) => `最长的组合是连续 ${n} 拳（${code}）。`,
+      drill: '下一步：每个组合结束时向侧面移步。',
+    },
+    paceFade: {
+      title: '节奏下降了',
+      body: (pct: number) => `回合最后三分之一的出拳比前三分之一少 ${pct}%。`,
+      drill: '回合开始时稍微放缓，或用“耐力”计划提升体能。',
+    },
+    speedFade: {
+      title: '出拳变慢了',
+      body: (pct: number) => `平均出拳速度从回合开始到结束下降了 ${pct}%。`,
+      drill: '速度间歇：30 秒全力，30 秒休息。',
+    },
+    workoutFade: {
+      title: '各回合的输出在下降',
+      body: (pct: number) => `从第一个完整回合到最后一个，节奏下降了 ${pct}%。`,
+      drill: '“耐力 6 × 3”要求保持第一回合 90% 的节奏——循序渐进。',
+    },
+    idleGap: {
+      title: '不要站着不动',
+      body: (sec: number, at: string) => `从 ${at} 起 ${sec} 秒没有出拳。`,
+      drill: '移动时保持刺拳：等待就是把回合送给对手。',
+    },
+    paceUp: {
+      title: '比上次更快',
+      body: (pct: number) => `节奏比上一回合高 ${pct}%。`,
+      drill: '保持这个节奏，再加一个回合。',
+    },
+    paceDown: {
+      title: '比上次更慢',
+      body: (pct: number) => `节奏比上一回合低 ${pct}%。`,
+      drill: '定个目标：“经典”计划在第 3 回合设有节奏目标。',
+    },
+    drillLow: {
+      title: '先手对，再求快',
+      body: (pct: number) => `教练喊出的组合拳你打对了 ${pct}%。`,
+      drill: '基础组合拳，放慢：先把出拳顺序做对，再提速。',
+    },
+    reactionSlow: {
+      title: '反应再快一点',
+      body: (sec: string) => `对口令的平均反应时间为 ${sec} 秒。`,
+      drill: '听到口令的第一个音就开始动作，不要等听完。',
+    },
+    drillGood: {
+      title: '口令反应准确',
+      body: (pct: number) => `教练喊出的组合拳你打对了 ${pct}%。`,
+      drill: '把教练切换到进阶组合拳。',
+    },
+    speedRecord: {
+      title: '速度新纪录',
+      body: (speed: string) => `最快一拳：${speed} 米/秒，你的最好成绩。`,
+      drill: '疲劳会让速度下降：在最后一回合再测一次。',
+    },
+    tooShort: {
+      title: '时间太短，无法给出建议',
+      body: '教练至少需要 30 秒和 10 拳。',
+      drill: '开始一个 1 分钟的回合。',
+    },
+  },
   guide: {
     eyebrow: (i: number, n: number) => `摄像头摆放 · 第 ${i}/${n} 步`,
     steps: [
