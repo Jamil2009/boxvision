@@ -301,3 +301,26 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Automatic mode: today's pick and the reason, above the program's rounds. */
+.auto-pick {
+  display: grid;
+  gap: 2px;
+  margin: var(--space-2) 0 0;
+  padding: var(--space-3);
+  border-radius: var(--r-md);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  font-size: var(--fs-sm);
+}
+
+.auto-pick__label {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.auto-pick__why {
+  color: var(--text-2);
+}

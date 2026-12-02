@@ -1,5 +1,5 @@
 import { dec } from './number';
-import type { RoundFocus } from '../core/programs';
+import type { Recommendation, RoundFocus } from '../core/programs';
 import type { HandRole, PunchKind } from '../core/types';
 import type { Messages } from './en';
 import { plural } from './plural';
@@ -232,6 +232,7 @@ export const ru: Messages = {
   programs: {
     label: 'Программа',
     names: {
+      auto: 'Авто: подбор по моим раундам',
       custom: 'Свои раунды',
       fundamentals: 'Основа',
       classic: 'Классика 3 × 3',
@@ -239,6 +240,7 @@ export const ru: Messages = {
       intervals: 'Скоростные интервалы',
     },
     about: {
+      auto: 'Выбирает программу на сегодня по вашим последним раундам.',
       custom: 'Раунды, длина и отдых — как вы их задали.',
       fundamentals:
         'Для начинающих: раунд разминки, затем два раунда базовых комбинаций под команды тренера.',
@@ -248,6 +250,19 @@ export const ru: Messages = {
         'Шесть чемпионских раундов. Со второго раунда держите не меньше 90% темпа первого.',
       intervals: 'Восемь рывков по 30 секунд на 30% выше вашего обычного темпа, отдых 30 с.',
     },
+    todayPick: 'Сегодня',
+    why: (r: Recommendation): string =>
+      r.reason === 'new'
+        ? `полных раундов пока меньше трёх (${r.fullRounds}): начнём с основы`
+        : r.reason === 'combosLow'
+          ? `комбинации тренера проходят в ${Math.round(r.accuracy * 100)}% случаев: сначала техника`
+          : r.reason === 'fade'
+            ? `к последнему раунду темп падает на ${Math.round(-r.drop * 100)}%: работаем над выносливостью`
+            : r.reason === 'combosGood'
+              ? `проходит ${Math.round(r.accuracy * 100)}% комбинаций: пора к сложным`
+              : r.reason === 'steady'
+                ? 'темп держится до последнего раунда: теперь добавим скорость'
+                : 'сбалансированная тренировка: техника, комбинации, темп',
     focus: (f: RoundFocus) =>
       f.kind === 'combos'
         ? f.level === 'basic'

@@ -1,5 +1,5 @@
 import { dec } from './number';
-import type { RoundFocus } from '../core/programs';
+import type { Recommendation, RoundFocus } from '../core/programs';
 import type { HandRole, PunchKind } from '../core/types';
 import type { Messages } from './en';
 
@@ -220,6 +220,7 @@ export const az: Messages = {
   programs: {
     label: 'Proqram',
     names: {
+      auto: 'Avto: raundlarıma görə seçim',
       custom: 'Öz raundlarım',
       fundamentals: 'Əsaslar',
       classic: 'Klassik 3 × 3',
@@ -227,6 +228,7 @@ export const az: Messages = {
       intervals: 'Sürət intervalları',
     },
     about: {
+      auto: 'Son raundlarınıza görə bugünkü proqramı seçir.',
       custom: 'Raundlar, müddət və istirahət — sizin qurduğunuz kimi.',
       fundamentals:
         'Yeni başlayanlar üçün: isinmə raundu, sonra məşqçinin dediyi əsas kombinasiyalarla iki raund.',
@@ -235,6 +237,19 @@ export const az: Messages = {
         'Altı çempionat raundu. 2-ci raunddan başlayaraq birinci raundun tempinin ən azı 90%-ni saxlayın.',
       intervals: 'Adi tempinizdən 30% yüksək səkkiz 30 saniyəlik sıçrayış, 30 san istirahət.',
     },
+    todayPick: 'Bu gün',
+    why: (r: Recommendation): string =>
+      r.reason === 'new'
+        ? `hələ üçdən az tam raund var (${r.fullRounds}): əsaslardan başlayaq`
+        : r.reason === 'combosLow'
+          ? `məşqçinin kombinasiyaları ${Math.round(r.accuracy * 100)}% hallarda alınır: əvvəlcə texnika`
+          : r.reason === 'fade'
+            ? `son raunda qədər temp ${Math.round(-r.drop * 100)}% düşür: dözümlülük üzərində işləyək`
+            : r.reason === 'combosGood'
+              ? `kombinasiyaların ${Math.round(r.accuracy * 100)}%-i alınır: mürəkkəblərinə keçək`
+              : r.reason === 'steady'
+                ? 'temp son raunda qədər saxlanılır: indi sürəti artıraq'
+                : 'balanslı məşq: texnika, kombinasiyalar, temp',
     focus: (f: RoundFocus) =>
       f.kind === 'combos'
         ? f.level === 'basic'

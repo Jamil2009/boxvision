@@ -24,18 +24,25 @@ export interface RoundPlan {
 }
 
 export interface Program {
-  id: ProgramId;
+  id: Exclude<ProgramId, 'auto'>;
   restSec: number;
   rounds: readonly RoundPlan[];
 }
 
-export const PROGRAM_IDS = ['custom', 'fundamentals', 'classic', 'endurance', 'intervals'] as const;
+export const PROGRAM_IDS = [
+  'auto',
+  'custom',
+  'fundamentals',
+  'classic',
+  'endurance',
+  'intervals',
+] as const;
 export type ProgramId = (typeof PROGRAM_IDS)[number];
 
 const free: RoundFocus = { kind: 'free' };
 const repeat = (n: number, plan: RoundPlan): RoundPlan[] => Array.from({ length: n }, () => plan);
 
-export const PROGRAMS: Record<Exclude<ProgramId, 'custom'>, Program> = {
+export const PROGRAMS: Record<Exclude<ProgramId, 'custom' | 'auto'>, Program> = {
   /** Beginner: warm up, then the basic combinations called by the coach. */
   fundamentals: {
     id: 'fundamentals',
@@ -121,3 +128,79 @@ export const metTarget = (pace: number, target: number): boolean => pace >= targ
 
 export const programDurationSec = (p: Program): number =>
   p.rounds.reduce((s, r) => s + r.lengthSec, 0) + p.restSec * Math.max(0, p.rounds.length - 1);
+
+/** Why the automatic mode chose a program; the UI turns it into a sentence. */
+export type Recommendation =
+  | { id: 'fundamentals'; reason: 'new'; fullRounds: number }
+  | { id: 'fundamentals'; reason: 'combosLow'; accuracy: number }
+  | { id: 'endurance'; reason: 'fade'; drop: number }
+  | { id: 'classic'; reason: 'combosGood'; accuracy: number }
+  | { id: 'intervals'; reason: 'steady'; drop: number }
+  | { id: 'classic'; reason: 'balanced' };
+
+/** Full rounds needed before the history says anything about the athlete. */
+export const MIN_ROUNDS_FOR_AUTO = 3;
+/** A gap longer than this between rounds starts a new session (workout), ms. */
+const SESSION_GAP_MS = 15 * 60_000;
+const RECENT_SESSIONS = 5;
+
+const median = (xs: readonly number[]): number => {
+  const s = [...xs].sort((a, b) => a - b);
+  const mid = Math.floor(s.length / 2);
+  return s.length % 2 ? (s[mid] ?? 0) : ((s[mid - 1] ?? 0) + (s[mid] ?? 0)) / 2;
+};
+
+/**
+ * Automatic mode: picks today's program from the athlete's own rounds, with a reason that can
+ * be shown. Deliberately simple rules a coach would recognise, not a black box:
+ * 1. not enough full rounds yet → Fundamentals;
+ * 2. called combinations mostly missed → Fundamentals (technique first);
+ * 3. pace fades 15 %+ from first to last round → Endurance;
+ * 4. combinations mostly landed → Classic (advanced combinations);
+ * 5. pace holds → Speed intervals; otherwise Classic.
+ */
+export function recommendProgram(history: readonly HistoryEntry[]): Recommendation {
+  const full = history
+    .filter((e) => e.durationMs >= MIN_PACE_ROUND_MS && e.total > 0)
+    .sort((a, b) => Date.parse(a.startedAt) - Date.parse(b.startedAt));
+  if (full.length < MIN_ROUNDS_FOR_AUTO) {
+    return { id: 'fundamentals', reason: 'new', fullRounds: full.length };
+  }
+
+  const drills = full.slice(-10).flatMap((e) => (e.drill && e.drill.called > 0 ? [e.drill] : []));
+  const accuracy =
+    drills.length > 0
+      ? drills.reduce((s, d) => s + d.accuracy * d.called, 0) /
+        drills.reduce((s, d) => s + d.called, 0)
+      : null;
+  if (accuracy !== null && accuracy < 0.6) {
+    return { id: 'fundamentals', reason: 'combosLow', accuracy };
+  }
+
+  // Sessions: rounds close together in time. The fade is last round's pace vs the first's.
+  const sessions: HistoryEntry[][] = [];
+  for (const e of full) {
+    const current = sessions[sessions.length - 1];
+    const prev = current?.[current.length - 1];
+    if (current && prev && Date.parse(e.startedAt) - Date.parse(prev.startedAt) < SESSION_GAP_MS) {
+      current.push(e);
+    } else {
+      sessions.push([e]);
+    }
+  }
+  const fades = sessions
+    .filter((s) => s.length >= 2)
+    .slice(-RECENT_SESSIONS)
+    .flatMap((s) => {
+      const first = s[0];
+      const last = s[s.length - 1];
+      return first && last && first.perMinute > 0 ? [last.perMinute / first.perMinute - 1] : [];
+    });
+  const drop = fades.length > 0 ? median(fades) : null;
+  if (drop !== null && drop <= -0.15) return { id: 'endurance', reason: 'fade', drop };
+  if (accuracy !== null && accuracy >= 0.8) {
+    return { id: 'classic', reason: 'combosGood', accuracy };
+  }
+  if (drop !== null && drop > -0.05) return { id: 'intervals', reason: 'steady', drop };
+  return { id: 'classic', reason: 'balanced' };
+}

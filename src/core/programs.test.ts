@@ -6,6 +6,7 @@ import {
   metTarget,
   PROGRAMS,
   programDurationSec,
+  recommendProgram,
   targetPace,
   usualPace,
 } from './programs';
@@ -77,5 +78,63 @@ describe('programs', () => {
     expect(p.rounds).toHaveLength(3);
     expect(programDurationSec(p)).toBe(3 * 180 + 2 * 60);
     expect(programDurationSec(PROGRAMS.intervals)).toBe(8 * 30 + 7 * 30);
+  });
+});
+
+describe('recommendProgram (automatic mode)', () => {
+  const at = (day: number, minute: number) =>
+    new Date(Date.UTC(2026, 10, day, 18, minute)).toISOString();
+  const round = (
+    day: number,
+    minute: number,
+    perMinute: number,
+    drill: HistoryEntry['drill'] = null,
+  ): HistoryEntry => ({
+    ...entry(perMinute),
+    id: `${day}-${minute}`,
+    startedAt: at(day, minute),
+    drill,
+  });
+  /** A three-round session on `day` with the given paces, four minutes apart. */
+  const session = (day: number, paces: number[], drill: HistoryEntry['drill'] = null) =>
+    paces.map((p, i) => round(day, i * 4, p, drill));
+
+  it('starts a new athlete on Fundamentals', () => {
+    expect(recommendProgram([])).toMatchObject({
+      id: 'fundamentals',
+      reason: 'new',
+      fullRounds: 0,
+    });
+    // Short rounds and clips don't count as full rounds.
+    expect(recommendProgram([entry(60, 'file', 20_000), entry(60, 'camera', 30_000)]).reason).toBe(
+      'new',
+    );
+  });
+
+  it('sends missed combinations back to Fundamentals', () => {
+    const drill = { called: 10, accuracy: 0.4, meanReactionMs: 600 };
+    expect(recommendProgram(session(1, [50, 50, 50], drill))).toMatchObject({
+      id: 'fundamentals',
+      reason: 'combosLow',
+    });
+  });
+
+  it('picks Endurance when pace fades by the last round', () => {
+    const r = recommendProgram([...session(1, [60, 55, 48]), ...session(3, [62, 54, 50])]);
+    expect(r.id).toBe('endurance');
+    expect(r.reason === 'fade' && r.drop).toBeCloseTo(-0.2, 1);
+  });
+
+  it('picks Classic when combinations land, intervals when pace holds', () => {
+    const good = { called: 10, accuracy: 0.9, meanReactionMs: 500 };
+    expect(recommendProgram(session(1, [50, 50, 49], good)).id).toBe('classic');
+    expect(recommendProgram(session(1, [50, 51, 50])).id).toBe('intervals');
+    expect(recommendProgram(session(1, [50, 47, 45])).reason).toBe('balanced');
+  });
+
+  it('only compares rounds of the same session', () => {
+    // Three single rounds on different days: no session, so no fade can be measured.
+    const r = recommendProgram([round(1, 0, 70), round(2, 0, 50), round(3, 0, 40)]);
+    expect(r.reason).toBe('balanced');
   });
 });

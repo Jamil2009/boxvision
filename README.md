@@ -81,6 +81,8 @@ Boxers train in rounds, so the app does too. Set the round length, the number of
 
 Ready-made workouts, each round with a task: **Fundamentals** (warm-up, then basic combinations called by the coach), **Classic 3 × 3** (technique, advanced combinations, a pace round), **Endurance 6 × 3** (hold 90 % of your first-round pace), **Speed intervals** (8 × 30 s bursts), or your own rounds.
 
+**Auto** picks today's program from your own rounds and says why, with rules a coach would recognise: fewer than three full rounds, or the coach's combinations landing under 60 % → Fundamentals; pace fading 15 %+ from the first round to the last (median of recent sessions) → Endurance; combinations landing 80 %+ → Classic; pace holding → Speed intervals (`recommendProgram` in `src/core/programs.ts`, with tests).
+
 Pace targets are personal: they start from your usual pace, the median of your 10 most recent full camera rounds (45 per minute until you have any), so the same program is hard for a beginner and for a pro. During the round a chip shows your pace against the target, green when on it, amber when below; the rest screen tells you what the next round asks for; the report marks every target met or missed. Pace records likewise count only rounds of a minute or more.
 
 ## Daily use

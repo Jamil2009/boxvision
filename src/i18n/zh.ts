@@ -1,5 +1,5 @@
 import { dec } from './number';
-import type { RoundFocus } from '../core/programs';
+import type { Recommendation, RoundFocus } from '../core/programs';
 import type { HandRole, PunchKind } from '../core/types';
 import type { Messages } from './en';
 
@@ -210,6 +210,7 @@ export const zh: Messages = {
   programs: {
     label: '训练计划',
     names: {
+      auto: '自动：根据我的回合选择',
       custom: '自定义回合',
       fundamentals: '基础',
       classic: '经典 3 × 3',
@@ -217,12 +218,26 @@ export const zh: Messages = {
       intervals: '速度间歇',
     },
     about: {
+      auto: '根据你最近的回合选择今天的训练计划。',
       custom: '回合数、时长和休息按你的设置。',
       fundamentals: '适合初学者：一回合热身，然后两回合由教练喊出的基础组合拳。',
       classic: '先练技术，再练进阶组合拳，最后一回合比你平时的节奏快 10%。',
       endurance: '六个冠军赛回合。从第 2 回合起，保持至少第一回合 90% 的节奏。',
       intervals: '八次 30 秒爆发，比你平时的节奏高 30%，休息 30 秒。',
     },
+    todayPick: '今天',
+    why: (r: Recommendation): string =>
+      r.reason === 'new'
+        ? `完整回合还不到 3 个（${r.fullRounds} 个）：先从基础开始`
+        : r.reason === 'combosLow'
+          ? `教练喊出的组合拳只有 ${Math.round(r.accuracy * 100)}% 打对：先练技术`
+          : r.reason === 'fade'
+            ? `到最后一回合节奏下降 ${Math.round(-r.drop * 100)}%：提高耐力`
+            : r.reason === 'combosGood'
+              ? `组合拳命中 ${Math.round(r.accuracy * 100)}%：可以练更难的了`
+              : r.reason === 'steady'
+                ? '节奏能保持到最后一回合：现在提升速度'
+                : '均衡训练：技术、组合拳、节奏',
     focus: (f: RoundFocus) =>
       f.kind === 'combos'
         ? f.level === 'basic'

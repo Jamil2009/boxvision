@@ -16,6 +16,7 @@ import { buildEntry, type HistoryEntry } from '../core/history';
 import {
   customProgram,
   PROGRAMS,
+  recommendProgram,
   targetPace,
   usualPace,
   type Program,
@@ -389,13 +390,23 @@ export function App() {
 
   const resting = workout?.restEndsAt != null;
   // A workout needs timed rounds and someone training: the camera, or the demo to show it.
+  // Automatic mode: today's program, chosen from the athlete's own rounds.
+  const recommendation = useMemo(() => recommendProgram(history), [history]);
   const plannedProgram = useMemo((): Program | null => {
     if (source !== 'camera' && source !== 'demo') return null;
+    if (settings.program === 'auto') return PROGRAMS[recommendation.id];
     if (settings.program !== 'custom') return PROGRAMS[settings.program];
     return settings.rounds > 1 && settings.roundLengthSec > 0
       ? customProgram(settings.rounds, settings.roundLengthSec, settings.restSec)
       : null;
-  }, [source, settings.program, settings.rounds, settings.roundLengthSec, settings.restSec]);
+  }, [
+    source,
+    settings.program,
+    settings.rounds,
+    settings.roundLengthSec,
+    settings.restSec,
+    recommendation,
+  ]);
 
   const nextRound = useCallback(() => {
     const w = workoutRef.current;
@@ -561,7 +572,7 @@ export function App() {
         <div className="brand">
           <BrandMark />
           <span className="brand__name">BoxVision</span>
-          <span className="brand__version">v0.6.1</span>
+          <span className="brand__version">v0.7</span>
         </div>
 
         <nav className="nav" aria-label={t.app.nav}>
@@ -715,6 +726,7 @@ export function App() {
               settings={settings}
               source={source}
               running={running || resting}
+              recommendation={recommendation}
               onChange={patchSettings}
               onTestVoice={() => {
                 controllerRef.current?.previewVoice(t.voice.test);

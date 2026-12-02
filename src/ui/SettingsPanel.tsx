@@ -5,6 +5,7 @@ import {
   PROGRAMS,
   programDurationSec,
   type Program,
+  type Recommendation,
   type RoundPlan,
 } from '../core/programs';
 import { REST_LENGTHS, ROUND_COUNTS } from '../core/workout';
@@ -19,6 +20,8 @@ interface SettingsPanelProps {
   settings: Settings;
   source: SourceKind | null;
   running: boolean;
+  /** What automatic mode would pick today, and why. */
+  recommendation: Recommendation;
   onChange: (patch: Partial<Settings>) => void;
   onTestVoice: () => void;
 }
@@ -29,6 +32,7 @@ export function SettingsPanel({
   settings,
   source,
   running,
+  recommendation,
   onChange,
   onTestVoice,
 }: SettingsPanelProps) {
@@ -145,7 +149,19 @@ export function SettingsPanel({
             )}
           </>
         ) : (
-          <ProgramSummary program={PROGRAMS[settings.program]} />
+          <>
+            {settings.program === 'auto' && (
+              <p className="auto-pick">
+                <span className="auto-pick__label">{t.programs.todayPick}</span>
+                <strong>{t.programs.names[recommendation.id]}</strong>
+                <span className="auto-pick__why">{t.programs.why(recommendation)}</span>
+              </p>
+            )}
+            <ProgramSummary
+              program={PROGRAMS[settings.program === 'auto' ? recommendation.id : settings.program]}
+              hideAbout={settings.program === 'auto'}
+            />
+          </>
         )}
         <Switch
           label={s.bell}
@@ -224,12 +240,12 @@ function groupRounds(program: Program): { from: number; to: number; plan: RoundP
 }
 
 /** What a ready-made program asks for, round by round, so there are no surprises. */
-function ProgramSummary({ program }: { program: Program }) {
+function ProgramSummary({ program, hideAbout = false }: { program: Program; hideAbout?: boolean }) {
   const { t } = useI18n();
   const p = t.programs;
   return (
     <div className="program-summary">
-      <p className="panel__hint">{p.about[program.id]}</p>
+      {!hideAbout && <p className="panel__hint">{p.about[program.id]}</p>}
       <ol className="program-summary__rounds">
         {groupRounds(program).map((g) => (
           <li key={g.from}>

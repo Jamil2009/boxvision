@@ -1,6 +1,6 @@
 import { dec } from './number';
 import { plural } from './plural';
-import type { RoundFocus } from '../core/programs';
+import type { Recommendation, RoundFocus } from '../core/programs';
 import type { HandRole, PunchKind } from '../core/types';
 
 /**
@@ -225,6 +225,7 @@ export const en = {
   programs: {
     label: 'Program',
     names: {
+      auto: 'Auto: picked from my rounds',
       custom: 'Your own rounds',
       fundamentals: 'Fundamentals',
       classic: 'Classic 3 × 3',
@@ -232,6 +233,7 @@ export const en = {
       intervals: 'Speed intervals',
     },
     about: {
+      auto: 'Chooses today’s program from your recent rounds.',
       custom: 'Rounds, length and rest as you set them.',
       fundamentals:
         'For beginners: a warm-up round, then two rounds of basic combinations called by the coach.',
@@ -240,6 +242,19 @@ export const en = {
         'Six championship rounds. From round 2, keep at least 90% of your first-round pace.',
       intervals: 'Eight 30-second bursts at 30% above your usual pace, 30 s rest.',
     },
+    todayPick: 'Today',
+    why: (r: Recommendation): string =>
+      r.reason === 'new'
+        ? `fewer than 3 full rounds saved yet (${r.fullRounds}): start with the basics`
+        : r.reason === 'combosLow'
+          ? `the coach’s combinations land ${Math.round(r.accuracy * 100)}% of the time: technique first`
+          : r.reason === 'fade'
+            ? `your pace drops ${Math.round(-r.drop * 100)}% by the last round: build endurance`
+            : r.reason === 'combosGood'
+              ? `${Math.round(r.accuracy * 100)}% of combinations land: time for harder ones`
+              : r.reason === 'steady'
+                ? 'your pace holds to the last round: now push the speed'
+                : 'a balanced session: technique, combinations, pace',
     focus: (f: RoundFocus): string =>
       f.kind === 'combos'
         ? f.level === 'basic'
