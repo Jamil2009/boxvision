@@ -1,7 +1,9 @@
 import type { CSSProperties, RefObject } from 'react';
-import type { EngineStatus, Snapshot, SourceKind } from '../app/controller';
+import type { CoachState, EngineStatus, Snapshot, SourceKind } from '../app/controller';
 import type { TrackingQuality } from '../core/analyzer';
-import { formatClock, ROLE_LABEL } from './format';
+import { roleOfNumber } from '../core/combos';
+import { useI18n } from '../i18n/context';
+import { formatClock } from './format';
 import { Icon } from './Icon';
 import { GuideLink } from './SetupGuide';
 
@@ -36,6 +38,7 @@ export function Stage({
   onDemo,
   onGuide,
 }: StageProps) {
+  const { t } = useI18n();
   const usesVideo = source === 'camera' || source === 'file';
   const running = snapshot.phase === 'running';
   const limitMs = roundLengthSec * 1000;
@@ -45,7 +48,7 @@ export function Stage({
     <section
       className={`stage${source === null ? ' stage--empty' : ''}`}
       style={{ '--aspect': aspect } as CSSProperties}
-      aria-label="Camera view"
+      aria-label={t.stage.label}
     >
       <video
         ref={videoRef}
@@ -65,20 +68,26 @@ export function Stage({
               <span
                 className="round-clock tabular"
                 role="timer"
-                aria-label={limitMs > 0 ? 'Time remaining' : 'Time elapsed'}
+                aria-label={limitMs > 0 ? t.stage.timeRemaining : t.stage.timeElapsed}
               >
                 {formatClock(clockMs)}
               </span>
             )}
           </div>
-          <div aria-live="assertive" style={{ display: 'flex', justifyContent: 'center' }}>
+          <div aria-live="assertive" className="stage__alerts">
             {running && snapshot.guardDown && (
               <span className="guard-alert">
                 <Icon name="alert" size={20} />
-                Hands up · {ROLE_LABEL[snapshot.guardDown].toLowerCase()} hand
+                {t.stage.handsUp(t.punch.hand(snapshot.guardDown))}
               </span>
             )}
           </div>
+        </div>
+      )}
+
+      {snapshot.coach && (
+        <div className="stage__coach">
+          <CoachCall coach={snapshot.coach} />
         </div>
       )}
 
@@ -86,7 +95,7 @@ export function Stage({
         <div
           className="stage__progress"
           role="progressbar"
-          aria-label="Video analysis progress"
+          aria-label={t.stage.progress}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={Math.round(snapshot.progress * 100)}
@@ -98,20 +107,14 @@ export function Stage({
       {source === null && (
         <div className="stage__overlay">
           <div className="empty">
-            <h2 className="empty__title">Set up your round</h2>
+            <h2 className="empty__title">{t.stage.setupTitle}</h2>
             <ol className="empty__steps">
-              <li>
-                <span className="empty__num">1</span>
-                Put the phone 2–3 m away, facing you at a slight angle.
-              </li>
-              <li>
-                <span className="empty__num">2</span>
-                Keep your head, both arms and hips in frame.
-              </li>
-              <li>
-                <span className="empty__num">3</span>
-                Use good light; 60 fps video catches fast punches best.
-              </li>
+              {t.stage.steps.map((step, i) => (
+                <li key={i}>
+                  <span className="empty__num">{i + 1}</span>
+                  {step}
+                </li>
+              ))}
             </ol>
             {error && (
               <p className="error-text" role="alert">
@@ -121,15 +124,15 @@ export function Stage({
             <div className="empty__actions">
               <button type="button" className="btn btn--primary" onClick={onCamera}>
                 <Icon name="camera" />
-                Use camera
+                {t.stage.useCamera}
               </button>
               <button type="button" className="btn btn--secondary" onClick={onUpload}>
                 <Icon name="upload" />
-                Analyze a video
+                {t.stage.analyzeVideo}
               </button>
               <button type="button" className="btn btn--secondary" onClick={onDemo}>
                 <Icon name="play" size={16} />
-                Try the demo
+                {t.stage.tryDemo}
               </button>
             </div>
             <GuideLink onClick={onGuide} />
@@ -141,7 +144,7 @@ export function Stage({
         <div className="stage__overlay stage__overlay--glass">
           <div className="status" role="status">
             <span className="spinner" aria-hidden="true" />
-            Loading pose model…
+            {t.stage.loadingModel}
           </div>
         </div>
       )}
@@ -150,14 +153,14 @@ export function Stage({
         <div className="stage__overlay">
           <div className="status" role="alert">
             <Icon name="alert" size={22} />
-            <p className="error-text">The pose model failed to load: {engine.message}</p>
+            <p className="error-text">{t.stage.modelFailed(engine.message)}</p>
             <button
               type="button"
               className="btn btn--secondary btn--sm"
               onClick={source === 'camera' ? onCamera : onUpload}
             >
               <Icon name="refresh" size={16} />
-              Try again
+              {t.stage.tryAgain}
             </button>
           </div>
         </div>
@@ -166,13 +169,48 @@ export function Stage({
   );
 }
 
-/** Framing feedback: tells the athlete what to fix, since accuracy depends on it. */
-const QUALITY_TEXT: Record<TrackingQuality, string> = {
-  none: 'No athlete in frame',
-  good: 'Athlete tracked',
-  partial: 'Step back — keep both arms in frame',
-  faceHidden: 'Face the camera to check your guard',
-};
+/** The coach's call: big punch numbers in hand colours, then the verdict. */
+function CoachCall({ coach }: { coach: CoachState }) {
+  const { t } = useI18n();
+  const { active, last } = coach;
+  if (active) {
+    return (
+      <div className="coach-call" role="status" aria-live="assertive" key={active.id}>
+        <span className="coach-call__label">{t.coach.throw}</span>
+        <span className="coach-call__combo">
+          {active.combo.map((n, i) => (
+            <span key={i} className={`coach-call__num coach-call__num--${roleOfNumber(n)}`}>
+              {n}
+            </span>
+          ))}
+        </span>
+      </div>
+    );
+  }
+  if (last) {
+    const ok = last.status === 'hit';
+    return (
+      <div
+        className={`coach-verdict coach-verdict--${last.status}`}
+        role="status"
+        aria-live="polite"
+        key={`r${last.callout.id}`}
+      >
+        <Icon name={ok ? 'check' : 'close'} size={18} />
+        {ok && last.reactionMs !== null
+          ? t.coach.hit(last.reactionMs)
+          : last.status === 'partial'
+            ? t.coach.partial
+            : t.coach.miss}
+      </div>
+    );
+  }
+  return (
+    <div className="coach-verdict coach-verdict--idle" role="status">
+      {t.coach.getReady}
+    </div>
+  );
+}
 
 function StatusChip({
   source,
@@ -183,11 +221,12 @@ function StatusChip({
   quality: TrackingQuality;
   running: boolean;
 }) {
+  const { t } = useI18n();
   if (source === 'demo') {
     return (
       <span className="chip">
         <span className={`chip__dot${running ? ' chip__dot--rec' : ''}`} />
-        Synthetic demo
+        {t.stage.demoChip}
       </span>
     );
   }
@@ -202,7 +241,7 @@ function StatusChip({
   return (
     <span className={`chip${warn ? ' chip--warn' : ''}`} role="status">
       <span className={`chip__dot${dot}`} />
-      {QUALITY_TEXT[quality]}
+      {t.stage.quality[quality]}
     </span>
   );
 }

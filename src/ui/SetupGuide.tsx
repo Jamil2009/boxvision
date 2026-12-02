@@ -1,5 +1,7 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { isGuideDismissed, setGuideDismissed } from '../app/guideStorage';
+import { useI18n } from '../i18n/context';
+import { Rich } from '../i18n/I18nProvider';
 import { Icon } from './Icon';
 
 /**
@@ -10,65 +12,8 @@ import { Icon } from './Icon';
  * inline SVG animated with CSS (transform/opacity only) and stops under reduced motion.
  */
 
-interface Step {
-  title: string;
-  points: ReactNode[];
-  art: ReactNode;
-}
-
-const STEPS: Step[] = [
-  {
-    title: 'Film from the front, at a slight angle',
-    points: [
-      <>
-        Put the phone <strong>2–3 m</strong> away, turned about <strong>30°</strong> towards your
-        lead shoulder.
-      </>,
-      <>
-        <strong>Not from behind</strong>: your body hides both arms.
-      </>,
-      <>
-        <strong>Not straight from the side</strong>: the far arm disappears behind you.
-      </>,
-    ],
-    art: <TopDownArt />,
-  },
-  {
-    title: 'Lens at chest height, phone steady',
-    points: [
-      <>
-        Raise the phone to about <strong>chest height</strong> (1.2–1.4 m), lens level.
-      </>,
-      <>
-        Use a tripod, or lean the phone against something solid. A moving camera looks like moving
-        punches.
-      </>,
-    ],
-    art: <SideViewArt />,
-  },
-  {
-    title: 'Keep your whole upper body in frame',
-    points: [
-      <>
-        Head, <strong>both arms at full reach</strong> and your hips must stay inside the frame.
-      </>,
-      <>Throw a long jab once and check your glove doesn’t leave the picture.</>,
-    ],
-    art: <FramingArt />,
-  },
-  {
-    title: 'Light in front, 60 fps, landscape',
-    points: [
-      <>Face the light. A bright window behind you turns you into a silhouette.</>,
-      <>
-        Record in <strong>landscape</strong> at <strong>60 fps</strong> if your phone allows it:
-        fast punches blur at 30.
-      </>,
-    ],
-    art: <LightArt />,
-  },
-];
-
+/** One illustration per guide step, in the order of `t.guide.steps`. */
+const ARTS = [TopDownArt, SideViewArt, FramingArt, LightArt] as const;
 interface SetupGuideProps {
   open: boolean;
   /** Label of the final button, e.g. "Start camera" or "Choose video". */
@@ -78,6 +23,8 @@ interface SetupGuideProps {
 }
 
 export function SetupGuide({ open, finishLabel, onFinish, onClose }: SetupGuideProps) {
+  const { t } = useI18n();
+  const g = t.guide;
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [step, setStep] = useState(0);
   const [dontShow, setDontShow] = useState(isGuideDismissed);
@@ -95,9 +42,10 @@ export function SetupGuide({ open, finishLabel, onFinish, onClose }: SetupGuideP
     }
   }, [open]);
 
-  const current = STEPS[step] ?? STEPS[0];
+  const current = g.steps[step] ?? g.steps[0];
+  const Art = ARTS[step] ?? TopDownArt;
   if (!current) return null;
-  const last = step === STEPS.length - 1;
+  const last = step === g.steps.length - 1;
 
   const finish = (): void => {
     setGuideDismissed(dontShow);
@@ -116,29 +64,29 @@ export function SetupGuide({ open, finishLabel, onFinish, onClose }: SetupGuideP
       }}
     >
       <div className="guide__art" aria-hidden="true" key={step}>
-        {current.art}
+        <Art />
       </div>
       <div className="guide__body">
-        <p className="guide__eyebrow tabular">
-          Camera set-up · {step + 1} of {STEPS.length}
-        </p>
+        <p className="guide__eyebrow tabular">{g.eyebrow(step + 1, g.steps.length)}</p>
         <h2 id={titleId} className="guide__title">
           {current.title}
         </h2>
         <ul className="guide__points">
           {current.points.map((p, i) => (
-            <li key={i}>{p}</li>
+            <li key={i}>
+              <Rich text={p} />
+            </li>
           ))}
         </ul>
 
-        <div className="guide__dots" role="tablist" aria-label="Guide steps">
-          {STEPS.map((s, i) => (
+        <div className="guide__dots" role="tablist" aria-label={g.stepsLabel}>
+          {g.steps.map((s, i) => (
             <button
-              key={s.title}
+              key={i}
               type="button"
               role="tab"
               aria-selected={i === step}
-              aria-label={`Step ${i + 1}: ${s.title}`}
+              aria-label={g.stepLabel(i + 1, s.title)}
               className="guide__dot"
               onClick={() => {
                 setStep(i);
@@ -157,11 +105,11 @@ export function SetupGuide({ open, finishLabel, onFinish, onClose }: SetupGuideP
                 setDontShow(e.target.checked);
               }}
             />
-            Don’t show before every round
+            {g.dontShow}
           </label>
           <div className="guide__nav">
             <button type="button" className="btn btn--secondary btn--sm" onClick={onClose}>
-              Close
+              {g.close}
             </button>
             {step > 0 && (
               <button
@@ -171,7 +119,7 @@ export function SetupGuide({ open, finishLabel, onFinish, onClose }: SetupGuideP
                   setStep(step - 1);
                 }}
               >
-                Back
+                {g.back}
               </button>
             )}
             {last ? (
@@ -186,7 +134,7 @@ export function SetupGuide({ open, finishLabel, onFinish, onClose }: SetupGuideP
                   setStep(step + 1);
                 }}
               >
-                Next
+                {g.next}
               </button>
             )}
           </div>
@@ -253,6 +201,8 @@ function Mark({ x, y, ok, label }: { x: number; y: number; ok: boolean; label: s
 
 /** Top-down: boxer in the middle, the good camera position in front, two bad ones. */
 function TopDownArt() {
+  const { t } = useI18n();
+  const a = t.guide.art;
   const bx = 300;
   const by = 150;
   return (
@@ -316,22 +266,22 @@ function TopDownArt() {
       <Phone x={90} y={150} />
       <Mark x={90} y={112} ok label="" />
       <text x={90} y={186} textAnchor="middle" className="guide-svg__label">
-        best spot
+        {a.best}
       </text>
       <text x={bx} y={by + 66} textAnchor="middle" className="guide-svg__label">
-        you
+        {a.you}
       </text>
 
       {/* Bad positions */}
       <g className="guide-anim-ghost">
         <Phone x={430} y={150} rotate={180} tone="bad" />
-        <Mark x={430} y={195} ok={false} label="behind" />
+        <Mark x={430} y={195} ok={false} label={a.behind} />
       </g>
       <g className="guide-anim-ghost guide-anim-ghost--late">
         <Phone x={bx + 20} y={34} rotate={90} tone="bad" />
         <Mark x={bx + 60} y={34} ok={false} label="" />
         <text x={bx + 80} y={38} className="guide-svg__label">
-          side-on
+          {a.side}
         </text>
       </g>
     </svg>
@@ -340,6 +290,8 @@ function TopDownArt() {
 
 /** Side elevation: tripod at chest height, boxer jabbing. */
 function SideViewArt() {
+  const { t } = useI18n();
+  const a = t.guide.art;
   return (
     <svg viewBox="0 0 480 300" className="guide-svg">
       <line x1={20} y1={262} x2={460} y2={262} stroke="#383835" strokeWidth={1.5} />
@@ -409,7 +361,7 @@ function SideViewArt() {
         <circle cx={298} cy={106} r={7} fill="#3987e5" />
       </g>
       <text x={362} y={135} className="guide-svg__label">
-        chest
+        {a.chest}
       </text>
     </svg>
   );
@@ -417,6 +369,8 @@ function SideViewArt() {
 
 /** What the phone screen should show: whole upper body, both arms inside the frame. */
 function FramingArt() {
+  const { t } = useI18n();
+  const a = t.guide.art;
   return (
     <svg viewBox="0 0 480 300" className="guide-svg">
       <rect
@@ -495,13 +449,13 @@ function FramingArt() {
       </g>
 
       <text x={418} y={88} className="guide-svg__label">
-        head
+        {a.head}
       </text>
       <text x={418} y={196} className="guide-svg__label">
-        hips
+        {a.hips}
       </text>
       <text x={240} y={268} textAnchor="middle" className="guide-svg__label">
-        both gloves stay inside the green box
+        {a.safe}
       </text>
     </svg>
   );
@@ -509,6 +463,8 @@ function FramingArt() {
 
 /** Light from the front vs a window behind, plus capture settings. */
 function LightArt() {
+  const { t } = useI18n();
+  const a = t.guide.art;
   return (
     <svg viewBox="0 0 480 300" className="guide-svg">
       {/* Good: lamp in front */}
@@ -544,7 +500,7 @@ function LightArt() {
       <g transform="translate(120 248)">
         <rect width={92} height={30} rx={15} fill="#222220" stroke="#383835" />
         <text x={46} y={20} textAnchor="middle" className="guide-svg__chip">
-          60 fps
+          {a.fps}
         </text>
       </g>
       <g transform="translate(232 248)">
@@ -562,7 +518,7 @@ function LightArt() {
           />
         </g>
         <text x={78} y={20} textAnchor="middle" className="guide-svg__chip">
-          landscape
+          {a.landscape}
         </text>
       </g>
     </svg>
@@ -570,17 +526,12 @@ function LightArt() {
 }
 
 /** Small "how to film" link used next to the input buttons. */
-export function GuideLink({
-  onClick,
-  label = 'How to set up the camera',
-}: {
-  onClick: () => void;
-  label?: string;
-}) {
+export function GuideLink({ onClick, label }: { onClick: () => void; label?: string }) {
+  const { t } = useI18n();
   return (
     <button type="button" className="guide-link" onClick={onClick}>
       <Icon name="camera" size={14} />
-      {label}
+      {label ?? t.guide.link}
     </button>
   );
 }

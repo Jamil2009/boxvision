@@ -1,7 +1,8 @@
 import type { Phase, Snapshot, SourceKind } from '../app/controller';
 import type { HandRole } from '../core/types';
+import { useI18n } from '../i18n/context';
 import { StatTile } from './controls';
-import { formatClock, formatSpeed, punchName } from './format';
+import { formatClock, formatSpeed } from './format';
 import { Icon } from './Icon';
 import { GuideLink } from './SetupGuide';
 
@@ -17,12 +18,6 @@ interface LivePanelProps {
   onToggleRound: () => void;
 }
 
-const START_LABEL: Record<SourceKind, string> = {
-  camera: 'Start round',
-  file: 'Analyze video',
-  demo: 'Start demo round',
-};
-
 /** Per-minute rate needs a few seconds of data before it means anything. */
 const MIN_RATE_MS = 10_000;
 
@@ -37,6 +32,7 @@ export function LivePanel({
   onGuide,
   onToggleRound,
 }: LivePanelProps) {
+  const { t } = useI18n();
   const running = phase === 'running';
   const { punches, drops, elapsedMs } = snapshot;
   const peak = punches.length > 0 ? Math.max(...punches.map((p) => p.peakSpeed)) : null;
@@ -48,44 +44,33 @@ export function LivePanel({
   };
   const recent = punches.slice(-6).reverse();
 
+  const sources: { kind: SourceKind; icon: 'camera' | 'upload' | 'play'; onClick: () => void }[] = [
+    { kind: 'camera', icon: 'camera', onClick: onCamera },
+    { kind: 'file', icon: 'upload', onClick: onUpload },
+    { kind: 'demo', icon: 'play', onClick: onDemo },
+  ];
+
   return (
     <>
       <div className="panel__section">
         <div className="panel__heading">
-          Input
-          <GuideLink onClick={onGuide} label="Set-up guide" />
+          {t.panel.input}
+          <GuideLink onClick={onGuide} label={t.panel.guide} />
         </div>
-        <div className="segmented" role="group" aria-label="Input source">
-          <button
-            type="button"
-            className="seg-btn"
-            aria-pressed={source === 'camera'}
-            disabled={running}
-            onClick={onCamera}
-          >
-            <Icon name="camera" size={16} />
-            Camera
-          </button>
-          <button
-            type="button"
-            className="seg-btn"
-            aria-pressed={source === 'file'}
-            disabled={running}
-            onClick={onUpload}
-          >
-            <Icon name="upload" size={16} />
-            Video
-          </button>
-          <button
-            type="button"
-            className="seg-btn"
-            aria-pressed={source === 'demo'}
-            disabled={running}
-            onClick={onDemo}
-          >
-            <Icon name="play" size={14} />
-            Demo
-          </button>
+        <div className="segmented" role="group" aria-label={t.panel.inputLabel}>
+          {sources.map((s) => (
+            <button
+              key={s.kind}
+              type="button"
+              className="seg-btn"
+              aria-pressed={source === s.kind}
+              disabled={running}
+              onClick={s.onClick}
+            >
+              <Icon name={s.icon} size={s.icon === 'play' ? 14 : 16} />
+              {t.source[s.kind]}
+            </button>
+          ))}
         </div>
         <button
           type="button"
@@ -96,37 +81,37 @@ export function LivePanel({
           {running ? (
             <>
               <span className="stop-square" aria-hidden="true" />
-              Stop round
+              {t.panel.stop}
             </>
           ) : (
-            START_LABEL[source ?? 'camera']
+            t.panel.start[source ?? 'camera']
           )}
           <span className="kbd" aria-hidden="true">
-            Space
+            {t.panel.space}
           </span>
         </button>
       </div>
 
       <div className="panel__section" aria-live="off">
         <div className="panel__heading">
-          {running ? 'This round' : 'Live'}
-          {running && <span className="panel__hint tabular">{formatClock(elapsedMs)} elapsed</span>}
+          {running ? t.panel.thisRound : t.panel.live}
+          {running && (
+            <span className="panel__hint tabular">{t.panel.elapsed(formatClock(elapsedMs))}</span>
+          )}
         </div>
         <div className="tiles">
-          <StatTile label="Punches" value={punches.length} />
-          <StatTile label="Per minute" value={perMinute ?? '—'} />
-          <StatTile label="Peak speed" value={formatSpeed(peak)} unit="m/s" />
-          <StatTile label="Guard drops" value={drops.length} />
+          <StatTile label={t.panel.punches} value={punches.length} />
+          <StatTile label={t.panel.perMinute} value={perMinute ?? '—'} />
+          <StatTile label={t.panel.peakSpeed} value={formatSpeed(peak)} unit={t.units.mps} />
+          <StatTile label={t.panel.guardDrops} value={drops.length} />
         </div>
         <HandSplit counts={counts} />
       </div>
 
       <div className="panel__section">
-        <div className="panel__heading">Recent punches</div>
+        <div className="panel__heading">{t.panel.recent}</div>
         {recent.length === 0 ? (
-          <p className="feed__empty">
-            {running ? 'Throw a punch — it will appear here.' : 'Start a round to log punches.'}
-          </p>
+          <p className="feed__empty">{running ? t.panel.emptyRunning : t.panel.emptyIdle}</p>
         ) : (
           <ul className="feed">
             {recent.map((p) => (
@@ -134,9 +119,11 @@ export function LivePanel({
                 <span className="muted tabular">{formatClock(p.t)}</span>
                 <span className="feed__what">
                   <span className={`swatch swatch--${p.role}`} aria-hidden="true" />
-                  {punchName(p.role, p.kind)}
+                  {t.punch.name(p.role, p.kind)}
                 </span>
-                <span className="tabular">{p.peakSpeed.toFixed(1)} m/s</span>
+                <span className="tabular">
+                  {p.peakSpeed.toFixed(1)} {t.units.mps}
+                </span>
               </li>
             ))}
           </ul>
@@ -147,13 +134,14 @@ export function LivePanel({
 }
 
 function HandSplit({ counts }: { counts: Record<HandRole, number> }) {
+  const { t } = useI18n();
   const total = counts.lead + counts.rear;
   return (
     <div style={{ display: 'grid', gap: 8 }}>
       <div
         className={`split-bar${total === 0 ? ' split-bar--empty' : ''}`}
         role="img"
-        aria-label={`Lead hand ${counts.lead} punches, rear hand ${counts.rear} punches`}
+        aria-label={t.panel.splitLabel(counts.lead, counts.rear)}
       >
         {total > 0 &&
           (['lead', 'rear'] as const)
@@ -167,14 +155,12 @@ function HandSplit({ counts }: { counts: Record<HandRole, number> }) {
             ))}
       </div>
       <div className="legend">
-        <span className="legend__item">
-          <span className="swatch swatch--lead" aria-hidden="true" />
-          Lead <span className="legend__value tabular">{counts.lead}</span>
-        </span>
-        <span className="legend__item">
-          <span className="swatch swatch--rear" aria-hidden="true" />
-          Rear <span className="legend__value tabular">{counts.rear}</span>
-        </span>
+        {(['lead', 'rear'] as const).map((r) => (
+          <span key={r} className="legend__item">
+            <span className={`swatch swatch--${r}`} aria-hidden="true" />
+            {t.punch.role(r)} <span className="legend__value tabular">{counts[r]}</span>
+          </span>
+        ))}
       </div>
     </div>
   );

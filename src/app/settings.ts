@@ -1,4 +1,5 @@
 import { DEFAULT_ANALYZER_CONFIG, type AnalyzerConfig } from '../core/analyzer';
+import type { DrillLevel } from '../core/drill';
 import type { Stance } from '../core/types';
 import type { ModelVariant } from '../pose/poseEngine';
 
@@ -12,6 +13,11 @@ export interface Settings {
   model: ModelVariant;
   audioCues: boolean;
   mirror: boolean;
+  /** Coach mode: the app calls combinations and scores the answers (live camera). */
+  coach: boolean;
+  coachLevel: DrillLevel;
+  /** Speech voice chosen by name; empty = the best male voice for the language. */
+  voiceName: string;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -21,9 +27,11 @@ export const DEFAULT_SETTINGS: Settings = {
   model: 'full',
   audioCues: true,
   mirror: true,
+  coach: false,
+  coachLevel: 'basic',
+  voiceName: '',
 };
 
-/** Minimum peak wrist speed per sensitivity level, m/s. Lower = counts softer punches. */
 /**
  * How pronounced and how fast an arm extension must be to count as a punch. Medium is the
  * setting calibrated on hand-labelled clips; Low ignores half-hearted shots, High counts short
@@ -67,6 +75,9 @@ export function loadSettings(): Settings {
       model: oneOf(r.model, ['lite', 'full', 'heavy'] as const, d.model),
       audioCues: typeof r.audioCues === 'boolean' ? r.audioCues : d.audioCues,
       mirror: typeof r.mirror === 'boolean' ? r.mirror : d.mirror,
+      coach: typeof r.coach === 'boolean' ? r.coach : d.coach,
+      coachLevel: oneOf(r.coachLevel, ['basic', 'advanced'] as const, d.coachLevel),
+      voiceName: typeof r.voiceName === 'string' ? r.voiceName : d.voiceName,
     };
   } catch {
     return DEFAULT_SETTINGS;

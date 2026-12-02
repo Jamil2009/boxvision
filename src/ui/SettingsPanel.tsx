@@ -1,61 +1,104 @@
 import type { SourceKind } from '../app/controller';
 import { ROUND_LENGTHS, type Settings } from '../app/settings';
+import { useI18n } from '../i18n/context';
 import { MODEL_INFO, type ModelVariant } from '../pose/poseEngine';
 import { Segmented, SelectRow, Switch } from './controls';
+import { Icon } from './Icon';
+import { useVoices } from './useVoices';
 
 interface SettingsPanelProps {
   settings: Settings;
   source: SourceKind | null;
   running: boolean;
   onChange: (patch: Partial<Settings>) => void;
+  onTestVoice: () => void;
 }
 
 const MODELS: readonly ModelVariant[] = ['lite', 'full', 'heavy'];
 
-export function SettingsPanel({ settings, source, running, onChange }: SettingsPanelProps) {
+export function SettingsPanel({
+  settings,
+  source,
+  running,
+  onChange,
+  onTestVoice,
+}: SettingsPanelProps) {
+  const { t } = useI18n();
+  const voices = useVoices(t.meta.lang);
+  // A saved voice from another language falls back to automatic.
+  const voiceValue = voices.some((v) => v.name === settings.voiceName) ? settings.voiceName : '';
+  const s = t.settings;
+  const coachAvailable = source === 'camera' || source === null;
   return (
     <div className="panel__section">
-      <div className="panel__heading">Settings</div>
+      <div className="panel__heading">{s.title}</div>
       <Segmented
-        label="Stance"
+        label={s.stance}
         value={settings.stance}
         disabled={running}
         options={[
-          { value: 'orthodox', label: 'Orthodox' },
-          { value: 'southpaw', label: 'Southpaw' },
+          { value: 'orthodox', label: s.orthodox },
+          { value: 'southpaw', label: s.southpaw },
         ]}
         onChange={(stance) => {
           onChange({ stance });
         }}
       />
       <Segmented
-        label="Sensitivity"
+        label={s.sensitivity}
         value={settings.sensitivity}
         disabled={running}
         options={[
-          { value: 'low', label: 'Low' },
-          { value: 'medium', label: 'Medium' },
-          { value: 'high', label: 'High' },
+          { value: 'low', label: s.low },
+          { value: 'medium', label: s.medium },
+          { value: 'high', label: s.high },
         ]}
         onChange={(sensitivity) => {
           onChange({ sensitivity });
         }}
       />
+
+      <div className="coach-setting">
+        <Switch
+          label={s.coach}
+          checked={settings.coach}
+          disabled={running || !coachAvailable}
+          onChange={(coach) => {
+            onChange({ coach });
+          }}
+        />
+        {settings.coach && coachAvailable && (
+          <Segmented
+            label={s.coachLevel}
+            value={settings.coachLevel}
+            disabled={running}
+            options={[
+              { value: 'basic', label: s.basic },
+              { value: 'advanced', label: s.advanced },
+            ]}
+            onChange={(coachLevel) => {
+              onChange({ coachLevel });
+            }}
+          />
+        )}
+        {!coachAvailable && <p className="panel__hint">{s.coachHint}</p>}
+      </div>
+
       <div>
         <SelectRow
-          label="Round length"
+          label={s.roundLength}
           value={settings.roundLengthSec}
           disabled={running}
-          options={ROUND_LENGTHS.map((s) => ({
-            value: s,
-            label: s === 0 ? 'No limit' : `${s / 60} min`,
+          options={ROUND_LENGTHS.map((sec) => ({
+            value: sec,
+            label: sec === 0 ? s.noLimit : t.units.min(sec / 60),
           }))}
           onChange={(roundLengthSec) => {
             onChange({ roundLengthSec });
           }}
         />
         <SelectRow
-          label="Pose model"
+          label={s.model}
           value={settings.model}
           disabled={running}
           options={MODELS.map((m) => ({
@@ -67,16 +110,40 @@ export function SettingsPanel({ settings, source, running, onChange }: SettingsP
           }}
         />
         <Switch
-          label="Voice cue on dropped guard"
+          label={s.voice}
           checked={settings.audioCues}
           onChange={(audioCues) => {
             onChange({ audioCues });
           }}
         />
+        {voices.length > 0 ? (
+          <>
+            <SelectRow
+              label={s.coachVoice}
+              value={voiceValue}
+              options={[
+                { value: '', label: s.voiceAuto },
+                ...voices.map((v) => ({ value: v.name, label: v.label })),
+              ]}
+              onChange={(voiceName) => {
+                onChange({ voiceName });
+              }}
+            />
+            <div className="voice-test">
+              <button type="button" className="btn btn--secondary btn--sm" onClick={onTestVoice}>
+                <Icon name="play" size={14} />
+                {s.voiceTest}
+              </button>
+              <span className="panel__hint">{s.voiceHint}</span>
+            </div>
+          </>
+        ) : (
+          <p className="panel__hint">{s.voiceNone}</p>
+        )}
         {/* Mirroring only applies to the live camera. */}
         {(source === 'camera' || source === null) && (
           <Switch
-            label="Mirror camera"
+            label={s.mirror}
             checked={settings.mirror}
             onChange={(mirror) => {
               onChange({ mirror });

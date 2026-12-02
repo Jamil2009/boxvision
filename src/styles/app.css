@@ -37,6 +37,11 @@ select {
   outline-offset: 2px;
 }
 
+/* Layout rules like `display: grid` must never override the hidden attribute. */
+[hidden] {
+  display: none !important;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;

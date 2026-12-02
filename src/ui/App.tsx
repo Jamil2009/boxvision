@@ -1,16 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AnalysisController,
+  VIDEO_FORMAT_ERROR,
   type EngineStatus,
   type RoundResult,
   type Snapshot,
   type SourceKind,
 } from '../app/controller';
+import { isGuideDismissed } from '../app/guideStorage';
+import { clearHistory, deleteRound, loadHistory, saveRound } from '../app/historyStore';
 import { loadSettings, saveSettings, type Settings } from '../app/settings';
+import { summarizeDrill } from '../core/drill';
+import { buildEntry, type HistoryEntry } from '../core/history';
+import { useI18n } from '../i18n/context';
+import type { Messages } from '../i18n/en';
+import { LOCALE_ORDER, MESSAGES, type Locale } from '../i18n/locales';
+import { History } from './History';
 import { BrandMark, Icon } from './Icon';
 import { LivePanel } from './LivePanel';
 import { Report } from './Report';
-import { isGuideDismissed } from '../app/guideStorage';
 import { SettingsPanel } from './SettingsPanel';
 import { SetupGuide } from './SetupGuide';
 import { Stage } from './Stage';
@@ -28,28 +36,34 @@ const EMPTY_SNAPSHOT: Snapshot = {
   quality: 'none',
   guardDown: null,
   progress: null,
+  coach: null,
 };
 
-function cameraErrorMessage(err: unknown): string {
+type ErrorKey = keyof Messages['errors'];
+/** Errors are stored as keys so they re-translate when the language changes. */
+type AppError = { key: ErrorKey } | { raw: string };
+
+function cameraError(err: unknown): AppError {
   if (err instanceof DOMException) {
-    if (err.name === 'NotAllowedError') {
-      return 'Camera access is blocked. Allow the camera for this site in your browser settings, then try again.';
-    }
+    if (err.name === 'NotAllowedError') return { key: 'cameraBlocked' };
     if (err.name === 'NotFoundError' || err.name === 'OverconstrainedError') {
-      return 'No camera was found on this device.';
+      return { key: 'noCamera' };
     }
-    if (err.name === 'NotReadableError') {
-      return 'The camera is in use by another app. Close it and try again.';
-    }
+    if (err.name === 'NotReadableError') return { key: 'cameraBusy' };
   }
-  if (!window.isSecureContext) return 'The camera only works over HTTPS or on localhost.';
-  return err instanceof Error ? err.message : 'Could not start the camera.';
+  if (!window.isSecureContext) return { key: 'insecure' };
+  return err instanceof Error ? { raw: err.message } : { key: 'cameraGeneric' };
 }
 
-const fileErrorMessage = (err: unknown): string =>
-  err instanceof Error ? err.message : 'Could not open this video.';
+function fileError(err: unknown): AppError {
+  if (err instanceof Error && err.message === VIDEO_FORMAT_ERROR) return { key: 'videoFormat' };
+  return err instanceof Error ? { raw: err.message } : { key: 'videoGeneric' };
+}
+
+type View = 'train' | 'history';
 
 export function App() {
+  const { t, locale, setLocale } = useI18n();
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -57,13 +71,31 @@ export function App() {
 
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const settingsRef = useRef(settings);
+  const tRef = useRef(t);
   const [source, setSource] = useState<SourceKind | null>(null);
   const [sourceReady, setSourceReady] = useState(false);
   const [engine, setEngine] = useState<EngineStatus>({ state: 'idle' });
   const [snapshot, setSnapshot] = useState<Snapshot>(EMPTY_SNAPSHOT);
   const [aspect, setAspect] = useState(16 / 9);
   const [result, setResult] = useState<RoundResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<AppError | null>(null);
+  const [view, setView] = useState<View>('train');
+  const [history, setHistory] = useState<HistoryEntry[]>(loadHistory);
+
+  const onRoundEnd = useCallback((r: RoundResult) => {
+    setResult(r);
+    // Demo rounds are synthetic: they don't belong in the athlete's history.
+    if (r.source === 'demo') return;
+    const entry = buildEntry({
+      startedAt: r.startedAt,
+      source: r.source,
+      durationMs: r.durationMs,
+      punches: r.punches,
+      drops: r.drops,
+      drill: r.drill ? summarizeDrill(r.drill) : null,
+    });
+    if (entry) setHistory(saveRound(entry));
+  }, []);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -72,15 +104,33 @@ export function App() {
     const controller = new AnalysisController(video, canvas, settingsRef.current, {
       onSnapshot: setSnapshot,
       onEngineStatus: setEngine,
-      onRoundEnd: setResult,
+      onRoundEnd,
       onAspect: setAspect,
     });
     controllerRef.current = controller;
+    const msg = tRef.current;
+    controller.setLocaleVoice(
+      { lang: msg.meta.lang, handsUp: msg.voice.handsUp, numbers: msg.voice.numbers },
+      msg.units.mps,
+    );
+    // Dev only: `?coach-test` runs the coach on any source, to test its UI without a camera.
+    if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('coach-test')) {
+      controller.enableCoachOnAnySource();
+    }
     return () => {
       controller.dispose();
       controllerRef.current = null;
     };
-  }, []);
+  }, [onRoundEnd]);
+
+  // Spoken cues and on-canvas units follow the interface language.
+  useEffect(() => {
+    tRef.current = t;
+    controllerRef.current?.setLocaleVoice(
+      { lang: t.meta.lang, handsUp: t.voice.handsUp, numbers: t.voice.numbers },
+      t.units.mps,
+    );
+  }, [t]);
 
   useEffect(() => {
     settingsRef.current = settings;
@@ -100,7 +150,7 @@ export function App() {
     async (
       kind: SourceKind,
       load: (c: AnalysisController) => Promise<void> | void,
-      describeError: (err: unknown) => string,
+      describeError: (err: unknown) => AppError,
     ) => {
       const c = controllerRef.current;
       if (!c) return;
@@ -120,7 +170,7 @@ export function App() {
   );
 
   const startCamera = useCallback(
-    () => attach('camera', (c) => c.useCamera(), cameraErrorMessage),
+    () => attach('camera', (c) => c.useCamera(), cameraError),
     [attach],
   );
 
@@ -130,7 +180,7 @@ export function App() {
 
   const onFileChosen = useCallback(
     async (file: File | undefined) => {
-      if (file) await attach('file', (c) => c.useFile(file), fileErrorMessage);
+      if (file) await attach('file', (c) => c.useFile(file), fileError);
     },
     [attach],
   );
@@ -141,7 +191,7 @@ export function App() {
       (c) => {
         c.useDemo();
       },
-      String,
+      () => ({ key: 'cameraGeneric' }),
     );
   }, [attach]);
 
@@ -153,7 +203,7 @@ export function App() {
     if (!url?.startsWith('/') || url.startsWith('//')) return;
     let cancelled = false; // StrictMode runs effects twice; only the surviving run loads.
     queueMicrotask(() => {
-      if (!cancelled) void attach('file', (c) => c.useVideoUrl(url), fileErrorMessage);
+      if (!cancelled) void attach('file', (c) => c.useVideoUrl(url), fileError);
     });
     return () => {
       cancelled = true;
@@ -196,7 +246,7 @@ export function App() {
   // Space starts/stops a round: hands are in gloves, a big key is easier than a click.
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
-      if (e.code !== 'Space' || result) return;
+      if (e.code !== 'Space' || result || view !== 'train') return;
       const target = e.target as HTMLElement | null;
       if (target?.closest('input, select, textarea, button, [contenteditable="true"]')) return;
       e.preventDefault();
@@ -206,7 +256,10 @@ export function App() {
     return () => {
       window.removeEventListener('keydown', onKey);
     };
-  }, [toggleRound, result]);
+  }, [toggleRound, result, view]);
+
+  const errorText = error ? ('key' in error ? t.errors[error.key] : error.raw) : null;
+  const training = view === 'train';
 
   return (
     <div className="app">
@@ -214,17 +267,80 @@ export function App() {
         <div className="brand">
           <BrandMark />
           BoxVision
-          <span className="brand__version">v0.2</span>
+          <span className="brand__version">v0.3</span>
         </div>
-        <div className="privacy-note">
-          <Icon name="lock" size={15} />
-          <span>
-            On-device<span className="privacy-note__long"> · video never leaves this browser</span>
-          </span>
+
+        <nav className="nav" aria-label={t.app.nav}>
+          <button
+            type="button"
+            className="nav__item"
+            aria-current={training ? 'page' : undefined}
+            aria-label={t.app.train}
+            onClick={() => {
+              setView('train');
+            }}
+          >
+            <Icon name="target" size={16} />
+            <span className="nav__label">{t.app.train}</span>
+          </button>
+          <button
+            type="button"
+            className="nav__item"
+            aria-current={!training ? 'page' : undefined}
+            aria-label={t.app.history}
+            disabled={running}
+            onClick={() => {
+              setView('history');
+            }}
+          >
+            <Icon name="history" size={16} />
+            <span className="nav__label">{t.app.history}</span>
+          </button>
+        </nav>
+
+        <div className="header__end">
+          <div className="privacy-note">
+            <Icon name="lock" size={15} />
+            <span>
+              {t.app.onDevice}
+              <span className="privacy-note__long">{t.app.privacy}</span>
+            </span>
+          </div>
+          <label className="lang-picker">
+            <Icon name="globe" size={16} />
+            <span className="visually-hidden">{t.app.language}</span>
+            <select
+              value={locale}
+              onChange={(e) => {
+                setLocale(e.target.value as Locale);
+              }}
+            >
+              {LOCALE_ORDER.map((l) => (
+                <option key={l} value={l} lang={MESSAGES[l].meta.lang}>
+                  {MESSAGES[l].meta.name}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
       </header>
 
-      {result && (
+      {!training && (
+        <History
+          entries={history}
+          onDelete={(id) => {
+            setHistory(deleteRound(id));
+          }}
+          onClear={() => {
+            setHistory(clearHistory());
+          }}
+          onBack={() => {
+            setView('train');
+          }}
+        />
+      )}
+
+      {training && result && (
         <Report
           result={result}
           onNewRound={() => {
@@ -233,8 +349,8 @@ export function App() {
         />
       )}
 
-      {/* Kept mounted under the report so the camera and model stay warm between rounds. */}
-      <main className="workspace" hidden={result !== null}>
+      {/* Kept mounted behind the report and history so the camera and model stay warm. */}
+      <main className="workspace" hidden={!training || result !== null}>
         <Stage
           videoRef={videoRef}
           canvasRef={canvasRef}
@@ -244,13 +360,13 @@ export function App() {
           engine={engine}
           snapshot={snapshot}
           roundLengthSec={source === 'file' ? 0 : settings.roundLengthSec}
-          error={error}
+          error={errorText}
           onCamera={openCamera}
           onUpload={openFile}
           onDemo={startDemo}
           onGuide={showGuide}
         />
-        <aside className="panel" aria-label="Round controls and live statistics">
+        <aside className="panel" aria-label={t.app.controls}>
           <LivePanel
             source={source}
             phase={snapshot.phase}
@@ -267,6 +383,9 @@ export function App() {
             source={source}
             running={running}
             onChange={patchSettings}
+            onTestVoice={() => {
+              controllerRef.current?.previewVoice(t.voice.test);
+            }}
           />
         </aside>
       </main>
@@ -285,7 +404,11 @@ export function App() {
       <SetupGuide
         open={guide !== null}
         finishLabel={
-          guide === 'camera' ? 'Start camera' : guide === 'file' ? 'Choose video' : 'Done'
+          guide === 'camera'
+            ? t.guide.startCamera
+            : guide === 'file'
+              ? t.guide.chooseVideo
+              : t.guide.done
         }
         onFinish={finishGuide}
         onClose={() => {
@@ -293,9 +416,7 @@ export function App() {
         }}
       />
 
-      <footer className="footer">
-        BoxVision · built by Jamil Faraj · pose estimation by MediaPipe (Apache-2.0)
-      </footer>
+      <footer className="footer">{t.app.footer}</footer>
     </div>
   );
 }

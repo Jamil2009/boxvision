@@ -2,7 +2,7 @@
 
 **An AI boxing coach that runs in the browser.** Point a phone at yourself and BoxVision counts your punches, measures how fast they are and warns you out loud when your guard drops. It works with a live camera or a recorded video. Nothing is uploaded: pose estimation runs on the device.
 
-> Status: v0.2. Detector v2 is calibrated and measured on hand-labelled real footage (F1 0.92 and 0.80). See [Accuracy](#accuracy).
+> Status: v0.3. Four languages (Azərbaycanca, Русский, English, 中文), coach drill, combinations and training history. Detector v2 is calibrated and measured on hand-labelled real footage (F1 0.92 and 0.80). See [Accuracy](#accuracy).
 
 ## The problem
 
@@ -10,15 +10,19 @@ In a group class one coach watches 10–20 people. Beginners, and children espec
 
 ## What it does
 
-|                         |                                                                                                                     |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| **Punch counting**      | Lead and rear hand, live and per round                                                                              |
-| **Punch speed**         | Peak wrist speed in m/s for every punch                                                                             |
-| **Punch type**          | Straight, hook or uppercut (rule-based, v1)                                                                         |
-| **Guard monitor**       | A spoken "Hands up" when a hand stays below the jaw for over 0.5 s                                                  |
-| **Round report**        | Punch rate over time, speed of each punch, fatigue (speed at the end vs the start), type breakdown, CSV/JSON export |
-| **Framing feedback**    | Tells you to step back or face the camera when the pose can't be measured reliably                                  |
-| **Camera set-up guide** | Animated four-step guide before the first round: angle, height, framing, light                                      |
+|                         |                                                                                                                                   |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| **Punch counting**      | Lead and rear hand, live and per round                                                                                            |
+| **Punch speed**         | Peak wrist speed in m/s for every punch                                                                                           |
+| **Punch type**          | Straight, hook or uppercut (rule-based, v1)                                                                                       |
+| **Guard monitor**       | A spoken "Hands up" when a hand stays below the jaw for over 0.5 s                                                                |
+| **Round report**        | Punch rate over time, speed of each punch, fatigue (speed at the end vs the start), type breakdown, CSV/JSON export               |
+| **Framing feedback**    | Tells you to step back or face the camera when the pose can't be measured reliably                                                |
+| **Camera set-up guide** | Animated four-step guide before the first round: angle, height, framing, light                                                    |
+| **Coach drill**         | The app calls combinations out loud ("one, two, three") and scores each answer: right hands in the right order, and reaction time |
+| **Combinations**        | Detects series such as 1-2 or 1-2-3 in universal punch numbering and ranks the ones you throw most                                |
+| **Training history**    | Every camera or video round is saved on the device: personal bests, pace over time, delete or clear                               |
+| **Four languages**      | Azerbaijani, Russian, English and Chinese, auto-detected from the browser; spoken cues in the same language                       |
 
 ## How it works
 
@@ -62,6 +66,20 @@ A punch is a **prominent, fast-rising peak** of extension: a rise of at least 0.
 **Punch type.** Straight if the elbow opens past 145°. Otherwise uppercut if the wrist moves mainly upwards, and hook if it doesn't.
 
 **Guard.** The guard line sits between the mouth and the shoulders. A wrist below it for more than 0.5 s, outside a punch, counts as one guard drop.
+
+## Coach drill
+
+With **Coach mode** on (live camera), the app calls a random combination every few seconds, by voice and in large numbers on screen, coloured by hand. It then checks the answer:
+
+- **Hit**: the punches thrown within the answer window used the called hands in the called order (1, 3 and 5 are lead-hand punches; 2, 4 and 6 rear-hand).
+- **Reaction time**: from the call to the start of the first punch. Anything faster than 0.12 s counts as anticipation, not reaction.
+- Only the hand sequence is scored, not the punch type. Hand detection is reliable, while hook-vs-straight is still rule-based.
+
+The voice is the most human **male** voice the device has for the interface language. Neural voices ("Natural", "Neural", "Premium") are ranked first, for example Microsoft Edge's Dmitry (ru), Babek (az), Yunxi (zh) and Andrew (en). The voice can be changed and tested in Settings. If the device has no voice for a language, the coach stays silent rather than mispronounce: it plays a tone and shows the numbers on screen. In Edge, "Online (Natural)" voices are synthesised by Microsoft's service. Only the spoken words are sent; no video ever leaves the browser.
+
+## Languages
+
+The interface is translated into Azerbaijani, Russian, English and Chinese (`src/i18n`). English is the reference dictionary. The other locales are typed against it, so a missing string is a compile error, and a test checks that every string exists and is non-empty in every language. Plurals use `Intl.PluralRules` ("1 удар / 3 удара / 5 ударов"), dates and numbers use `Intl` formatting, and `<html lang>` follows the choice for screen readers and CJK font selection. The punch numbering 1–6 is the same in every gym in the world, so combinations read the same in all four languages.
 
 ## Accuracy
 

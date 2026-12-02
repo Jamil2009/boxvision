@@ -46,14 +46,16 @@ export function Switch({
   label,
   checked,
   onChange,
+  disabled = false,
 }: {
   label: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
+  disabled?: boolean;
 }) {
   const id = useId();
   return (
-    <div className="field-row">
+    <div className={`field-row${disabled ? ' field-row--disabled' : ''}`}>
       <label htmlFor={id}>{label}</label>
       <button
         id={id}
@@ -61,6 +63,7 @@ export function Switch({
         role="switch"
         aria-checked={checked}
         className="switch"
+        disabled={disabled}
         onClick={() => {
           onChange(!checked);
         }}

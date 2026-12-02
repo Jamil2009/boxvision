@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { niceScale, ticks, timeStepSec } from './chartGeometry';
-import { formatClock, punchName } from './format';
+import { MESSAGES } from '../i18n/locales';
+import { formatClock } from './format';
 
 describe('niceScale', () => {
   it('rounds the axis up to a clean step', () => {
@@ -34,8 +35,12 @@ describe('format', () => {
     expect(formatClock(-5)).toBe('0:00');
   });
   it('uses boxing names for straight punches', () => {
-    expect(punchName('lead', 'straight')).toBe('Jab');
-    expect(punchName('rear', 'straight')).toBe('Cross');
-    expect(punchName('rear', 'hook')).toBe('Rear hook');
+    const { name } = MESSAGES.en.punch;
+    expect(name('lead', 'straight')).toBe('Jab');
+    expect(name('rear', 'straight')).toBe('Cross');
+    expect(name('rear', 'hook')).toBe('Rear hook');
+    expect(MESSAGES.ru.punch.name('lead', 'straight')).toBe('Джеб');
+    expect(MESSAGES.zh.punch.name('rear', 'uppercut')).toBe('后手上勾拳');
+    expect(MESSAGES.az.punch.name('lead', 'hook')).toBe('Yan zərbə (qabaq əl)');
   });
 });

@@ -9,7 +9,9 @@ import {
 import type { Bucket } from '../core/summary';
 import type { HandRole, PunchEvent } from '../core/types';
 import { niceScale, ticks, timeStepSec, topRoundedRect } from './chartGeometry';
-import { formatClock, punchName, ROLE_LABEL } from './format';
+import { useI18n } from '../i18n/context';
+import type { HistoryEntry } from '../core/history';
+import { formatClock } from './format';
 
 const HEIGHT = 220;
 const MARGIN = { top: 8, right: 8, bottom: 26, left: 32 };
@@ -79,12 +81,13 @@ function Tooltip({ x, y, children }: { x: number; y: number; children: ReactNode
 }
 
 function ChartLegend() {
+  const { t: msg } = useI18n();
   return (
     <div className="legend" style={{ marginTop: 12 }}>
       {(['lead', 'rear'] as const).map((r) => (
         <span key={r} className="legend__item">
           <span className={`swatch swatch--${r}`} aria-hidden="true" />
-          {ROLE_LABEL[r]} hand
+          {msg.punch.hand(r)}
         </span>
       ))}
     </div>
@@ -94,6 +97,7 @@ function ChartLegend() {
 // ── Punch rate: stacked columns per time bucket ────────────────────────────────
 
 export function RateChart({ buckets }: { buckets: readonly Bucket[] }) {
+  const { t: msg } = useI18n();
   const [ref, width] = useWidth<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
   const innerW = Math.max(0, width - MARGIN.left - MARGIN.right);
@@ -116,7 +120,7 @@ export function RateChart({ buckets }: { buckets: readonly Bucket[] }) {
             width={width}
             height={HEIGHT}
             role="img"
-            aria-label="Punches per time interval, split by lead and rear hand"
+            aria-label={msg.charts.rateLabel}
             onPointerLeave={() => {
               setHover(null);
             }}
@@ -184,7 +188,7 @@ export function RateChart({ buckets }: { buckets: readonly Bucket[] }) {
             {(['lead', 'rear'] as HandRole[]).map((r) => (
               <div key={r} className="tooltip__row">
                 <span className={`swatch swatch--${r}`} />
-                {ROLE_LABEL[r]}{' '}
+                {msg.punch.role(r)}{' '}
                 <strong className="tabular" style={{ marginLeft: 'auto', color: 'var(--text)' }}>
                   {hovered.counts[r]}
                 </strong>
@@ -194,14 +198,14 @@ export function RateChart({ buckets }: { buckets: readonly Bucket[] }) {
         )}
       </div>
       <details className="data-table-toggle">
-        <summary>Show as table</summary>
+        <summary>{msg.charts.asTable}</summary>
         <table className="table" style={{ marginTop: 8 }}>
           <thead>
             <tr>
-              <th scope="col">Interval</th>
-              <th scope="col">Lead</th>
-              <th scope="col">Rear</th>
-              <th scope="col">Mean speed, m/s</th>
+              <th scope="col">{msg.charts.interval}</th>
+              <th scope="col">{msg.punch.role('lead')}</th>
+              <th scope="col">{msg.punch.role('rear')}</th>
+              <th scope="col">{msg.charts.meanSpeed}</th>
             </tr>
           </thead>
           <tbody>
@@ -231,6 +235,7 @@ export function SpeedChart({
   punches: readonly PunchEvent[];
   durationMs: number;
 }) {
+  const { t: msg } = useI18n();
   const [ref, width] = useWidth<HTMLDivElement>();
   const [hover, setHover] = useState<PunchEvent | null>(null);
   const innerW = Math.max(0, width - MARGIN.left - MARGIN.right);
@@ -267,7 +272,7 @@ export function SpeedChart({
             width={width}
             height={HEIGHT}
             role="img"
-            aria-label="Peak speed of every punch over the round"
+            aria-label={msg.charts.speedLabel}
             onPointerMove={onMove}
             onPointerLeave={() => {
               setHover(null);
@@ -301,28 +306,28 @@ export function SpeedChart({
         )}
         {hover && (
           <Tooltip x={x(hover.t)} y={y(hover.peakSpeed) - 6}>
-            <div className="tooltip__title">{punchName(hover.role, hover.kind)}</div>
+            <div className="tooltip__title">{msg.punch.name(hover.role, hover.kind)}</div>
             <div className="tooltip__row tabular">
-              {hover.peakSpeed.toFixed(1)} m/s · at {formatClock(hover.t)}
+              {hover.peakSpeed.toFixed(1)} {msg.units.mps} · {msg.charts.at(formatClock(hover.t))}
             </div>
           </Tooltip>
         )}
       </div>
       <details className="data-table-toggle">
-        <summary>Show as table</summary>
+        <summary>{msg.charts.asTable}</summary>
         <table className="table" style={{ marginTop: 8 }}>
           <thead>
             <tr>
-              <th scope="col">Time</th>
-              <th scope="col">Punch</th>
-              <th scope="col">Speed, m/s</th>
+              <th scope="col">{msg.charts.time}</th>
+              <th scope="col">{msg.charts.punch}</th>
+              <th scope="col">{msg.charts.speed}</th>
             </tr>
           </thead>
           <tbody>
             {punches.map((p) => (
               <tr key={p.id}>
                 <td>{formatClock(p.t)}</td>
-                <td>{punchName(p.role, p.kind)}</td>
+                <td>{msg.punch.name(p.role, p.kind)}</td>
                 <td>{p.peakSpeed.toFixed(1)}</td>
               </tr>
             ))}
@@ -330,5 +335,95 @@ export function SpeedChart({
         </table>
       </details>
     </>
+  );
+}
+
+// ── Pace across saved rounds: one series, so no legend; the card title names it ──
+
+export function PaceChart({ entries }: { entries: readonly HistoryEntry[] }) {
+  const { t: msg, locale } = useI18n();
+  const [ref, width] = useWidth<HTMLDivElement>();
+  const [hover, setHover] = useState<number | null>(null);
+  // Oldest on the left: the reader follows progress left to right.
+  const points = [...entries].slice(0, 40).reverse();
+  const innerW = Math.max(0, width - MARGIN.left - MARGIN.right);
+  const innerH = HEIGHT - MARGIN.top - MARGIN.bottom;
+  const { max, step } = niceScale(Math.max(1, ...points.map((e) => e.perMinute)));
+  const x = (i: number): number =>
+    MARGIN.left + (points.length <= 1 ? innerW / 2 : (i / (points.length - 1)) * innerW);
+  const y = (v: number): number => MARGIN.top + innerH - (v / max) * innerH;
+  const day = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' });
+  const labelEvery = Math.max(1, Math.ceil(points.length / 6));
+  const path = points.map((e, i) => `${i === 0 ? 'M' : 'L'}${x(i)},${y(e.perMinute)}`).join('');
+  const hovered = hover === null ? null : points[hover];
+
+  const onMove = (e: ReactPointerEvent<SVGSVGElement>): void => {
+    if (points.length === 0) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    let best = 0;
+    for (let i = 1; i < points.length; i++) {
+      if (Math.abs(x(i) - mx) < Math.abs(x(best) - mx)) best = i;
+    }
+    setHover(best);
+  };
+
+  return (
+    <div className="chart" ref={ref}>
+      {width > 0 && (
+        <svg
+          width={width}
+          height={HEIGHT}
+          role="img"
+          aria-label={msg.charts.paceLabel}
+          onPointerMove={onMove}
+          onPointerLeave={() => {
+            setHover(null);
+          }}
+        >
+          <YAxis max={max} step={step} innerW={innerW} y={y} format={String} />
+          {points.length > 1 && (
+            <path
+              d={path}
+              fill="none"
+              stroke="var(--lead)"
+              strokeWidth={2}
+              strokeLinejoin="round"
+              strokeLinecap="round"
+            />
+          )}
+          {points.map((e, i) => (
+            <g key={e.id}>
+              <circle
+                cx={x(i)}
+                cy={y(e.perMinute)}
+                r={hover === i ? 6 : 4}
+                fill="var(--lead)"
+                stroke={SURFACE}
+                strokeWidth={2}
+              />
+              {i % labelEvery === 0 && (
+                <text className="chart__tick" x={x(i)} y={HEIGHT - 6} textAnchor="middle">
+                  {day.format(new Date(e.startedAt))}
+                </text>
+              )}
+            </g>
+          ))}
+        </svg>
+      )}
+      {hovered && hover !== null && (
+        <Tooltip x={x(hover)} y={y(hovered.perMinute) - 6}>
+          <div className="tooltip__title">
+            {new Date(hovered.startedAt).toLocaleString(locale, {
+              dateStyle: 'medium',
+              timeStyle: 'short',
+            })}
+          </div>
+          <div className="tooltip__row tabular">
+            {Math.round(hovered.perMinute)} {msg.history.perMin} · {msg.punch.count(hovered.total)}
+          </div>
+        </Tooltip>
+      )}
+    </div>
   );
 }

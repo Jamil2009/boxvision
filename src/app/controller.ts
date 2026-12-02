@@ -1,4 +1,11 @@
 import { roleOf, SessionAnalyzer, type TrackingQuality } from '../core/analyzer';
+import {
+  answerWindowMs,
+  DrillScheduler,
+  scoreCallout,
+  type Callout,
+  type CalloutResult,
+} from '../core/drill';
 import { createSyntheticRoutine, type SyntheticRoutine } from '../core/synthetic';
 import type {
   ArmReading,
@@ -9,7 +16,7 @@ import type {
   Side,
 } from '../core/types';
 import { PoseEngine } from '../pose/poseEngine';
-import { AudioCues } from './audioCues';
+import { AudioCues, type VoiceConfig } from './audioCues';
 import { drawScene, type Flash } from './draw';
 import { analyzerConfigFor, type Settings } from './settings';
 
@@ -35,6 +42,15 @@ export interface Snapshot {
   guardDown: HandRole | null;
   /** 0–1 while a video file is being analysed, otherwise null. */
   progress: number | null;
+  /** Coach drill state, when the drill is running. */
+  coach: CoachState | null;
+}
+
+export interface CoachState {
+  /** The combination waiting for an answer. */
+  active: Callout | null;
+  /** The last scored answer, shown briefly. */
+  last: CalloutResult | null;
 }
 
 export interface RoundResult {
@@ -46,6 +62,8 @@ export interface RoundResult {
   settings: Settings;
   /** Video frames the browser skipped while analysing a file. */
   droppedFrames: number;
+  /** Scored coach callouts, or null when the drill was off. */
+  drill: CalloutResult[] | null;
 }
 
 export interface ControllerCallbacks {
@@ -60,11 +78,18 @@ export interface ControllerCallbacks {
 const supportsFrameCallback = (v: HTMLVideoElement): boolean =>
   'requestVideoFrameCallback' in (v as object);
 
+/** Error message code for an unplayable video; the UI translates it. */
+export const VIDEO_FORMAT_ERROR = 'video-format-unsupported';
+
 const SNAPSHOT_INTERVAL_MS = 100;
 /** File analysis speed: slow enough for every frame to be analysed, halved on drops. */
 const FILE_PLAYBACK_RATE = 0.25;
 const MIN_FILE_PLAYBACK_RATE = 1 / 16;
 const DEMO_ASPECT = 16 / 9;
+/** First coach callout comes after this, so the athlete can settle into stance, ms. */
+const DRILL_START_MS = 3000;
+/** How long a scored answer stays on screen, ms. */
+const DRILL_RESULT_MS = 1800;
 const IDLE_ARMS: Record<Side, ArmReading> = {
   left: { extension: 0, speed: 0, guardDown: false, tracked: false },
   right: { extension: 0, speed: 0, guardDown: false, tracked: false },
@@ -99,6 +124,13 @@ export class AnalysisController {
   private quality: TrackingQuality = 'none';
   private lastClock = 0;
   private flashes: Flash[] = [];
+  private speedUnit = 'm/s';
+  private voiceConfig: VoiceConfig | null = null;
+
+  private drill: DrillScheduler | null = null;
+  private activeCallout: Callout | null = null;
+  private drillResults: CalloutResult[] = [];
+  private lastDrillResult: { result: CalloutResult; at: number } | null = null;
 
   private rafId = 0;
   /** Bumped whenever the source changes, to retire stale video-frame callbacks. */
@@ -141,6 +173,9 @@ export class AnalysisController {
   // ── Settings ────────────────────────────────────────────────────────────────
 
   updateSettings(settings: Settings): void {
+    if (this.voiceConfig && settings.voiceName !== this.settings.voiceName) {
+      this.audio.setVoice(this.voiceConfig, settings.voiceName);
+    }
     const modelChanged = settings.model !== this.settings.model;
     this.settings = settings;
     this.analyzer.setConfig(analyzerConfigFor(settings));
@@ -150,6 +185,24 @@ export class AnalysisController {
       this.enginePromise = null;
       if (this.source === 'camera' || this.source === 'file') void this.ensureEngine();
     }
+  }
+
+  /** Dev only: lets the coach run on the demo or a video so its UI can be tested. */
+  private coachOnAnySource = false;
+  enableCoachOnAnySource(): void {
+    this.coachOnAnySource = true;
+  }
+
+  /** Language for spoken cues and the unit shown on punch flashes. */
+  setLocaleVoice(voice: VoiceConfig, speedUnit: string): void {
+    this.voiceConfig = voice;
+    this.audio.setVoice(voice, this.settings.voiceName);
+    this.speedUnit = speedUnit;
+  }
+
+  /** Speaks a sample with the current voice (from a click, so audio is allowed). */
+  previewVoice(text: string): void {
+    this.audio.preview(text);
   }
 
   // ── Sources ─────────────────────────────────────────────────────────────────
@@ -197,7 +250,7 @@ export class AnalysisController {
         resolve();
       };
       this.video.onerror = () => {
-        reject(new Error('This video format is not supported by the browser.'));
+        reject(new Error(VIDEO_FORMAT_ERROR));
       };
     });
     this.reportVideoAspect();
@@ -245,12 +298,20 @@ export class AnalysisController {
         if (finished) return;
         finished = true;
         v.removeEventListener('ended', finish);
+        document.removeEventListener('visibilitychange', onVisibility);
         if (current()) {
           v.pause();
           v.playbackRate = 1;
           this.stopRound();
         }
         resolve();
+      };
+      // Browsers throttle hidden tabs hard (measured: 9 % of frames skipped). Pause while
+      // hidden and resume on return, so switching tabs never costs accuracy.
+      const onVisibility = (): void => {
+        if (!alive()) return;
+        if (document.hidden) v.pause();
+        else v.play().catch(finish);
       };
       const onFrame = (_now: number, meta: VideoFrameCallbackMetadata): void => {
         if (!current()) return; // a newer run or source took over; let this chain die
@@ -289,10 +350,11 @@ export class AnalysisController {
         v.requestVideoFrameCallback(onFrame);
       };
       v.addEventListener('ended', finish);
+      document.addEventListener('visibilitychange', onVisibility);
       v.currentTime = 0;
       v.playbackRate = rate;
       v.requestVideoFrameCallback(onFrame);
-      v.play().catch(finish);
+      if (!document.hidden) v.play().catch(finish);
     });
   }
 
@@ -339,6 +401,14 @@ export class AnalysisController {
     this.flashes = [];
     this.analyzer.reset(true);
     this.roundStartedAt = new Date();
+    this.drillResults = [];
+    this.activeCallout = null;
+    this.lastDrillResult = null;
+    // The coach needs someone to answer: live camera only.
+    this.drill =
+      this.settings.coach && (this.source === 'camera' || this.coachOnAnySource)
+        ? new DrillScheduler(this.settings.coachLevel, DRILL_START_MS)
+        : null;
 
     if (this.source === 'file') {
       this.droppedFrames = 0;
@@ -381,7 +451,11 @@ export class AnalysisController {
       drops: [...this.drops],
       settings: this.settings,
       droppedFrames: this.source === 'file' ? this.droppedFrames : 0,
+      drill: this.drill ? [...this.drillResults] : null,
     });
+    // A callout still waiting for its answer when the round stops is not scored.
+    this.drill = null;
+    this.activeCallout = null;
     this.emitSnapshot(true);
   }
 
@@ -411,6 +485,7 @@ export class AnalysisController {
       const elapsed = this.lastClock - this.roundStartClock;
       const demoOver = this.source === 'demo' && this.demo && elapsed >= this.demo.durationMs;
       if ((limit > 0 && elapsed >= limit) || demoOver) this.stopRound();
+      else this.updateDrill(elapsed, now);
     }
 
     this.flashes = this.flashes.filter((f) => now - f.at < 1000);
@@ -475,7 +550,7 @@ export class AnalysisController {
         side: p.side,
         role: p.role,
         at: now,
-        label: `${p.peakSpeed.toFixed(1)} m/s`,
+        label: `${p.peakSpeed.toFixed(1)} ${this.speedUnit}`,
       });
       if (running) this.punches.push({ ...p, t: p.t - this.roundStartClock });
     }
@@ -486,6 +561,28 @@ export class AnalysisController {
     }
     if (result.punches.length > 0 || (running && result.guardDrops.length > 0))
       this.emitSnapshot(true);
+  }
+
+  /** Calls the next combination when due, and scores the current one once its window closes. */
+  private updateDrill(elapsed: number, now: number): void {
+    if (!this.drill) return;
+    const active = this.activeCallout;
+    if (active) {
+      if (elapsed < active.t + answerWindowMs(active.combo)) return;
+      const result = scoreCallout(active, this.punches);
+      this.drillResults.push(result);
+      this.lastDrillResult = { result, at: now };
+      this.activeCallout = null;
+      this.emitSnapshot(true);
+      return;
+    }
+    const callout = this.drill.poll(elapsed);
+    if (callout) {
+      this.activeCallout = callout;
+      this.lastDrillResult = null;
+      this.audio.callCombo(callout.combo);
+      this.emitSnapshot(true);
+    }
   }
 
   private clock(): number {
@@ -514,6 +611,16 @@ export class AnalysisController {
       progress:
         this.source === 'file' && this.phase === 'running' && this.fileDurationMs > 0
           ? Math.min(1, this.lastClock / this.fileDurationMs)
+          : null,
+      coach:
+        this.drill && this.phase === 'running'
+          ? {
+              active: this.activeCallout,
+              last:
+                this.lastDrillResult && now - this.lastDrillResult.at < DRILL_RESULT_MS
+                  ? this.lastDrillResult.result
+                  : null,
+            }
           : null,
     });
   }

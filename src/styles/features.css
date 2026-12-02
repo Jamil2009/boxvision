@@ -1,0 +1,435 @@
+/* Styles for v0.3 features: navigation, languages, coach drill, combos, history. */
+
+/* ── Header: navigation and language ──────────────────────────────────────── */
+
+.nav {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.nav__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 550;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+.nav__item:hover:not(:disabled) {
+  color: var(--text-2);
+}
+
+.nav__item[aria-current='page'] {
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+.nav__item:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.header__end {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.lang-picker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  color: var(--muted);
+}
+
+.lang-picker svg {
+  position: absolute;
+  left: 9px;
+  pointer-events: none;
+}
+
+.lang-picker select {
+  height: 32px;
+  padding: 0 28px 0 32px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23898781' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    no-repeat right 10px center;
+  appearance: none;
+  font-size: var(--fs-sm);
+  color: var(--text);
+  cursor: pointer;
+}
+
+@media (max-width: 1000px) {
+  .header {
+    gap: var(--space-2);
+  }
+  .privacy-note {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .nav__label,
+  .brand__version {
+    display: none;
+  }
+}
+
+/* ── Coach call on the stage ──────────────────────────────────────────────── */
+
+.stage__alerts {
+  display: flex;
+  justify-content: center;
+}
+
+/* Top centre, below the status row: the athlete's body stays visible. */
+.stage__coach {
+  position: absolute;
+  top: 60px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.coach-call,
+.coach-verdict {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 12px 22px 14px;
+  border-radius: var(--r-lg);
+  background: rgba(13, 13, 13, 0.82);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border-strong);
+  animation: call-in 220ms var(--ease-out);
+}
+
+@keyframes call-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+  }
+}
+
+.coach-call__label {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.coach-call__combo {
+  display: flex;
+  gap: 10px;
+}
+
+.coach-call__num {
+  display: grid;
+  place-items: center;
+  width: clamp(44px, 7vw, 72px);
+  height: clamp(44px, 7vw, 72px);
+  border-radius: 14px;
+  font-size: clamp(26px, 4.4vw, 44px);
+  font-weight: 700;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+.coach-call__num--lead {
+  background: var(--lead);
+}
+
+.coach-call__num--rear {
+  background: var(--rear);
+}
+
+.coach-verdict {
+  grid-auto-flow: column;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  font-size: var(--fs-lg);
+  font-weight: 650;
+}
+
+.coach-verdict--hit svg {
+  color: var(--good);
+}
+
+.coach-verdict--partial svg,
+.coach-verdict--miss svg {
+  color: var(--warning);
+}
+
+.coach-verdict--idle {
+  color: var(--text-2);
+  font-weight: 550;
+}
+
+.coach-setting {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.field-row--disabled {
+  opacity: 0.5;
+}
+
+.switch:disabled {
+  cursor: not-allowed;
+}
+
+/* ── Combos ───────────────────────────────────────────────────────────────── */
+
+.combo-code {
+  display: inline-flex;
+  gap: 3px;
+  vertical-align: middle;
+}
+
+.combo-code__num {
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 4px;
+  border-radius: 6px;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+.combo-code__num--lead {
+  background: var(--lead);
+}
+
+.combo-code__num--rear {
+  background: var(--rear);
+}
+
+.combo-total {
+  margin-top: var(--space-4);
+  font-size: var(--fs-md);
+}
+
+.combo-list {
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.combo-list__row {
+  display: grid;
+  grid-template-columns: minmax(96px, auto) 1fr 44px;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.combo-list__bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+
+.combo-list__bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--text-2);
+  transform-origin: left center;
+}
+
+.combo-list__count {
+  text-align: right;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.combo-legend {
+  margin-top: var(--space-4);
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+
+.card__empty {
+  margin-top: var(--space-4);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+/* ── Coach log in the report ──────────────────────────────────────────────── */
+
+.tiles--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.tiles--4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 700px) {
+  .tiles--3,
+  .tiles--4 {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.coach-log {
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--space-2) var(--space-4);
+}
+
+.coach-log__row {
+  display: grid;
+  grid-template-columns: 40px auto 1fr;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--fs-sm);
+}
+
+.coach-log__status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  color: var(--text-2);
+}
+
+.coach-log__status--hit svg {
+  color: var(--good);
+}
+
+.coach-log__status--partial svg,
+.coach-log__status--miss svg {
+  color: var(--warning);
+}
+
+.method--columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-5);
+  max-width: none;
+}
+
+@media (max-width: 800px) {
+  .method--columns {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ── History ──────────────────────────────────────────────────────────────── */
+
+.card--flush {
+  padding: 0;
+  overflow: hidden;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.history-table th,
+.history-table td {
+  white-space: nowrap;
+  padding: 12px 14px;
+}
+
+.history-table td:first-child {
+  display: grid;
+  gap: 2px;
+}
+
+.history-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+}
+
+.history-source {
+  font-size: var(--fs-xs);
+}
+
+.badge {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--surface-3);
+  border: 1px solid var(--border-strong);
+}
+
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+.icon-btn:hover {
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+.history-empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  text-align: center;
+  color: var(--text-2);
+}
+
+.history-empty svg {
+  color: var(--muted);
+}
+
+/* ── Coach voice ──────────────────────────────────────────────────────────── */
+
+.voice-test {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 6px 0 4px;
+}
+
+.voice-test .btn {
+  flex: none;
+}
