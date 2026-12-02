@@ -622,3 +622,114 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ── Video review ─────────────────────────────────────────────────────────── */
+
+.review__player {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.review__screen {
+  position: relative;
+  width: 100%;
+  max-height: calc(100dvh - 300px);
+  margin: 0 auto;
+  border-radius: var(--r-md);
+  overflow: hidden;
+  background: #000;
+}
+
+.review__video,
+.review__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.review__video {
+  object-fit: fill;
+  cursor: pointer;
+}
+
+.review__video--mirror {
+  transform: scaleX(-1);
+}
+
+.review__canvas {
+  pointer-events: none;
+}
+
+.review__callout {
+  position: absolute;
+  left: var(--space-3);
+  bottom: var(--space-3);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 8px 12px;
+  border-radius: var(--r-md);
+  background: rgba(13, 13, 13, 0.86);
+  border: 1px solid var(--border-strong);
+  font-size: var(--fs-md);
+}
+
+.review__callout strong {
+  font: 600 18px / 1 var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.review__drop {
+  position: absolute;
+  top: var(--space-3);
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  transform: translateX(-50%);
+  background: rgba(13, 13, 13, 0.86);
+  border: 1px solid color-mix(in srgb, var(--warning) 50%, transparent);
+  color: var(--warning);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.review__timeline {
+  height: 32px;
+}
+
+.review__legend {
+  padding-left: 0;
+}
+
+.review__keys {
+  margin-left: auto;
+}
+
+@media (max-width: 560px) {
+  .review__keys {
+    display: none;
+  }
+
+  /* A small video: the card shrinks to the punch and its speed. */
+  .review__callout {
+    left: 6px;
+    bottom: 6px;
+    gap: 6px;
+    padding: 4px 8px;
+    font-size: var(--fs-xs);
+  }
+
+  .review__callout strong {
+    font-size: 14px;
+  }
+
+  .review__callout .muted {
+    display: none;
+  }
+}

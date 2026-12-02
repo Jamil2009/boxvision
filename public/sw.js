@@ -18,7 +18,8 @@ const MODELS_VERSION = 'v1';
 const MODELS_CACHE = `boxvision-models-${MODELS_VERSION}`;
 const NETWORK_TIMEOUT_MS = 4000;
 const MODEL_PATH = /\/(models|mediapipe)\//;
-const APP_PATH = /\/(assets|icons)\/|\.(svg|png|webmanifest)$/;
+// voice/: the coach's recorded phrases, cached once played or preloaded for the language.
+const APP_PATH = /\/(assets|icons|voice)\/|\.(svg|png|webmanifest)$/;
 
 self.addEventListener('install', () => {
   self.skipWaiting();

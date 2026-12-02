@@ -51,11 +51,13 @@ interface ReportProps {
   /** The previous saved round from the same source, for a "vs last time" line. */
   previous: HistoryEntry | null;
   onNewRound: () => void;
+  /** Opens the video review; null when this round has nothing to replay. */
+  onReview: (() => void) | null;
   /** Opens the labeller for the analysed video. */
   onLabel: () => void;
 }
 
-export function Report({ result, workout, previous, onNewRound, onLabel }: ReportProps) {
+export function Report({ result, workout, previous, onNewRound, onReview, onLabel }: ReportProps) {
   const titleRef = useFocusOnMount<HTMLHeadingElement>();
   const { t, locale } = useI18n();
   const r = t.report;
@@ -122,6 +124,12 @@ export function Report({ result, workout, previous, onNewRound, onLabel }: Repor
             <Icon name="download" size={16} />
             JSON
           </button>
+          {onReview && (
+            <button type="button" className="btn btn--secondary btn--sm" onClick={onReview}>
+              <Icon name="play" size={16} />
+              {t.review.open}
+            </button>
+          )}
           <button type="button" className="btn btn--primary btn--sm" onClick={onNewRound}>
             <Icon name="refresh" size={16} />
             {r.newRound}

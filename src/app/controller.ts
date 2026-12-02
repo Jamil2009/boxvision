@@ -16,7 +16,8 @@ import type {
   Side,
 } from '../core/types';
 import type { PoseEngine } from '../pose/poseEngine';
-import { AudioCues, type VoiceConfig } from './audioCues';
+import { packLandmarks, type TrackFrame } from '../core/replay';
+import { AudioCues, type Announcement, type VoiceConfig } from './audioCues';
 import { drawScene, type Flash } from './draw';
 import { analyzerConfigFor, type Settings } from './settings';
 import { WARNING_SEC } from '../core/workout';
@@ -67,11 +68,32 @@ export interface RoundResult {
   drill: CalloutResult[] | null;
   /** The analysed video, so its hand labels can be found; null for camera and demo. */
   video: VideoIdentity | null;
+  /** What the video review needs; null for the demo and for failed analyses. */
+  replay: RoundReplay | null;
   /**
    * 'time': the round ran its full length (or the video/demo ended); 'user': stopped early;
    * 'error': pose detection failed mid-analysis, so the numbers are incomplete.
    */
   endedBy: 'time' | 'user' | 'error';
+}
+
+export interface RoundReplay {
+  /** The pose in every analysed frame, time from the round start. */
+  track: TrackFrame[];
+  /** The camera round's own recording (kept in memory only), or null for a video file. */
+  recording: Promise<Blob | null> | null;
+  /** The recording shows the athlete as the live view did (mirrored or not). */
+  mirror: boolean;
+}
+
+/** Recording bitrate: about 35 MB for a three-minute round, in memory only. */
+const RECORDING_BPS = 1_500_000;
+
+function pickRecordingType(): string | undefined {
+  if (typeof MediaRecorder === 'undefined') return undefined;
+  return ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'].find((t) =>
+    MediaRecorder.isTypeSupported(t),
+  );
 }
 
 export interface VideoIdentity {
@@ -133,6 +155,10 @@ export class AnalysisController {
   private demoStartedAt = 0;
 
   private phase: Phase = 'idle';
+  /** The current round's pose track and camera recording, for the video review. */
+  private track: TrackFrame[] = [];
+  private recorder: MediaRecorder | null = null;
+  private recorded: Blob[] = [];
   /** The ten-second clapper has sounded in this round. */
   private warned = false;
   private roundStartClock = 0;
@@ -221,6 +247,13 @@ export class AnalysisController {
   }
 
   /** Speaks a sample with the current voice (from a click, so audio is allowed). */
+  /** Coach announcements for the workout clock (rest, next round), when cues are on. */
+  announce(a: Announcement, delaySec = 0): void {
+    if (!this.settings.bell) return;
+    this.audio.unlock();
+    this.audio.announce(a, delaySec);
+  }
+
   previewVoice(text: string): void {
     this.audio.preview(text);
   }
@@ -319,7 +352,20 @@ export class AnalysisController {
     }
 
     // Same file + fresh tracker + media-time timestamps = the same result every time.
-    await engine.reset();
+    // Warm the fresh model on the first frame before playback, or the opening is lost.
+    if (v.currentTime !== 0) {
+      await new Promise<void>((resolve) => {
+        v.addEventListener(
+          'seeked',
+          () => {
+            resolve();
+          },
+          { once: true },
+        );
+        v.currentTime = 0;
+      });
+    }
+    await engine.reset(v);
     if (!alive()) return;
     const timelineBase = engine.beginTimeline();
     return new Promise<void>((resolve) => {
@@ -467,6 +513,8 @@ export class AnalysisController {
       this.roundStartClock = this.clock();
     }
     this.warned = false;
+    this.track = [];
+    this.startRecording();
     if (this.settings.bell) this.audio.bell(1);
     this.phase = 'running';
     this.emitSnapshot(true);
@@ -482,6 +530,44 @@ export class AnalysisController {
     this.audio.unlock();
     if (kind === 'bell') this.audio.bell(1);
     else this.audio.clapper();
+  }
+
+  /** Records a camera round for the review: in memory only, replaced by the next round. */
+  private startRecording(): void {
+    this.recorder = null;
+    this.recorded = [];
+    if (this.source !== 'camera' || !this.stream || !this.settings.recordRounds) return;
+    const mimeType = pickRecordingType();
+    if (!mimeType) return;
+    try {
+      const recorder = new MediaRecorder(this.stream, {
+        mimeType,
+        videoBitsPerSecond: RECORDING_BPS,
+      });
+      recorder.ondataavailable = (e) => {
+        if (e.data.size > 0) this.recorded.push(e.data);
+      };
+      recorder.start(1000);
+      this.recorder = recorder;
+    } catch {
+      this.recorder = null; // not supported here: the review shows the skeleton only
+    }
+  }
+
+  private stopRecording(): Promise<Blob | null> | null {
+    const recorder = this.recorder;
+    this.recorder = null;
+    if (!recorder || recorder.state === 'inactive') return null;
+    const chunks = this.recorded;
+    return new Promise((resolve) => {
+      recorder.onstop = () => {
+        resolve(chunks.length > 0 ? new Blob(chunks, { type: recorder.mimeType }) : null);
+      };
+      recorder.onerror = () => {
+        resolve(null);
+      };
+      recorder.stop();
+    });
   }
 
   stopRound(endedBy: 'time' | 'user' | 'error' = 'user'): void {
@@ -512,7 +598,17 @@ export class AnalysisController {
           ? { ...this.videoName, durationSec: this.video.duration }
           : null,
       endedBy,
+      replay:
+        this.source === 'demo' || endedBy === 'error'
+          ? null
+          : {
+              track: this.track,
+              recording: this.stopRecording(),
+              mirror: this.source === 'camera' && this.settings.mirror,
+            },
     });
+    if (this.recorder) void this.stopRecording();
+    this.track = [];
     // A callout still waiting for its answer when the round stops is not scored.
     this.drill = null;
     this.activeCallout = null;
@@ -549,7 +645,10 @@ export class AnalysisController {
       } else {
         if (limit > 0 && !this.warned && limit - elapsed <= WARNING_SEC * 1000) {
           this.warned = true;
-          if (this.settings.bell) this.audio.clapper();
+          if (this.settings.bell) {
+            this.audio.clapper();
+            this.audio.announce({ kind: 'tenSeconds' }, 0.4);
+          }
         }
         this.updateDrill(elapsed, now);
       }
@@ -611,6 +710,9 @@ export class AnalysisController {
     this.quality = result.quality;
     const running = this.phase === 'running';
     const now = performance.now();
+    if (running && this.source !== 'demo') {
+      this.track.push({ t: frame.t - this.roundStartClock, pts: packLandmarks(frame.image) });
+    }
 
     for (const p of result.punches) {
       this.flashes.push({

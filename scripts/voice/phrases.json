@@ -1,0 +1,750 @@
+{
+  "en": {
+    "voice": "en-US-AndrewNeural",
+    "items": [
+      {
+        "id": "n1",
+        "text": "one"
+      },
+      {
+        "id": "n2",
+        "text": "two"
+      },
+      {
+        "id": "n3",
+        "text": "three"
+      },
+      {
+        "id": "n4",
+        "text": "four"
+      },
+      {
+        "id": "n5",
+        "text": "five"
+      },
+      {
+        "id": "n6",
+        "text": "six"
+      },
+      {
+        "id": "combo-1",
+        "text": "one",
+        "fast": true
+      },
+      {
+        "id": "combo-2",
+        "text": "two",
+        "fast": true
+      },
+      {
+        "id": "combo-1-2",
+        "text": "one, two",
+        "fast": true
+      },
+      {
+        "id": "combo-1-1",
+        "text": "one, one",
+        "fast": true
+      },
+      {
+        "id": "combo-1-1-2",
+        "text": "one, one, two",
+        "fast": true
+      },
+      {
+        "id": "combo-2-1",
+        "text": "two, one",
+        "fast": true
+      },
+      {
+        "id": "combo-1-2-1",
+        "text": "one, two, one",
+        "fast": true
+      },
+      {
+        "id": "combo-1-2-3",
+        "text": "one, two, three",
+        "fast": true
+      },
+      {
+        "id": "combo-1-2-3-2",
+        "text": "one, two, three, two",
+        "fast": true
+      },
+      {
+        "id": "combo-3-2",
+        "text": "three, two",
+        "fast": true
+      },
+      {
+        "id": "combo-1-6-3",
+        "text": "one, six, three",
+        "fast": true
+      },
+      {
+        "id": "combo-5-2",
+        "text": "five, two",
+        "fast": true
+      },
+      {
+        "id": "combo-2-3-2",
+        "text": "two, three, two",
+        "fast": true
+      },
+      {
+        "id": "combo-1-1-2-3",
+        "text": "one, one, two, three",
+        "fast": true
+      },
+      {
+        "id": "combo-1-2-5-2",
+        "text": "one, two, five, two",
+        "fast": true
+      },
+      {
+        "id": "hands-0",
+        "text": "Hands up!",
+        "fast": true
+      },
+      {
+        "id": "hands-1",
+        "text": "Guard up!",
+        "fast": true
+      },
+      {
+        "id": "hands-2",
+        "text": "Hands, hands!",
+        "fast": true
+      },
+      {
+        "id": "round-1",
+        "text": "Round 1!"
+      },
+      {
+        "id": "round-2",
+        "text": "Round 2!"
+      },
+      {
+        "id": "round-3",
+        "text": "Round 3!"
+      },
+      {
+        "id": "round-4",
+        "text": "Round 4!"
+      },
+      {
+        "id": "round-5",
+        "text": "Round 5!"
+      },
+      {
+        "id": "round-6",
+        "text": "Round 6!"
+      },
+      {
+        "id": "round-7",
+        "text": "Round 7!"
+      },
+      {
+        "id": "round-8",
+        "text": "Round 8!"
+      },
+      {
+        "id": "round-9",
+        "text": "Round 9!"
+      },
+      {
+        "id": "round-10",
+        "text": "Round 10!"
+      },
+      {
+        "id": "round-11",
+        "text": "Round 11!"
+      },
+      {
+        "id": "round-12",
+        "text": "Round 12!"
+      },
+      {
+        "id": "round-last",
+        "text": "Last round!"
+      },
+      {
+        "id": "rest",
+        "text": "Rest."
+      },
+      {
+        "id": "ten-seconds",
+        "text": "Ten seconds!"
+      },
+      {
+        "id": "done",
+        "text": "Great work!"
+      },
+      {
+        "id": "test",
+        "text": "Hi, I am your coach. One, two, three!"
+      }
+    ]
+  },
+  "ru": {
+    "voice": "ru-RU-DmitryNeural",
+    "items": [
+      {
+        "id": "n1",
+        "text": "раз"
+      },
+      {
+        "id": "n2",
+        "text": "два"
+      },
+      {
+        "id": "n3",
+        "text": "три"
+      },
+      {
+        "id": "n4",
+        "text": "четыре"
+      },
+      {
+        "id": "n5",
+        "text": "пять"
+      },
+      {
+        "id": "n6",
+        "text": "шесть"
+      },
+      {
+        "id": "combo-1",
+        "text": "раз",
+        "fast": true
+      },
+      {
+        "id": "combo-2",
+        "text": "два",
+        "fast": true
+      },
+      {
+        "id": "combo-1-2",
+        "text": "раз, два",
+        "fast": true
+      },
+      {
+        "id": "combo-1-1",
+        "text": "раз, раз",
+        "fast": true
+      },
+      {
+        "id": "combo-1-1-2",
+        "text": "раз, раз, два",
+        "fast": true
+      },
+      {
+        "id": "combo-2-1",
+        "text": "два, раз",
+        "fast": true
+      },
+      {
+        "id": "combo-1-2-1",
+        "text": "раз, два, раз",
+        "fast": true
+      },
+      {
+        "id": "combo-1-2-3",
+        "text": "раз, два, три",
+        "fast": true
+      },
+      {
+        "id": "combo-1-2-3-2",
+        "text": "раз, два, три, два",
+        "fast": true
+      },
+      {
+        "id": "combo-3-2",
+        "text": "три, два",
+        "fast": true
+      },
+      {
+        "id": "combo-1-6-3",
+        "text": "раз, шесть, три",
+        "fast": true
+      },
+      {
+        "id": "combo-5-2",
+        "text": "пять, два",
+        "fast": true
+      },
+      {
+        "id": "combo-2-3-2",
+        "text": "два, три, два",
+        "fast": true
+      },
+      {
+        "id": "combo-1-1-2-3",
+        "text": "раз, раз, два, три",
+        "fast": true
+      },
+      {
+        "id": "combo-1-2-5-2",
+        "text": "раз, два, пять, два",
+        "fast": true
+      },
+      {
+        "id": "hands-0",
+        "text": "Руки выше!",
+        "fast": true
+      },
+      {
+        "id": "hands-1",
+        "text": "Держи защиту!",
+        "fast": true
+      },
+      {
+        "id": "hands-2",
+        "text": "Руки, руки!",
+        "fast": true
+      },
+      {
+        "id": "round-1",
+        "text": "Раунд 1!"
+      },
+      {
+        "id": "round-2",
+        "text": "Раунд 2!"
+      },
+      {
+        "id": "round-3",
+        "text": "Раунд 3!"
+      },
+      {
+        "id": "round-4",
+        "text": "Раунд 4!"
+      },
+      {
+        "id": "round-5",
+        "text": "Раунд 5!"
+      },
+      {
+        "id": "round-6",
+        "text": "Раунд 6!"
+      },
+      {
+        "id": "round-7",
+        "text": "Раунд 7!"
+      },
+      {
+        "id": "round-8",
+        "text": "Раунд 8!"
+      },
+      {
+        "id": "round-9",
+        "text": "Раунд 9!"
+      },
+      {
+        "id": "round-10",
+        "text": "Раунд 10!"
+      },
+      {
+        "id": "round-11",
+        "text": "Раунд 11!"
+      },
+      {
+        "id": "round-12",
+        "text": "Раунд 12!"
+      },
+      {
+        "id": "round-last",
+        "text": "Последний раунд!"
+      },
+      {
+        "id": "rest",
+        "text": "Отдых."
+      },
+      {
+        "id": "ten-seconds",
+        "text": "Десять секунд!"
+      },
+      {
+        "id": "done",
+        "text": "Отличная работа!"
+      },
+      {
+        "id": "test",
+        "text": "Привет, я твой тренер. Раз, два, три!"
+      }
+    ]
+  },
+  "az": {
+    "voice": "az-AZ-BabekNeural",
+    "items": [
+      {
+        "id": "n1",
+        "text": "bir"
+      },
+      {
+        "id": "n2",
+        "text": "iki"
+      },
+      {
+        "id": "n3",
+        "text": "üç"
+      },
+      {
+        "id": "n4",
+        "text": "dörd"
+      },
+      {
+        "id": "n5",
+        "text": "beş"
+      },
+      {
+        "id": "n6",
+        "text": "altı"
+      },
+      {
+        "id": "combo-1",
+        "text": "bir",
+        "fast": true
+      },
+      {
+        "id": "combo-2",
+        "text": "iki",
+        "fast": true
+      },
+      {
+        "id": "combo-1-2",
+        "text": "bir, iki",
+        "fast": true
+      },
+      {
+        "id": "combo-1-1",
+        "text": "bir, bir",
+        "fast": true
+      },
+      {
+        "id": "combo-1-1-2",
+        "text": "bir, bir, iki",
+        "fast": true
+      },
+      {
+        "id": "combo-2-1",
+        "text": "iki, bir",
+        "fast": true
+      },
+      {
+        "id": "combo-1-2-1",
+        "text": "bir, iki, bir",
+        "fast": true
+      },
+      {
+        "id": "combo-1-2-3",
+        "text": "bir, iki, üç",
+        "fast": true
+      },
+      {
+        "id": "combo-1-2-3-2",
+        "text": "bir, iki, üç, iki",
+        "fast": true
+      },
+      {
+        "id": "combo-3-2",
+        "text": "üç, iki",
+        "fast": true
+      },
+      {
+        "id": "combo-1-6-3",
+        "text": "bir, altı, üç",
+        "fast": true
+      },
+      {
+        "id": "combo-5-2",
+        "text": "beş, iki",
+        "fast": true
+      },
+      {
+        "id": "combo-2-3-2",
+        "text": "iki, üç, iki",
+        "fast": true
+      },
+      {
+        "id": "combo-1-1-2-3",
+        "text": "bir, bir, iki, üç",
+        "fast": true
+      },
+      {
+        "id": "combo-1-2-5-2",
+        "text": "bir, iki, beş, iki",
+        "fast": true
+      },
+      {
+        "id": "hands-0",
+        "text": "Əllər yuxarı!",
+        "fast": true
+      },
+      {
+        "id": "hands-1",
+        "text": "Müdafiəni saxla!",
+        "fast": true
+      },
+      {
+        "id": "hands-2",
+        "text": "Əllər, əllər!",
+        "fast": true
+      },
+      {
+        "id": "round-1",
+        "text": "Raund 1!"
+      },
+      {
+        "id": "round-2",
+        "text": "Raund 2!"
+      },
+      {
+        "id": "round-3",
+        "text": "Raund 3!"
+      },
+      {
+        "id": "round-4",
+        "text": "Raund 4!"
+      },
+      {
+        "id": "round-5",
+        "text": "Raund 5!"
+      },
+      {
+        "id": "round-6",
+        "text": "Raund 6!"
+      },
+      {
+        "id": "round-7",
+        "text": "Raund 7!"
+      },
+      {
+        "id": "round-8",
+        "text": "Raund 8!"
+      },
+      {
+        "id": "round-9",
+        "text": "Raund 9!"
+      },
+      {
+        "id": "round-10",
+        "text": "Raund 10!"
+      },
+      {
+        "id": "round-11",
+        "text": "Raund 11!"
+      },
+      {
+        "id": "round-12",
+        "text": "Raund 12!"
+      },
+      {
+        "id": "round-last",
+        "text": "Son raund!"
+      },
+      {
+        "id": "rest",
+        "text": "İstirahət."
+      },
+      {
+        "id": "ten-seconds",
+        "text": "On saniyə!"
+      },
+      {
+        "id": "done",
+        "text": "Əla iş!"
+      },
+      {
+        "id": "test",
+        "text": "Salam, mən sənin məşqçinəm. Bir, iki, üç!"
+      }
+    ]
+  },
+  "zh": {
+    "voice": "zh-CN-YunjianNeural",
+    "items": [
+      {
+        "id": "n1",
+        "text": "一"
+      },
+      {
+        "id": "n2",
+        "text": "二"
+      },
+      {
+        "id": "n3",
+        "text": "三"
+      },
+      {
+        "id": "n4",
+        "text": "四"
+      },
+      {
+        "id": "n5",
+        "text": "五"
+      },
+      {
+        "id": "n6",
+        "text": "六"
+      },
+      {
+        "id": "combo-1",
+        "text": "一",
+        "fast": true
+      },
+      {
+        "id": "combo-2",
+        "text": "二",
+        "fast": true
+      },
+      {
+        "id": "combo-1-2",
+        "text": "一, 二",
+        "fast": true
+      },
+      {
+        "id": "combo-1-1",
+        "text": "一, 一",
+        "fast": true
+      },
+      {
+        "id": "combo-1-1-2",
+        "text": "一, 一, 二",
+        "fast": true
+      },
+      {
+        "id": "combo-2-1",
+        "text": "二, 一",
+        "fast": true
+      },
+      {
+        "id": "combo-1-2-1",
+        "text": "一, 二, 一",
+        "fast": true
+      },
+      {
+        "id": "combo-1-2-3",
+        "text": "一, 二, 三",
+        "fast": true
+      },
+      {
+        "id": "combo-1-2-3-2",
+        "text": "一, 二, 三, 二",
+        "fast": true
+      },
+      {
+        "id": "combo-3-2",
+        "text": "三, 二",
+        "fast": true
+      },
+      {
+        "id": "combo-1-6-3",
+        "text": "一, 六, 三",
+        "fast": true
+      },
+      {
+        "id": "combo-5-2",
+        "text": "五, 二",
+        "fast": true
+      },
+      {
+        "id": "combo-2-3-2",
+        "text": "二, 三, 二",
+        "fast": true
+      },
+      {
+        "id": "combo-1-1-2-3",
+        "text": "一, 一, 二, 三",
+        "fast": true
+      },
+      {
+        "id": "combo-1-2-5-2",
+        "text": "一, 二, 五, 二",
+        "fast": true
+      },
+      {
+        "id": "hands-0",
+        "text": "护住头！",
+        "fast": true
+      },
+      {
+        "id": "hands-1",
+        "text": "手抬起来！",
+        "fast": true
+      },
+      {
+        "id": "hands-2",
+        "text": "注意防守！",
+        "fast": true
+      },
+      {
+        "id": "round-1",
+        "text": "第1回合！"
+      },
+      {
+        "id": "round-2",
+        "text": "第2回合！"
+      },
+      {
+        "id": "round-3",
+        "text": "第3回合！"
+      },
+      {
+        "id": "round-4",
+        "text": "第4回合！"
+      },
+      {
+        "id": "round-5",
+        "text": "第5回合！"
+      },
+      {
+        "id": "round-6",
+        "text": "第6回合！"
+      },
+      {
+        "id": "round-7",
+        "text": "第7回合！"
+      },
+      {
+        "id": "round-8",
+        "text": "第8回合！"
+      },
+      {
+        "id": "round-9",
+        "text": "第9回合！"
+      },
+      {
+        "id": "round-10",
+        "text": "第10回合！"
+      },
+      {
+        "id": "round-11",
+        "text": "第11回合！"
+      },
+      {
+        "id": "round-12",
+        "text": "第12回合！"
+      },
+      {
+        "id": "round-last",
+        "text": "最后一回合！"
+      },
+      {
+        "id": "rest",
+        "text": "休息。"
+      },
+      {
+        "id": "ten-seconds",
+        "text": "最后十秒！"
+      },
+      {
+        "id": "done",
+        "text": "练得好！"
+      },
+      {
+        "id": "test",
+        "text": "你好，我是你的教练。一，二，三！"
+      }
+    ]
+  }
+}

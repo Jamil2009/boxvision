@@ -1,4 +1,5 @@
 import type { SourceKind } from '../app/controller';
+import { VOICE_DEVICE, VOICE_NEURAL } from '../app/audioCues';
 import { ROUND_LENGTHS, type Settings } from '../app/settings';
 import {
   PROGRAM_IDS,
@@ -14,6 +15,7 @@ import { useI18n } from '../i18n/context';
 import { MODEL_INFO, type ModelVariant } from '../pose/models';
 import { Segmented, SelectRow, Switch } from './controls';
 import { Icon } from './Icon';
+import { useRecordedVoice } from './useRecordedVoice';
 import { useVoices } from './useVoices';
 
 interface SettingsPanelProps {
@@ -36,10 +38,17 @@ export function SettingsPanel({
   onChange,
   onTestVoice,
 }: SettingsPanelProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const voices = useVoices(t.meta.lang);
+  const recorded = useRecordedVoice(locale);
   // A saved voice from another language falls back to automatic.
-  const voiceValue = voices.some((v) => v.name === settings.voiceName) ? settings.voiceName : '';
+  // A device voice saved under another language falls back to the neural voice.
+  const voiceValue =
+    settings.voiceName === VOICE_DEVICE || voices.some((v) => v.name === settings.voiceName)
+      ? settings.voiceName
+      : recorded
+        ? VOICE_NEURAL
+        : VOICE_DEVICE;
   const s = t.settings;
   const coachAvailable = source === 'camera' || source === null;
   return (
@@ -189,29 +198,43 @@ export function SettingsPanel({
             onChange({ audioCues });
           }}
         />
-        {voices.length > 0 ? (
+        <SelectRow
+          label={s.coachVoice}
+          value={voiceValue}
+          options={[
+            ...(recorded ? [{ value: VOICE_NEURAL, label: s.voiceNeural }] : []),
+            ...(voices.length > 0 ? [{ value: VOICE_DEVICE, label: s.voiceAuto }] : []),
+            ...voices.map((v) => ({ value: v.name, label: v.label })),
+          ]}
+          onChange={(voiceName) => {
+            onChange({ voiceName });
+          }}
+        />
+        <div className="voice-test">
+          <button type="button" className="btn btn--secondary btn--sm" onClick={onTestVoice}>
+            <Icon name="play" size={14} />
+            {s.voiceTest}
+          </button>
+          <span className="panel__hint">
+            {voiceValue === VOICE_NEURAL
+              ? s.voiceNeuralHint
+              : voices.length > 0
+                ? s.voiceHint
+                : s.voiceNone}
+          </span>
+        </div>
+        {(source === 'camera' || source === null) && (
           <>
-            <SelectRow
-              label={s.coachVoice}
-              value={voiceValue}
-              options={[
-                { value: '', label: s.voiceAuto },
-                ...voices.map((v) => ({ value: v.name, label: v.label })),
-              ]}
-              onChange={(voiceName) => {
-                onChange({ voiceName });
+            <Switch
+              label={s.recordRounds}
+              checked={settings.recordRounds}
+              disabled={running}
+              onChange={(recordRounds) => {
+                onChange({ recordRounds });
               }}
             />
-            <div className="voice-test">
-              <button type="button" className="btn btn--secondary btn--sm" onClick={onTestVoice}>
-                <Icon name="play" size={14} />
-                {s.voiceTest}
-              </button>
-              <span className="panel__hint">{s.voiceHint}</span>
-            </div>
+            <p className="panel__hint">{s.recordHint}</p>
           </>
-        ) : (
-          <p className="panel__hint">{s.voiceNone}</p>
         )}
         {/* Mirroring only applies to the live camera. */}
         {(source === 'camera' || source === null) && (

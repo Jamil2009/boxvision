@@ -1,7 +1,7 @@
 {
   "name": "boxvision",
   "private": true,
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "On-device boxing analysis: punch counting, punch speed and guard monitoring from a phone camera.",
   "license": "MIT",
   "type": "module",
@@ -20,7 +20,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run test",
-    "eval": "tsx research/evaluate.ts"
+    "eval": "tsx research/evaluate.ts",
+    "voice": "tsx scripts/voice-phrases.ts && python scripts/make_voice.py"
   },
   "dependencies": {
     "@fontsource-variable/oswald": "^5.3.0",

@@ -58,7 +58,7 @@ export class PoseEngine {
    * smoothing state) from frame to frame, so re-analysing a file only gives identical results
    * if it starts from a clean tracker. The model file is cached, so this takes milliseconds.
    */
-  async reset(): Promise<void> {
+  async reset(warmOn?: HTMLVideoElement): Promise<void> {
     const fresh = await PoseLandmarker.createFromOptions(
       this.fileset,
       optionsFor(this.variant, this.delegate),
@@ -66,6 +66,22 @@ export class PoseEngine {
     this.landmarker.close();
     this.landmarker = fresh;
     this.lastTimestamp = 0;
+    if (warmOn) this.warmUp(warmOn);
+  }
+
+  /**
+   * A new landmarker builds its GPU programs on its first frames, which takes seconds. During
+   * a file analysis the video would keep playing meanwhile and its opening punches go unseen
+   * (measured: the first ~1.5 s of a clip lost on every run). Running it on the video's current
+   * frame first does that work before playback. The warm-up is the same on every run, so repeat
+   * analyses still match.
+   */
+  private warmUp(video: HTMLVideoElement): void {
+    if (video.readyState < 2) return;
+    for (let i = 0; i < 3; i++) {
+      this.lastTimestamp += 1;
+      this.landmarker.detectForVideo(video, this.lastTimestamp);
+    }
   }
 
   /**

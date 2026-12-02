@@ -18,7 +18,7 @@ export interface Settings {
   /** Coach mode: the app calls combinations and scores the answers (live camera). */
   coach: boolean;
   coachLevel: DrillLevel;
-  /** Speech voice chosen by name; empty = the best male voice for the language. */
+  /** '' = BoxVision's recorded neural voice; 'device' = the device's best; else a voice name. */
   voiceName: string;
   /** Rounds in a workout (1 = a single round), and the rest between them, s. */
   rounds: number;
@@ -27,6 +27,8 @@ export interface Settings {
   bell: boolean;
   /** A ready-made workout program, or 'custom' for the rounds above. */
   program: ProgramId;
+  /** Record camera rounds (in memory only) for the video review. */
+  recordRounds: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -43,6 +45,7 @@ export const DEFAULT_SETTINGS: Settings = {
   restSec: 60,
   bell: true,
   program: 'custom',
+  recordRounds: true,
 };
 
 /**
@@ -95,6 +98,7 @@ export function loadSettings(): Settings {
       restSec: oneOf(r.restSec, REST_LENGTHS, d.restSec as 60),
       bell: typeof r.bell === 'boolean' ? r.bell : d.bell,
       program: oneOf(r.program, PROGRAM_IDS, d.program),
+      recordRounds: typeof r.recordRounds === 'boolean' ? r.recordRounds : d.recordRounds,
     };
   } catch {
     return DEFAULT_SETTINGS;

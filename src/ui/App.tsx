@@ -7,6 +7,7 @@ import {
   type Snapshot,
   type SourceKind,
 } from '../app/controller';
+import type { VoiceConfig } from '../app/audioCues';
 import { isGuideDismissed } from '../app/guideStorage';
 import { hasSeenHome, markHomeSeen } from '../app/homeStorage';
 import { useWakeLock } from '../app/useWakeLock';
@@ -33,6 +34,7 @@ import { BrandMark, Icon } from './Icon';
 import { Labeler, type DetectorRun } from './Labeler';
 import { LivePanel } from './LivePanel';
 import { Report, type WorkoutRecord } from './Report';
+import { Review, type ReviewSource } from './Review';
 import { SettingsPanel } from './SettingsPanel';
 import { SetupGuide } from './SetupGuide';
 import { Stage } from './Stage';
@@ -74,7 +76,20 @@ function fileError(err: unknown): AppError {
   return err instanceof Error ? { raw: err.message } : { key: 'videoGeneric' };
 }
 
-type View = 'home' | 'train' | 'history' | 'label';
+type View = 'home' | 'train' | 'history' | 'label' | 'review';
+
+/** Everything the coach's voice needs in the current language. */
+const voiceConfig = (msg: Messages, locale: Locale): VoiceConfig => ({
+  locale,
+  lang: msg.meta.lang,
+  handsUp: msg.voice.handsUp,
+  numbers: msg.voice.numbers,
+  round: msg.voice.round,
+  lastRound: msg.voice.lastRound,
+  rest: msg.voice.rest,
+  tenSeconds: msg.voice.tenSeconds,
+  done: msg.voice.done,
+});
 
 /** A workout in progress: the program, rounds done so far, and the rest between rounds. */
 interface Workout {
@@ -109,6 +124,7 @@ export function App() {
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const settingsRef = useRef(settings);
   const tRef = useRef(t);
+  const localeRef = useRef(locale);
   const [source, setSource] = useState<SourceKind | null>(null);
   const [sourceReady, setSourceReady] = useState(false);
   const [engine, setEngine] = useState<EngineStatus>({ state: 'idle' });
@@ -124,6 +140,9 @@ export function App() {
   const [labelVideo, setLabelVideo] = useState<{ file: File; url: string } | null>(null);
   const labelUrlRef = useRef<string | null>(null);
   const [analyzedFile, setAnalyzedFile] = useState<File | null>(null);
+  /** The round being reviewed, with an object URL for its video (released on the next one). */
+  const [review, setReview] = useState<ReviewSource | null>(null);
+  const reviewUrlRef = useRef<string | null>(null);
   const attachIdRef = useRef(0);
   const [workout, setWorkoutState] = useState<Workout | null>(null);
   const workoutRef = useRef<Workout | null>(null);
@@ -171,6 +190,8 @@ export function App() {
       targets[index - 1] = targetOf(w, index);
       setWorkout({ ...w, index, targets, restEndsAt: null });
       void c.startRound();
+      const total = w.program.rounds.length;
+      c.announce({ kind: 'round', n: index, last: index === total }, 0.9);
     },
     [setWorkout],
   );
@@ -224,9 +245,11 @@ export function App() {
           const restMs = w.program.restSec * 1000;
           setRestLeftMs(restMs);
           setWorkout({ ...w, results, restEndsAt: performance.now() + restMs });
+          controllerRef.current?.announce({ kind: 'rest' }, 1.2);
           return;
         }
         closeWorkout(w, results);
+        if (r.endedBy === 'time') controllerRef.current?.announce({ kind: 'done' }, 1.2);
         setPrevious(results.length > 1 ? null : before);
       } else {
         setWorkoutRecord(null);
@@ -249,10 +272,7 @@ export function App() {
     });
     controllerRef.current = controller;
     const msg = tRef.current;
-    controller.setLocaleVoice(
-      { lang: msg.meta.lang, handsUp: msg.voice.handsUp, numbers: msg.voice.numbers },
-      msg.units.mps,
-    );
+    controller.setLocaleVoice(voiceConfig(msg, localeRef.current), msg.units.mps);
     // Dev only: `?coach-test` runs the coach on any source, to test its UI without a camera.
     if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('coach-test')) {
       controller.enableCoachOnAnySource();
@@ -266,11 +286,9 @@ export function App() {
   // Spoken cues and on-canvas units follow the interface language.
   useEffect(() => {
     tRef.current = t;
-    controllerRef.current?.setLocaleVoice(
-      { lang: t.meta.lang, handsUp: t.voice.handsUp, numbers: t.voice.numbers },
-      t.units.mps,
-    );
-  }, [t]);
+    localeRef.current = locale;
+    controllerRef.current?.setLocaleVoice(voiceConfig(t, locale), t.units.mps);
+  }, [t, locale]);
 
   useEffect(() => {
     settingsRef.current = settings;
@@ -446,6 +464,7 @@ export function App() {
       if (!warned && left <= WARNING_SEC * 1000) {
         warned = true;
         controllerRef.current?.cue('clapper');
+        controllerRef.current?.announce({ kind: 'tenSeconds' }, 0.4);
       }
       if (left === 0) {
         window.clearInterval(id);
@@ -535,6 +554,28 @@ export function App() {
     setLabelVideo(null);
   }, []);
 
+  /** Opens the video review of the round in the report: its recording, or the analysed file. */
+  const openReview = useCallback(async () => {
+    const r = result;
+    if (!r?.replay) return;
+    let blob: Blob | null = null;
+    if (r.source === 'file') blob = analyzedFile;
+    else if (r.replay.recording) blob = await r.replay.recording;
+    if (reviewUrlRef.current) URL.revokeObjectURL(reviewUrlRef.current);
+    const url = blob ? URL.createObjectURL(blob) : null;
+    reviewUrlRef.current = url;
+    setReview({
+      url,
+      track: r.replay.track,
+      mirror: r.replay.mirror,
+      punches: r.punches,
+      drops: r.drops,
+      durationMs: r.durationMs,
+      settings: r.settings,
+    });
+    setView('review');
+  }, [result, analyzedFile]);
+
   const errorText = error ? ('key' in error ? t.errors[error.key] : error.raw) : null;
   const training = view === 'train';
 
@@ -587,7 +628,7 @@ export function App() {
         >
           <BrandMark />
           <span className="brand__name">BoxVision</span>
-          <span className="brand__version">v0.8</span>
+          <span className="brand__version">v0.9</span>
           {/* The accessible name keeps the visible text and adds where the button goes. */}
           <span className="visually-hidden"> · {t.home.home}</span>
         </button>
@@ -598,7 +639,11 @@ export function App() {
               key={item.view}
               type="button"
               className="nav__item"
-              aria-current={view === item.view ? 'page' : undefined}
+              aria-current={
+                view === item.view || (view === 'review' && item.view === 'train')
+                  ? 'page'
+                  : undefined
+              }
               aria-label={item.label}
               disabled={(running || resting) && item.view !== 'train'}
               onClick={() => {
@@ -639,6 +684,15 @@ export function App() {
       </header>
 
       <main className="view">
+        {view === 'review' && review && (
+          <Review
+            key={review.url ?? 'skeleton'}
+            source={review}
+            onBack={() => {
+              setView('train');
+            }}
+          />
+        )}
         {view === 'home' && (
           <Home
             onOpen={() => {
@@ -685,6 +739,13 @@ export function App() {
               // The next thing to do is start again: put focus on Start.
               requestAnimationFrame(() => document.getElementById('round-toggle')?.focus());
             }}
+            onReview={
+              result.replay && result.replay.track.length > 0
+                ? () => {
+                    void openReview();
+                  }
+                : null
+            }
             onLabel={() => {
               if (analyzedFile && analyzedFile !== labelVideo?.file) openForLabels(analyzedFile);
               setView('label');

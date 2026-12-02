@@ -107,17 +107,22 @@ export const en = {
     rounds: 'Rounds',
     oneRound: 'One round',
     rest: 'Rest between rounds',
-    bell: 'Round bell and 10-second clapper',
+    bell: 'Bell, 10-second clapper and round calls',
     model: 'Pose model',
     voice: 'Voice cue on dropped guard',
     mirror: 'Mirror camera',
+    recordRounds: 'Record rounds for video review',
+    recordHint: 'Kept in this phone’s memory only; replaced by the next round.',
     coach: 'Coach mode: calls combos',
     coachLevel: 'Combos',
     basic: 'Basic',
     advanced: 'Advanced',
     coachHint: 'Works with the live camera.',
     coachVoice: 'Coach voice',
-    voiceAuto: 'Automatic (male)',
+    voiceNeural: 'BoxVision coach (neural voice)',
+    voiceNeuralHint:
+      'Recorded with a Microsoft neural voice and built into the app: works offline.',
+    voiceAuto: 'Device voice (automatic)',
     voiceTest: 'Test voice',
     voiceNone: 'No voice for this language on this device: tones and screen only.',
     voiceHint:
@@ -462,6 +467,19 @@ export const en = {
     next: 'Next',
     home: 'Home',
   },
+  review: {
+    open: 'Video review',
+    title: 'Video review',
+    subtitle: (punches: number, time: string) =>
+      `${plural('en', punches, { one: '# punch', other: '# punches' })} · ${time}`,
+    back: 'Back to the report',
+    prevPunch: 'Previous punch',
+    nextPunch: 'Next punch',
+    punchOf: (i: number, n: number) => `punch ${i} of ${n}`,
+    drop: 'Guard dropped',
+    keys: '← → punch by punch · Space pause',
+    noVideo: 'No video of this round was recorded: the review shows the skeleton only.',
+  },
   guide: {
     eyebrow: (i: number, n: number) => `Camera set-up · ${i} of ${n}`,
     steps: [
@@ -523,6 +541,11 @@ export const en = {
     test: 'Hi, I am your coach. One, two, three!',
     /** Spoken names of punch numbers 1–6, as a coach calls them. */
     numbers: ['one', 'two', 'three', 'four', 'five', 'six'],
+    round: (n: number) => `Round ${n}!`,
+    lastRound: 'Last round!',
+    rest: 'Rest.',
+    tenSeconds: 'Ten seconds!',
+    done: 'Great work!',
   },
   errors: {
     cameraBlocked:
