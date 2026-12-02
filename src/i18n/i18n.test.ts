@@ -14,7 +14,9 @@ function leaves(obj: unknown, path = ''): [string, string][] {
             [3, 4],
             [2, 'Title'],
           ]
-        : [[3], ['hook'], ['lead'], ['x']];
+        : fn.length === 3
+          ? [[3, 4, 1]]
+          : [[3], ['hook'], ['lead'], ['x']];
     let sample = '';
     for (const args of candidates) {
       try {

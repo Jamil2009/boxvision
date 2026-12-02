@@ -64,6 +64,14 @@ export interface RoundResult {
   droppedFrames: number;
   /** Scored coach callouts, or null when the drill was off. */
   drill: CalloutResult[] | null;
+  /** The analysed video, so its hand labels can be found; null for camera and demo. */
+  video: VideoIdentity | null;
+}
+
+export interface VideoIdentity {
+  name: string;
+  sizeBytes: number | null;
+  durationSec: number;
 }
 
 export interface ControllerCallbacks {
@@ -111,6 +119,7 @@ export class AnalysisController {
   private source: SourceKind | null = null;
   private stream: MediaStream | null = null;
   private objectUrl: string | null = null;
+  private videoName: { name: string; sizeBytes: number | null } | null = null;
   private demo: SyntheticRoutine | null = null;
   private demoStartedAt = 0;
 
@@ -231,12 +240,14 @@ export class AnalysisController {
   async useFile(file: File): Promise<void> {
     this.detachSource();
     this.objectUrl = URL.createObjectURL(file);
+    this.videoName = { name: file.name, sizeBytes: file.size };
     await this.loadVideo(this.objectUrl);
   }
 
   /** Loads a same-origin video by URL (used by the dev-only `?video=` parameter). */
   async useVideoUrl(url: string): Promise<void> {
     this.detachSource();
+    this.videoName = { name: url.split('/').pop() ?? url, sizeBytes: null };
     await this.loadVideo(url);
   }
 
@@ -379,6 +390,7 @@ export class AnalysisController {
     this.video.srcObject = null;
     if (this.objectUrl) URL.revokeObjectURL(this.objectUrl);
     this.objectUrl = null;
+    this.videoName = null;
     this.demo = null;
     this.source = null;
     this.lastFrame = null;
@@ -452,6 +464,10 @@ export class AnalysisController {
       settings: this.settings,
       droppedFrames: this.source === 'file' ? this.droppedFrames : 0,
       drill: this.drill ? [...this.drillResults] : null,
+      video:
+        this.source === 'file' && this.videoName
+          ? { ...this.videoName, durationSec: this.video.duration }
+          : null,
     });
     // A callout still waiting for its answer when the round stops is not scored.
     this.drill = null;

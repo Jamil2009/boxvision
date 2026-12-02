@@ -85,9 +85,21 @@
   }
 }
 
+/* Three sections no longer fit with their names below ~760px: icons keep their aria-labels. */
+@media (max-width: 760px) {
+  .nav__label {
+    display: none;
+  }
+}
+
 @media (max-width: 560px) {
-  .nav__label,
   .brand__version {
+    display: none;
+  }
+}
+
+@media (max-width: 400px) {
+  .brand__name {
     display: none;
   }
 }

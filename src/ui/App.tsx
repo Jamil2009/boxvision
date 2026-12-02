@@ -17,6 +17,7 @@ import type { Messages } from '../i18n/en';
 import { LOCALE_ORDER, MESSAGES, type Locale } from '../i18n/locales';
 import { History } from './History';
 import { BrandMark, Icon } from './Icon';
+import { Labeler, type DetectorRun } from './Labeler';
 import { LivePanel } from './LivePanel';
 import { Report } from './Report';
 import { SettingsPanel } from './SettingsPanel';
@@ -60,7 +61,7 @@ function fileError(err: unknown): AppError {
   return err instanceof Error ? { raw: err.message } : { key: 'videoGeneric' };
 }
 
-type View = 'train' | 'history';
+type View = 'train' | 'history' | 'label';
 
 export function App() {
   const { t, locale, setLocale } = useI18n();
@@ -81,9 +82,21 @@ export function App() {
   const [error, setError] = useState<AppError | null>(null);
   const [view, setView] = useState<View>('train');
   const [history, setHistory] = useState<HistoryEntry[]>(loadHistory);
+  /** The detector's punches from the last analysed video, shown beside the hand labels. */
+  const [lastRun, setLastRun] = useState<DetectorRun | null>(null);
+  /** The video open in the labeller, and the last one picked for analysis. */
+  const [labelVideo, setLabelVideo] = useState<{ file: File; url: string } | null>(null);
+  const labelUrlRef = useRef<string | null>(null);
+  const [analyzedFile, setAnalyzedFile] = useState<File | null>(null);
 
   const onRoundEnd = useCallback((r: RoundResult) => {
     setResult(r);
+    if (r.video) {
+      setLastRun({
+        video: r.video,
+        detections: r.punches.map((p) => ({ t: p.t / 1000, role: p.role, kind: p.kind })),
+      });
+    }
     // Demo rounds are synthetic: they don't belong in the athlete's history.
     if (r.source === 'demo') return;
     const entry = buildEntry({
@@ -180,7 +193,9 @@ export function App() {
 
   const onFileChosen = useCallback(
     async (file: File | undefined) => {
-      if (file) await attach('file', (c) => c.useFile(file), fileError);
+      if (!file) return;
+      setAnalyzedFile(file);
+      await attach('file', (c) => c.useFile(file), fileError);
     },
     [attach],
   );
@@ -258,44 +273,59 @@ export function App() {
     };
   }, [toggleRound, result, view]);
 
+  /** Opens a video in the labeller; the previous one's object URL is released. */
+  const openForLabels = useCallback((file: File) => {
+    if (labelUrlRef.current) URL.revokeObjectURL(labelUrlRef.current);
+    const url = URL.createObjectURL(file);
+    labelUrlRef.current = url;
+    setLabelVideo({ file, url });
+  }, []);
+
   const errorText = error ? ('key' in error ? t.errors[error.key] : error.raw) : null;
   const training = view === 'train';
+
+  // From the labeller: back to training with that video loaded, ready to analyse.
+  const analyzeLabelled = useCallback(
+    (file: File) => {
+      setResult(null);
+      setView('train');
+      void onFileChosen(file);
+    },
+    [onFileChosen],
+  );
+
+  const navItems: readonly { view: View; icon: 'target' | 'history' | 'tag'; label: string }[] = [
+    { view: 'train', icon: 'target', label: t.app.train },
+    { view: 'history', icon: 'history', label: t.app.history },
+    { view: 'label', icon: 'tag', label: t.app.label },
+  ];
 
   return (
     <div className="app">
       <header className="header">
         <div className="brand">
           <BrandMark />
-          BoxVision
-          <span className="brand__version">v0.3</span>
+          <span className="brand__name">BoxVision</span>
+          <span className="brand__version">v0.4</span>
         </div>
 
         <nav className="nav" aria-label={t.app.nav}>
-          <button
-            type="button"
-            className="nav__item"
-            aria-current={training ? 'page' : undefined}
-            aria-label={t.app.train}
-            onClick={() => {
-              setView('train');
-            }}
-          >
-            <Icon name="target" size={16} />
-            <span className="nav__label">{t.app.train}</span>
-          </button>
-          <button
-            type="button"
-            className="nav__item"
-            aria-current={!training ? 'page' : undefined}
-            aria-label={t.app.history}
-            disabled={running}
-            onClick={() => {
-              setView('history');
-            }}
-          >
-            <Icon name="history" size={16} />
-            <span className="nav__label">{t.app.history}</span>
-          </button>
+          {navItems.map((item) => (
+            <button
+              key={item.view}
+              type="button"
+              className="nav__item"
+              aria-current={view === item.view ? 'page' : undefined}
+              aria-label={item.label}
+              disabled={running && item.view !== 'train'}
+              onClick={() => {
+                setView(item.view);
+              }}
+            >
+              <Icon name={item.icon} size={16} />
+              <span className="nav__label">{item.label}</span>
+            </button>
+          ))}
         </nav>
 
         <div className="header__end">
@@ -325,7 +355,18 @@ export function App() {
         </div>
       </header>
 
-      {!training && (
+      {view === 'label' && (
+        <Labeler
+          key={labelVideo?.url ?? ''}
+          file={labelVideo?.file ?? null}
+          url={labelVideo?.url ?? null}
+          onPickFile={openForLabels}
+          lastRun={lastRun}
+          onAnalyze={analyzeLabelled}
+        />
+      )}
+
+      {view === 'history' && (
         <History
           entries={history}
           onDelete={(id) => {
@@ -345,6 +386,10 @@ export function App() {
           result={result}
           onNewRound={() => {
             setResult(null);
+          }}
+          onLabel={() => {
+            if (analyzedFile && analyzedFile !== labelVideo?.file) openForLabels(analyzedFile);
+            setView('label');
           }}
         />
       )}

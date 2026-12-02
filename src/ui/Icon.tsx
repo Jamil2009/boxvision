@@ -89,6 +89,36 @@ const PATHS = {
       <path d="m6 11 6-6 6 6" />
     </>
   ),
+  pause: (
+    <>
+      <rect x="6.5" y="5" width="3.5" height="14" rx="1" />
+      <rect x="14" y="5" width="3.5" height="14" rx="1" />
+    </>
+  ),
+  frameBack: (
+    <>
+      <path d="M6.5 5v14" />
+      <path d="M18 5.8v12.4a.6.6 0 0 1-.9.5L9.6 12.5a.6.6 0 0 1 0-1l7.5-6.2a.6.6 0 0 1 .9.5z" />
+    </>
+  ),
+  frameForward: (
+    <>
+      <path d="M17.5 5v14" />
+      <path d="M6 5.8v12.4a.6.6 0 0 0 .9.5l7.5-6.2a.6.6 0 0 0 0-1L6.9 5.3a.6.6 0 0 0-.9.5z" />
+    </>
+  ),
+  tag: (
+    <>
+      <path d="M3.5 12.1V5a1.5 1.5 0 0 1 1.5-1.5h7.1a1.5 1.5 0 0 1 1 .4l7.4 7.4a1.5 1.5 0 0 1 0 2.1l-7.1 7.1a1.5 1.5 0 0 1-2.1 0l-7.4-7.4a1.5 1.5 0 0 1-.4-1z" />
+      <circle cx="8.5" cy="8.5" r="1.3" />
+    </>
+  ),
+  undo: (
+    <>
+      <path d="M9 14 4 9l5-5" />
+      <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+    </>
+  ),
 } as const;
 
 export type IconName = keyof typeof PATHS;

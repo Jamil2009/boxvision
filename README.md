@@ -2,7 +2,7 @@
 
 **An AI boxing coach that runs in the browser.** Point a phone at yourself and BoxVision counts your punches, measures how fast they are and warns you out loud when your guard drops. It works with a live camera or a recorded video. Nothing is uploaded: pose estimation runs on the device.
 
-> Status: v0.3. Four languages (Azərbaycanca, Русский, English, 中文), coach drill, combinations and training history. Detector v2 is calibrated and measured on hand-labelled real footage (F1 0.92 and 0.80). See [Accuracy](#accuracy).
+> Status: v0.4. Built-in punch labelling tool with an accuracy check in the report; four languages (Azərbaycanca, Русский, English, 中文), coach drill, combinations and training history. Detector v2 is calibrated and measured on hand-labelled real footage (F1 0.92 and 0.80). See [Accuracy](#accuracy).
 
 ## The problem
 
@@ -103,6 +103,15 @@ npm run eval
 
 **Limits.** The labelled clips were filmed from the side and from behind, where one arm is hidden by the body: no pose model sees it reliably. That is why the app now opens with a camera set-up guide (front, 30° angle, chest height). Uppercuts with a deeply bent elbow are detected less reliably than straights and hooks. A trained classifier on labelled gym footage is the next step.
 
+### Labelling tool (v0.4)
+
+Accuracy can only be as good as the ground truth, so labelling is part of the app (**Labels** tab):
+
+- Open a video, play it at 0.25× or step frame by frame (the frame rate is measured from the decoded frames), and press **1–6** at the moment of full extension: the boxing number gives hand and type (1 jab, 2 cross, 3–4 hooks, 5–6 uppercuts). **X** marks a punch whose hand is unclear, **Shift** marks a moment as unsure (ignored when scoring), **Del** removes, **Ctrl Z** undoes. On touch screens the same keys are buttons.
+- Labels save on the device as you go and export as `*.labels.json` (`format: "boxvision.labels"`).
+- Analyse the same video and the report adds **Accuracy against your labels**: punches found (recall), detections correct (precision), hand and type accuracy, the times of every miss and extra detection, and a type confusion matrix. The labeller then shows the detector's punches on a second track under yours.
+- Exported files dropped into `research/labels/` are picked up by `npm run eval`, which uses the same scoring code (`src/core/evaluation.ts`) as the app.
+
 ### Research pipeline
 
 ```bash
@@ -149,8 +158,10 @@ The camera needs HTTPS or `localhost`. During development, `?video=/path/to/clip
 src/
   core/      analysis: filters, punch detector, guard monitor, summary, synthetic athlete (+ tests)
   pose/      MediaPipe wrapper
-  app/       real-time controller, overlay drawing, audio cues, settings
-  ui/        React components: stage, live panel, settings, report, charts
+  app/       real-time controller, overlay drawing, audio cues, settings, local stores
+  ui/        React components: stage, live panel, settings, report, charts, labeller
+  i18n/      dictionaries (az, ru, en, zh) with plural rules
+research/    pose extraction, replay and evaluation against hand labels
 scripts/     asset preparation
 ```
 

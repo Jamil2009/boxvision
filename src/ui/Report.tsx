@@ -1,26 +1,18 @@
 import { useMemo } from 'react';
-import type { RoundResult } from '../app/controller';
+import type { RoundResult, VideoIdentity } from '../app/controller';
+import { findLabels } from '../app/labelStore';
 import { comboStats, findCombos, roleOfNumber } from '../core/combos';
 import { summarizeDrill, type CalloutResult } from '../core/drill';
+import { evaluate, KINDS_ORDER } from '../core/evaluation';
 import { punchesToCsv, sessionToJson } from '../core/exportData';
 import { KINDS, MIN_PUNCHES_FOR_FATIGUE, ROLES, summarize } from '../core/summary';
 import { useI18n } from '../i18n/context';
 import { Rich } from '../i18n/I18nProvider';
 import { RateChart, SpeedChart } from './charts';
 import { StatTile } from './controls';
+import { download } from './download';
 import { formatClock, formatSpeed } from './format';
 import { Icon } from './Icon';
-
-function download(filename: string, content: string, type: string): void {
-  const url = URL.createObjectURL(new Blob([content], { type }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.click();
-  setTimeout(() => {
-    URL.revokeObjectURL(url);
-  }, 1000);
-}
 
 const stamp = (d: Date): string => {
   const p = (n: number) => n.toString().padStart(2, '0');
@@ -40,7 +32,14 @@ export function ComboCode({ code }: { code: string }) {
   );
 }
 
-export function Report({ result, onNewRound }: { result: RoundResult; onNewRound: () => void }) {
+interface ReportProps {
+  result: RoundResult;
+  onNewRound: () => void;
+  /** Opens the labeller for the analysed video. */
+  onLabel: () => void;
+}
+
+export function Report({ result, onNewRound, onLabel }: ReportProps) {
   const { t, locale } = useI18n();
   const r = t.report;
   const summary = useMemo(
@@ -139,6 +138,10 @@ export function Report({ result, onNewRound }: { result: RoundResult; onNewRound
           />
         </div>
       </section>
+
+      {result.video && (
+        <AccuracyCard video={result.video} punches={result.punches} onLabel={onLabel} />
+      )}
 
       {result.drill && <CoachCard results={result.drill} />}
 
@@ -285,6 +288,137 @@ function CoachCard({ results }: { results: readonly CalloutResult[] }) {
             </li>
           ))}
         </ol>
+      )}
+    </section>
+  );
+}
+
+/**
+ * The counter scored against the athlete's own hand labels of this video, when they exist:
+ * the honest answer to "how accurate is it?", shown on the real footage.
+ */
+function AccuracyCard({
+  video,
+  punches,
+  onLabel,
+}: {
+  video: VideoIdentity;
+  punches: RoundResult['punches'];
+  onLabel: () => void;
+}) {
+  const { t } = useI18n();
+  const c = t.check;
+  const labels = useMemo(() => findLabels(video)?.labels ?? [], [video]);
+  const scored = useMemo(
+    () =>
+      evaluate(
+        punches.map((p) => ({ t: p.t / 1000, role: p.role, kind: p.kind })),
+        labels,
+      ),
+    [punches, labels],
+  );
+
+  if (labels.length === 0) {
+    return (
+      <section className="card accuracy-hint">
+        <Icon name="tag" size={20} />
+        <p>{c.hint}</p>
+        <button type="button" className="btn btn--secondary btn--sm" onClick={onLabel}>
+          {c.labelIt}
+        </button>
+      </section>
+    );
+  }
+
+  const unsure = labels.filter((l) => !l.sure).length;
+  const pct = (x: number) => `${Math.round(x * 100)}%`;
+  const share = (part: { correct: number; total: number }) =>
+    part.total > 0 ? pct(part.correct / part.total) : '—';
+  const times = (list: readonly { t: number }[]) =>
+    list.length === 0 ? c.none : list.map((x) => x.t.toFixed(2)).join(' · ');
+
+  return (
+    <section className="card">
+      <div className="card__head">
+        <div>
+          <h2 className="card__title">{c.title}</h2>
+          <p className="card__subtitle">{c.subtitle(labels.length - unsure, unsure)}</p>
+        </div>
+        <button type="button" className="btn btn--secondary btn--sm" onClick={onLabel}>
+          <Icon name="tag" size={16} />
+          {t.app.label}
+        </button>
+      </div>
+      <div className="tiles tiles--4" style={{ marginTop: 16 }}>
+        <StatTile
+          label={c.found}
+          value={pct(scored.recall)}
+          note={c.of(scored.tp, scored.tp + scored.fn)}
+        />
+        <StatTile
+          label={c.precision}
+          value={pct(scored.precision)}
+          note={c.of(scored.tp, scored.tp + scored.fp)}
+        />
+        <StatTile
+          label={c.hand}
+          value={share(scored.hand)}
+          note={scored.hand.total > 0 ? c.of(scored.hand.correct, scored.hand.total) : c.noData}
+        />
+        <StatTile
+          label={c.type}
+          value={share(scored.type)}
+          note={scored.type.total > 0 ? c.of(scored.type.correct, scored.type.total) : c.noData}
+        />
+      </div>
+      <dl className="accuracy-times">
+        <div>
+          <dt>
+            {c.missed} ({scored.fn})
+          </dt>
+          <dd className="tabular">{times(scored.missed)}</dd>
+        </div>
+        <div>
+          <dt>
+            {c.extra} ({scored.fp})
+          </dt>
+          <dd className="tabular">{times(scored.extra)}</dd>
+        </div>
+      </dl>
+      {scored.type.total > 0 && (
+        <div className="table-scroll">
+          <table className="table accuracy-matrix">
+            <caption>{c.matrixTitle}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{c.labelled}</th>
+                {KINDS_ORDER.map((k) => (
+                  <th key={k} scope="col">
+                    {t.punch.kind(k)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {KINDS_ORDER.map((row) => (
+                <tr key={row}>
+                  <th scope="row">{t.punch.kind(row)}</th>
+                  {KINDS_ORDER.map((col) => {
+                    const n = scored.type.matrix[row][col];
+                    return (
+                      <td
+                        key={col}
+                        className={n > 0 ? (row === col ? 'cell--good' : 'cell--bad') : 'muted'}
+                      >
+                        {n}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   );
