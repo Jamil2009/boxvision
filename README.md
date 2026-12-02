@@ -2,7 +2,25 @@
 
 **An AI boxing coach that runs in the browser.** Point a phone at yourself and BoxVision counts your punches, measures how fast they are and warns you out loud when your guard drops. It works with a live camera or a recorded video. Nothing is uploaded: pose estimation runs on the device.
 
-> Status: v1.0. Video review with the skeleton and every punch in slow motion; a shareable round card; the coach's own recorded neural voice; a cover page and brand; programs with personal targets and an Auto mode; timed rounds; offline use and home-screen install; a punch labelling tool with an accuracy check. Audited by three independent AI reviews, axe-core, offline and performance tests.
+**Try it:** https://jamilfaraj.github.io/boxvision/ (choose **Demo** to see a synthetic round without a camera)
+
+[![CI](https://github.com/jamilfaraj/boxvision/actions/workflows/ci.yml/badge.svg)](https://github.com/jamilfaraj/boxvision/actions/workflows/ci.yml) ![MIT licence](https://img.shields.io/badge/licence-MIT-d92b2b)
+
+<p>
+  <img src="docs/screenshots/cover.png" alt="BoxVision cover page: EVERY PUNCH COUNTED" width="100%">
+</p>
+
+| Live training                                                     | Report with the coach's notes                                              |
+| ----------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| ![Training with the live skeleton](docs/screenshots/training.png) | ![Round report with coach's notes and charts](docs/screenshots/report.png) |
+
+| Round card to share                                                  | Phone                                                 | Chinese interface                                                |
+| -------------------------------------------------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------- |
+| ![Shareable round card, 69 punches](docs/screenshots/round-card.png) | ![Cover on a phone](docs/screenshots/cover-phone.png) | ![Cover in Chinese: 每一拳都算数](docs/screenshots/cover-zh.png) |
+
+> **中文简介.** BoxVision 是一个在浏览器中运行的 AI 拳击教练。用手机摄像头对准自己，它会实时统计出拳次数、测量出拳速度，并在你放下护手时语音提醒。姿态识别（MediaPipe，33 个身体关键点）完全在设备上运行：视频不会上传，也不访问境外服务器，可离线使用。每回合结束后，"教练笔记"会根据你的数据给出改进建议和练习方法。界面支持阿塞拜疆语、俄语、英语和中文。
+
+> Status: v1.1. Coach's notes after every round; video review with the skeleton and every punch in slow motion; a shareable round card; the coach's own recorded neural voice; a cover page and brand; programs with personal targets and an Auto mode; timed rounds; offline use and home-screen install; a punch labelling tool with an accuracy check. Checked with axe-core, offline and performance tests; 134 unit tests run on every push.
 
 ## The problem
 
@@ -175,7 +193,7 @@ Footage and landmarks stay in `data/raw/` (git-ignored: they show real people).
 
 ## Run it
 
-Requires Node.js 20+.
+Requires Node.js 20.19+.
 
 ```bash
 npm install
@@ -210,7 +228,8 @@ src/
   ui/        React components: stage, live panel, settings, report, charts, labeller
   i18n/      dictionaries (az, ru, en, zh) with plural rules
 research/    pose extraction, replay and evaluation against hand labels
-scripts/     asset preparation
+scripts/     asset preparation, coach voice generation
+docs/        screenshots
 ```
 
 ## Roadmap
