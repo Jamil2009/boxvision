@@ -2,9 +2,9 @@
 
 **An AI boxing coach that runs in the browser.** Point a phone at yourself and BoxVision counts your punches, measures how fast they are and warns you out loud when your guard drops. It works with a live camera or a recorded video. Nothing is uploaded: pose estimation runs on the device.
 
-**Try it:** https://jamilfaraj.github.io/boxvision/ (choose **Demo** to see a synthetic round without a camera)
+**Try it:** https://jamil2009.github.io/boxvision/ (choose **Demo** to see a synthetic round without a camera)
 
-[![CI](https://github.com/jamilfaraj/boxvision/actions/workflows/ci.yml/badge.svg)](https://github.com/jamilfaraj/boxvision/actions/workflows/ci.yml) ![MIT licence](https://img.shields.io/badge/licence-MIT-d92b2b)
+[![CI](https://github.com/Jamil2009/boxvision/actions/workflows/ci.yml/badge.svg)](https://github.com/Jamil2009/boxvision/actions/workflows/ci.yml) ![MIT licence](https://img.shields.io/badge/licence-MIT-d92b2b)
 
 <p>
   <img src="docs/screenshots/cover.png" alt="BoxVision cover page: EVERY PUNCH COUNTED" width="100%">

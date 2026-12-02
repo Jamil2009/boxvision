@@ -5,10 +5,10 @@
   "description": "On-device AI boxing coach: counts punches, measures speed and pace, runs timed rounds, reviews video and gives advice — from a phone camera, with nothing uploaded.",
   "author": "Jamil Faraj",
   "license": "MIT",
-  "homepage": "https://jamilfaraj.github.io/boxvision/",
+  "homepage": "https://jamil2009.github.io/boxvision/",
   "repository": {
     "type": "git",
-    "url": "https://github.com/jamilfaraj/boxvision.git"
+    "url": "https://github.com/Jamil2009/boxvision.git"
   },
   "keywords": [
     "boxing",
