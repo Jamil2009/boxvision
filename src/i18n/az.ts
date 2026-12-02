@@ -17,7 +17,7 @@ export const az: Messages = {
     controls: 'Raundun idarəsi və statistika',
     nav: 'Bölmələr',
   },
-  units: { mps: 'm/s', sec: 'san', min: (n: number) => `${n} dəq` },
+  units: { mps: 'm/s', sec: 'san', minShort: 'dəq', min: (n: number) => `${n} dəq` },
   punch: {
     kind: (k: PunchKind) => KIND[k],
     role: (r: HandRole) => ROLE[r],
@@ -63,6 +63,7 @@ export const az: Messages = {
       partial: 'Geri çəkilin — hər iki qol kadrda olsun',
       faceHidden: 'Müdafiəni yoxlamaq üçün üzünüzü kameraya çevirin',
     },
+    remove: { camera: 'Kameranı söndür', file: 'Videonu çıxar', demo: 'Demonu bağla' },
     demoChip: 'Sintetik demo',
   },
   panel: {
@@ -95,6 +96,10 @@ export const az: Messages = {
     high: 'Yüksək',
     roundLength: 'Raundun müddəti',
     noLimit: 'Limitsiz',
+    rounds: 'Raundlar',
+    oneRound: 'Bir raund',
+    rest: 'Raundlar arası istirahət',
+    bell: 'Qonq və 10 saniyə siqnalı',
     model: 'Poz modeli',
     voice: 'Müdafiə endiriləndə səsli xəbərdarlıq',
     mirror: 'Kameranı güzgülə',
@@ -178,6 +183,16 @@ export const az: Messages = {
     subtitle: 'Raundlar yalnız bu cihazda saxlanılır.',
     empty:
       'Hələ raund yoxdur. Kamera ilə raund keçirin və ya video təhlil edin — burada görünəcək.',
+    weekTitle: 'Bu həftə',
+    weekRounds: 'Raundlar',
+    weekPunches: 'Zərbələr',
+    weekMinutes: 'Vaxt',
+    vsLastWeek: (pct: number, up: boolean) => `keçən həftəyə görə ${up ? '+' : '−'}${pct}%`,
+    streak: 'Seriya',
+    days: () => 'gün',
+    streakNote: 'ardıcıl məşqlə',
+    streakStart: 'başlamaq üçün bu gün məşq edin',
+    allTime: 'Bütün dövr',
     sessions: 'Raundlar',
     totalPunches: 'Bütün zərbələr',
     bestPace: 'Ən yaxşı temp',
@@ -198,6 +213,34 @@ export const az: Messages = {
     confirmClear:
       'Bu cihazdakı bütün saxlanmış raundlar silinsin? Bunu geri qaytarmaq mümkün olmayacaq.',
     record: 'Şəxsi rekord',
+  },
+  workout: {
+    roundOf: (i: number, n: number) => `Raund ${i} / ${n}`,
+    rest: 'İstirahət',
+    next: (i: number, n: number) => `Raund ${i} / ${n} qonqla başlayacaq`,
+    lastRound: (i: number, punches: number, perMin: number) =>
+      `Raund ${i}: ${punches} zərbə · dəqiqədə ${perMin}`,
+    startNow: 'İndi başla',
+    finish: 'Məşqi bitir',
+    start: 'Məşqə başla',
+    startRound: (i: number) => `Raund ${i}: başla`,
+    plan: (rounds: number, round: string, rest: string) =>
+      `${rounds} raund × ${round}, istirahət ${rest} · qonq və 10 san siqnalı`,
+    reportTitle: (n: number) => `Məşq · ${n} raund`,
+    cardTitle: 'Raundlar üzrə',
+    cardSubtitle: 'İlk qonqdan sonuncuya qədər temp necə saxlanıldı',
+    totalPunches: 'Bütün raundlarda zərbələr',
+    avgPace: 'Orta temp',
+    paceChange: 'Tempin dəyişməsi',
+    speedChange: 'Sürətin dəyişməsi',
+    firstToLast: 'son raund birinciyə nisbətən',
+    needFull: 'iki tam raund lazımdır',
+    round: 'Raund',
+    best: 'ən yaxşı',
+    partial: (time: string) => `${time}-da dayandırılıb`,
+    vsLast: (pct: number, up: boolean, when: string) =>
+      `Temp əvvəlki raunddan ${pct}% ${up ? 'yüksəkdir' : 'aşağıdır'} (${when})`,
+    sameAsLast: (when: string) => `Temp əvvəlki raunddakı kimidir (${when})`,
   },
   labeler: {
     title: 'Zərbələrin işarələnməsi',
@@ -226,6 +269,7 @@ export const az: Messages = {
     tip: 'Məsləhət: 0,25× sürətdə reaksiya gecikməniz saniyənin yüzdə birlərinə qədər azalır. Dəqiq an üçün fasilə verib kadr-kadr keçin.',
     padLabel: 'Cari kadrda zərbəni işarələ',
     unsureNext: 'Şübhəli',
+    close: 'Videonu bağla (işarələr saxlanılır)',
     keysTitle: 'Düymələr',
     keys: [
       {

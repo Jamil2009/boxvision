@@ -1,5 +1,6 @@
 import { DEFAULT_ANALYZER_CONFIG, type AnalyzerConfig } from '../core/analyzer';
 import type { DrillLevel } from '../core/drill';
+import { REST_LENGTHS, ROUND_COUNTS } from '../core/workout';
 import type { Stance } from '../core/types';
 import type { ModelVariant } from '../pose/poseEngine';
 
@@ -18,6 +19,11 @@ export interface Settings {
   coachLevel: DrillLevel;
   /** Speech voice chosen by name; empty = the best male voice for the language. */
   voiceName: string;
+  /** Rounds in a workout (1 = a single round), and the rest between them, s. */
+  rounds: number;
+  restSec: number;
+  /** Round bell and the ten-second clapper. */
+  bell: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -30,6 +36,9 @@ export const DEFAULT_SETTINGS: Settings = {
   coach: false,
   coachLevel: 'basic',
   voiceName: '',
+  rounds: 3,
+  restSec: 60,
+  bell: true,
 };
 
 /**
@@ -78,6 +87,9 @@ export function loadSettings(): Settings {
       coach: typeof r.coach === 'boolean' ? r.coach : d.coach,
       coachLevel: oneOf(r.coachLevel, ['basic', 'advanced'] as const, d.coachLevel),
       voiceName: typeof r.voiceName === 'string' ? r.voiceName : d.voiceName,
+      rounds: oneOf(r.rounds, ROUND_COUNTS, d.rounds as 3),
+      restSec: oneOf(r.restSec, REST_LENGTHS, d.restSec as 60),
+      bell: typeof r.bell === 'boolean' ? r.bell : d.bell,
     };
   } catch {
     return DEFAULT_SETTINGS;

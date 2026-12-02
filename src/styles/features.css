@@ -365,6 +365,8 @@
 }
 
 .table-scroll {
+  /* Positioned, so visually hidden (absolute) labels inside stay in the scroll box. */
+  position: relative;
   overflow-x: auto;
 }
 

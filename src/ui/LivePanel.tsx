@@ -10,6 +10,11 @@ interface LivePanelProps {
   source: SourceKind | null;
   phase: Phase;
   canStart: boolean;
+  /** A round or a rest is running: the input can't change. */
+  locked: boolean;
+  /** The workout the start button will begin, when more than one round is set. */
+  plan: { rounds: number; roundSec: number; restSec: number } | null;
+  workout: { index: number; total: number; resting: boolean } | null;
   snapshot: Snapshot;
   onCamera: () => void;
   onUpload: () => void;
@@ -25,6 +30,9 @@ export function LivePanel({
   source,
   phase,
   canStart,
+  locked,
+  plan,
+  workout,
   snapshot,
   onCamera,
   onUpload,
@@ -64,7 +72,7 @@ export function LivePanel({
               type="button"
               className="seg-btn"
               aria-pressed={source === s.kind}
-              disabled={running}
+              disabled={locked}
               onClick={s.onClick}
             >
               <Icon name={s.icon} size={s.icon === 'play' ? 14 : 16} />
@@ -83,6 +91,10 @@ export function LivePanel({
               <span className="stop-square" aria-hidden="true" />
               {t.panel.stop}
             </>
+          ) : workout?.resting ? (
+            t.workout.startRound(workout.index + 1)
+          ) : plan ? (
+            t.workout.start
           ) : (
             t.panel.start[source ?? 'camera']
           )}
@@ -90,6 +102,15 @@ export function LivePanel({
             {t.panel.space}
           </span>
         </button>
+        {plan && !running && !workout?.resting && (
+          <p className="panel__hint workout-plan tabular">
+            {t.workout.plan(
+              plan.rounds,
+              formatClock(plan.roundSec * 1000),
+              formatClock(plan.restSec * 1000),
+            )}
+          </p>
+        )}
       </div>
 
       <div className="panel__section" aria-live="off">

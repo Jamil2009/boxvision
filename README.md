@@ -2,7 +2,7 @@
 
 **An AI boxing coach that runs in the browser.** Point a phone at yourself and BoxVision counts your punches, measures how fast they are and warns you out loud when your guard drops. It works with a live camera or a recorded video. Nothing is uploaded: pose estimation runs on the device.
 
-> Status: v0.4. Built-in punch labelling tool with an accuracy check in the report; four languages (Azərbaycanca, Русский, English, 中文), coach drill, combinations and training history. Detector v2 is calibrated and measured on hand-labelled real footage (F1 0.92 and 0.80). See [Accuracy](#accuracy).
+> Status: v0.5. Workouts in rounds (bell, 10-second clapper, rest timer, round-by-round report), weekly totals and training streak, a built-in punch labelling tool with an accuracy check; four languages (Azərbaycanca, Русский, English, 中文), coach drill and combinations.
 
 ## The problem
 
@@ -66,6 +66,16 @@ A punch is a **prominent, fast-rising peak** of extension: a rise of at least 0.
 **Punch type.** Straight if the elbow opens past 145°. Otherwise uppercut if the wrist moves mainly upwards, and hook if it doesn't.
 
 **Guard.** The guard line sits between the mouth and the shoulders. A wrist below it for more than 0.5 s, outside a punch, counts as one guard drop.
+
+## Workouts
+
+Boxers train in rounds, so the app does too. Set the round length, the number of rounds (3, 4, 6 or 12) and the rest (30, 60 or 90 s):
+
+- A synthesised boxing bell opens each round (one strike) and closes it (three); a clapper sounds ten seconds before the end of a round and of a rest, and the clock turns amber.
+- The rest screen counts down, shows the last round's punches and pace, and starts the next round on its own; **Space** or _Start now_ skips the rest.
+- The report adds **Round by round**: punches, pace, peak speed and guard drops per round, and how pace and punch speed changed from the first full round to the last, the conditioning number a coach watches. A round stopped early is shown but not compared or ranked.
+- After a single round the report compares pace with the previous saved round. History opens with **This week**: rounds, punches against last week, time, and the streak of consecutive training days.
+- The **×** on the stage turns off the camera or removes the video at any time outside a round; the labeller has its own × to close a video (its labels stay saved).
 
 ## Coach drill
 

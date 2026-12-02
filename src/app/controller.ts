@@ -19,6 +19,7 @@ import { PoseEngine } from '../pose/poseEngine';
 import { AudioCues, type VoiceConfig } from './audioCues';
 import { drawScene, type Flash } from './draw';
 import { analyzerConfigFor, type Settings } from './settings';
+import { WARNING_SEC } from '../core/workout';
 
 export type SourceKind = 'camera' | 'file' | 'demo';
 export type Phase = 'idle' | 'running';
@@ -66,6 +67,8 @@ export interface RoundResult {
   drill: CalloutResult[] | null;
   /** The analysed video, so its hand labels can be found; null for camera and demo. */
   video: VideoIdentity | null;
+  /** 'time' when the round ran its full length (or the video/demo ended), else 'user'. */
+  endedBy: 'time' | 'user';
 }
 
 export interface VideoIdentity {
@@ -124,6 +127,8 @@ export class AnalysisController {
   private demoStartedAt = 0;
 
   private phase: Phase = 'idle';
+  /** The ten-second clapper has sounded in this round. */
+  private warned = false;
   private roundStartClock = 0;
   private roundStartedAt = new Date();
   private punches: PunchEvent[] = [];
@@ -313,7 +318,7 @@ export class AnalysisController {
         if (current()) {
           v.pause();
           v.playbackRate = 1;
-          this.stopRound();
+          this.stopRound('time');
         }
         resolve();
       };
@@ -438,12 +443,27 @@ export class AnalysisController {
     } else {
       this.roundStartClock = this.clock();
     }
+    this.warned = false;
+    if (this.settings.bell) this.audio.bell(1);
     this.phase = 'running';
     this.emitSnapshot(true);
   }
 
-  stopRound(): void {
+  isRunning(): boolean {
+    return this.phase === 'running';
+  }
+
+  /** Plays a gym cue outside a round (the rest between rounds is timed by the UI). */
+  cue(kind: 'bell' | 'clapper'): void {
+    if (!this.settings.bell) return;
+    this.audio.unlock();
+    if (kind === 'bell') this.audio.bell(1);
+    else this.audio.clapper();
+  }
+
+  stopRound(endedBy: 'time' | 'user' = 'user'): void {
     if (this.phase !== 'running' || !this.source) return;
+    if (this.source !== 'file' && this.settings.bell && endedBy === 'time') this.audio.bell(3);
     const durationMs = Math.max(0, this.lastClock - this.roundStartClock);
     // Punches are held briefly to drop two-arm duplicates; collect the last ones.
     for (const p of this.analyzer.flush()) {
@@ -468,6 +488,7 @@ export class AnalysisController {
         this.source === 'file' && this.videoName
           ? { ...this.videoName, durationSec: this.video.duration }
           : null,
+      endedBy,
     });
     // A callout still waiting for its answer when the round stops is not scored.
     this.drill = null;
@@ -500,8 +521,15 @@ export class AnalysisController {
       const limit = this.source === 'file' ? 0 : this.settings.roundLengthSec * 1000;
       const elapsed = this.lastClock - this.roundStartClock;
       const demoOver = this.source === 'demo' && this.demo && elapsed >= this.demo.durationMs;
-      if ((limit > 0 && elapsed >= limit) || demoOver) this.stopRound();
-      else this.updateDrill(elapsed, now);
+      if ((limit > 0 && elapsed >= limit) || demoOver) {
+        this.stopRound('time');
+      } else {
+        if (limit > 0 && !this.warned && limit - elapsed <= WARNING_SEC * 1000) {
+          this.warned = true;
+          if (this.settings.bell) this.audio.clapper();
+        }
+        this.updateDrill(elapsed, now);
+      }
     }
 
     this.flashes = this.flashes.filter((f) => now - f.at < 1000);
@@ -702,6 +730,6 @@ export class AnalysisController {
   }
 
   private readonly handleVideoEnded = (): void => {
-    if (this.source === 'file') this.stopRound();
+    if (this.source === 'file') this.stopRound('time');
   };
 }

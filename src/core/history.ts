@@ -125,3 +125,58 @@ export function personalBests(entries: readonly HistoryEntry[]): Bests {
     fastest,
   };
 }
+
+/** Monday 00:00 local time of the week containing `d`. */
+export function startOfWeek(d: Date): Date {
+  const s = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  s.setDate(s.getDate() - ((s.getDay() + 6) % 7));
+  return s;
+}
+
+const dayKey = (d: Date): string => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+
+export interface WeekSummary {
+  rounds: number;
+  punches: number;
+  minutes: number;
+  /** Punches this week relative to the whole of last week, or null without last week. */
+  vsLastWeek: number | null;
+  /** Consecutive days with at least one round, ending today (or yesterday: today isn't over). */
+  streakDays: number;
+}
+
+export function weekSummary(entries: readonly HistoryEntry[], now: Date): WeekSummary {
+  const weekStart = startOfWeek(now).getTime();
+  const lastWeekStart = weekStart - 7 * 24 * 3600 * 1000;
+  let rounds = 0;
+  let punches = 0;
+  let ms = 0;
+  let lastWeekPunches = 0;
+  const days = new Set<string>();
+  for (const e of entries) {
+    const at = new Date(e.startedAt);
+    days.add(dayKey(at));
+    const t = at.getTime();
+    if (t >= weekStart && t <= now.getTime()) {
+      rounds++;
+      punches += e.total;
+      ms += e.durationMs;
+    } else if (t >= lastWeekStart && t < weekStart) {
+      lastWeekPunches += e.total;
+    }
+  }
+  const day = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (!days.has(dayKey(day))) day.setDate(day.getDate() - 1);
+  let streakDays = 0;
+  while (days.has(dayKey(day))) {
+    streakDays++;
+    day.setDate(day.getDate() - 1);
+  }
+  return {
+    rounds,
+    punches,
+    minutes: Math.round(ms / 60_000),
+    vsLastWeek: lastWeekPunches > 0 ? (punches - lastWeekPunches) / lastWeekPunches : null,
+    streakDays,
+  };
+}

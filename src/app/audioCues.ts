@@ -77,6 +77,61 @@ export class AudioCues {
     this.say(words.join(', '), 1.15);
   }
 
+  /**
+   * Boxing bell: one strike opens a round, three close it. Synthesised from the inharmonic
+   * partials of a struck bell, so no audio file is shipped.
+   */
+  bell(strikes = 1): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const PARTIALS: readonly [number, number][] = [
+      [1, 0.5],
+      [2.32, 0.28],
+      [4.25, 0.14],
+      [6.8, 0.06],
+    ];
+    const base = 820;
+    for (let s = 0; s < strikes; s++) {
+      const t0 = ctx.currentTime + s * 0.32;
+      for (const [ratio, level] of PARTIALS) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = base * ratio;
+        const decay = 1.6 / ratio;
+        gain.gain.setValueAtTime(0, t0);
+        gain.gain.linearRampToValueAtTime(0.22 * level, t0 + 0.004);
+        gain.gain.exponentialRampToValueAtTime(0.0005, t0 + decay);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(t0);
+        osc.stop(t0 + decay);
+      }
+    }
+  }
+
+  /** The clapper: ten seconds left in the round or the rest. */
+  clapper(): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    for (let i = 0; i < 2; i++) {
+      const t0 = ctx.currentTime + i * 0.16;
+      const length = Math.floor(ctx.sampleRate * 0.04);
+      const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let j = 0; j < length; j++) data[j] = (Math.random() * 2 - 1) * (1 - j / length) ** 3;
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      const band = ctx.createBiquadFilter();
+      band.type = 'bandpass';
+      band.frequency.value = 1900;
+      band.Q.value = 1.2;
+      const gain = ctx.createGain();
+      gain.gain.value = 0.9;
+      src.connect(band).connect(gain).connect(ctx.destination);
+      src.start(t0);
+    }
+  }
+
   /** Plays a sample so the athlete can judge the voice from the settings. */
   preview(text: string): void {
     this.unlock();

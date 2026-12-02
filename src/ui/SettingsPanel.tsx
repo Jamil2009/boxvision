@@ -1,5 +1,7 @@
 import type { SourceKind } from '../app/controller';
 import { ROUND_LENGTHS, type Settings } from '../app/settings';
+import { REST_LENGTHS, ROUND_COUNTS } from '../core/workout';
+import { formatClock } from './format';
 import { useI18n } from '../i18n/context';
 import { MODEL_INFO, type ModelVariant } from '../pose/poseEngine';
 import { Segmented, SelectRow, Switch } from './controls';
@@ -95,6 +97,33 @@ export function SettingsPanel({
           }))}
           onChange={(roundLengthSec) => {
             onChange({ roundLengthSec });
+          }}
+        />
+        <SelectRow
+          label={s.rounds}
+          value={settings.rounds}
+          disabled={running || settings.roundLengthSec === 0}
+          options={ROUND_COUNTS.map((n) => ({ value: n, label: n === 1 ? s.oneRound : String(n) }))}
+          onChange={(rounds) => {
+            onChange({ rounds });
+          }}
+        />
+        {settings.rounds > 1 && settings.roundLengthSec > 0 && (
+          <SelectRow
+            label={s.rest}
+            value={settings.restSec}
+            disabled={running}
+            options={REST_LENGTHS.map((sec) => ({ value: sec, label: formatClock(sec * 1000) }))}
+            onChange={(restSec) => {
+              onChange({ restSec });
+            }}
+          />
+        )}
+        <Switch
+          label={s.bell}
+          checked={settings.bell}
+          onChange={(bell) => {
+            onChange({ bell });
           }}
         />
         <SelectRow

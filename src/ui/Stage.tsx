@@ -1,5 +1,11 @@
 import type { CSSProperties, RefObject } from 'react';
-import type { CoachState, EngineStatus, Snapshot, SourceKind } from '../app/controller';
+import type {
+  CoachState,
+  EngineStatus,
+  RoundResult,
+  Snapshot,
+  SourceKind,
+} from '../app/controller';
 import type { TrackingQuality } from '../core/analyzer';
 import { roleOfNumber } from '../core/combos';
 import { useI18n } from '../i18n/context';
@@ -17,6 +23,14 @@ interface StageProps {
   snapshot: Snapshot;
   roundLengthSec: number;
   error: string | null;
+  /** Round number within a workout, when one is running. */
+  workout: { index: number; total: number } | null;
+  /** The rest between rounds, while it runs. */
+  rest: { leftMs: number; lastRound: RoundResult | null } | null;
+  onSkipRest: () => void;
+  onEndWorkout: () => void;
+  /** Closes the camera or video; null while it can't be closed (a round or rest is running). */
+  onRemove: (() => void) | null;
   onCamera: () => void;
   onUpload: () => void;
   onDemo: () => void;
@@ -33,6 +47,11 @@ export function Stage({
   snapshot,
   roundLengthSec,
   error,
+  workout,
+  rest,
+  onSkipRest,
+  onEndWorkout,
+  onRemove,
   onCamera,
   onUpload,
   onDemo,
@@ -64,15 +83,35 @@ export function Stage({
         <div className="stage__hud">
           <div className="stage__hud-row">
             <StatusChip source={source} quality={snapshot.quality} running={running} />
-            {running && (
-              <span
-                className="round-clock tabular"
-                role="timer"
-                aria-label={limitMs > 0 ? t.stage.timeRemaining : t.stage.timeElapsed}
-              >
-                {formatClock(clockMs)}
-              </span>
-            )}
+            <div className="stage__hud-end">
+              {running && workout && (
+                <span className="chip tabular">
+                  {t.workout.roundOf(workout.index, workout.total)}
+                </span>
+              )}
+              {running && (
+                <span
+                  className={`round-clock tabular${
+                    limitMs > 0 && clockMs <= 10_000 ? ' round-clock--final' : ''
+                  }`}
+                  role="timer"
+                  aria-label={limitMs > 0 ? t.stage.timeRemaining : t.stage.timeElapsed}
+                >
+                  {formatClock(clockMs)}
+                </span>
+              )}
+              {onRemove && (
+                <button
+                  type="button"
+                  className="stage__close"
+                  aria-label={t.stage.remove[source]}
+                  title={t.stage.remove[source]}
+                  onClick={onRemove}
+                >
+                  <Icon name="close" size={18} />
+                </button>
+              )}
+            </div>
           </div>
           <div aria-live="assertive" className="stage__alerts">
             {running && snapshot.guardDown && (
@@ -88,6 +127,39 @@ export function Stage({
       {snapshot.coach && (
         <div className="stage__coach">
           <CoachCall coach={snapshot.coach} />
+        </div>
+      )}
+
+      {rest && workout && (
+        <div className="stage__overlay stage__overlay--glass">
+          <div className="rest" role="timer" aria-label={t.workout.rest}>
+            <span className="rest__label">{t.workout.rest}</span>
+            <span className="rest__clock tabular">
+              {formatClock(Math.ceil(rest.leftMs / 1000) * 1000)}
+            </span>
+            <span className="rest__next">{t.workout.next(workout.index + 1, workout.total)}</span>
+            {rest.lastRound && (
+              <span className="rest__last tabular">
+                {t.workout.lastRound(
+                  workout.index,
+                  rest.lastRound.punches.length,
+                  Math.round(
+                    rest.lastRound.punches.length /
+                      Math.max(rest.lastRound.durationMs / 60_000, 1 / 60),
+                  ),
+                )}
+              </span>
+            )}
+            <div className="rest__actions">
+              <button type="button" className="btn btn--primary btn--sm" onClick={onSkipRest}>
+                <Icon name="play" size={14} />
+                {t.workout.startNow}
+              </button>
+              <button type="button" className="btn btn--secondary btn--sm" onClick={onEndWorkout}>
+                {t.workout.finish}
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

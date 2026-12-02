@@ -1,6 +1,8 @@
 import { useMemo } from 'react';
 import type { RoundResult, VideoIdentity } from '../app/controller';
 import { findLabels } from '../app/labelStore';
+import type { HistoryEntry } from '../core/history';
+import { summarizeWorkout } from '../core/workout';
 import { comboStats, findCombos, roleOfNumber } from '../core/combos';
 import { summarizeDrill, type CalloutResult } from '../core/drill';
 import { evaluate, KINDS_ORDER } from '../core/evaluation';
@@ -34,12 +36,16 @@ export function ComboCode({ code }: { code: string }) {
 
 interface ReportProps {
   result: RoundResult;
+  /** Every round of the workout this round closed, or null for a single round. */
+  workout: readonly RoundResult[] | null;
+  /** The previous saved round from the same source, for a "vs last time" line. */
+  previous: HistoryEntry | null;
   onNewRound: () => void;
   /** Opens the labeller for the analysed video. */
   onLabel: () => void;
 }
 
-export function Report({ result, onNewRound, onLabel }: ReportProps) {
+export function Report({ result, workout, previous, onNewRound, onLabel }: ReportProps) {
   const { t, locale } = useI18n();
   const r = t.report;
   const summary = useMemo(
@@ -75,7 +81,7 @@ export function Report({ result, onNewRound, onLabel }: ReportProps) {
       <header className="report__head">
         <div>
           <h1 id="report-title" className="report__title">
-            {r.title}
+            {workout ? t.workout.reportTitle(workout.length) : r.title}
           </h1>
           <p className="report__meta">
             {result.startedAt.toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })} ·{' '}
@@ -109,6 +115,9 @@ export function Report({ result, onNewRound, onLabel }: ReportProps) {
         <div>
           <div className="hero__value">{summary.total}</div>
           <p className="hero__label">{r.heroLabel(perMinute)}</p>
+          {previous && previous.perMinute > 0 && summary.total > 0 && (
+            <VersusLast perMinute={summary.perMinute} previous={previous} />
+          )}
         </div>
         <div className="tiles">
           <StatTile label={r.peakSpeed} value={formatSpeed(summary.peakSpeed)} unit={t.units.mps} />
@@ -138,6 +147,8 @@ export function Report({ result, onNewRound, onLabel }: ReportProps) {
           />
         </div>
       </section>
+
+      {workout && <WorkoutCard rounds={workout} />}
 
       {result.video && (
         <AccuracyCard video={result.video} punches={result.punches} onLabel={onLabel} />
@@ -420,6 +431,98 @@ function AccuracyCard({
           </table>
         </div>
       )}
+    </section>
+  );
+}
+
+/** Pace against the athlete's previous round: the number a boxer checks first. */
+function VersusLast({ perMinute, previous }: { perMinute: number; previous: HistoryEntry }) {
+  const { t, locale } = useI18n();
+  const change = (perMinute - previous.perMinute) / previous.perMinute;
+  const pct = Math.round(Math.abs(change) * 100);
+  const when = new Date(previous.startedAt).toLocaleDateString(locale, {
+    day: 'numeric',
+    month: 'short',
+  });
+  return (
+    <p className={`versus${change >= 0 ? ' versus--up' : ' versus--down'}`}>
+      <Icon name={change >= 0 ? 'arrowUp' : 'arrowDown'} size={14} />
+      {pct === 0 ? t.workout.sameAsLast(when) : t.workout.vsLast(pct, change >= 0, when)}
+    </p>
+  );
+}
+
+/** Round by round: how output holds up from the first bell to the last. */
+function WorkoutCard({ rounds }: { rounds: readonly RoundResult[] }) {
+  const { t, locale } = useI18n();
+  const w = t.workout;
+  const s = useMemo(() => summarizeWorkout(rounds), [rounds]);
+  const maxPace = Math.max(...s.lines.map((l) => l.perMinute), 1);
+  const pct = (x: number | null) =>
+    x === null ? '—' : `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(Math.round(x * 100))}%`;
+  return (
+    <section className="card">
+      <h2 className="card__title">{w.cardTitle}</h2>
+      <p className="card__subtitle">{w.cardSubtitle}</p>
+      <div className="tiles tiles--4" style={{ marginTop: 16 }}>
+        <StatTile label={w.totalPunches} value={s.total.toLocaleString(locale)} />
+        <StatTile label={w.avgPace} value={Math.round(s.perMinute)} unit={t.history.perMin} />
+        <StatTile
+          label={w.paceChange}
+          value={pct(s.paceChange)}
+          note={s.paceChange === null ? w.needFull : w.firstToLast}
+        />
+        <StatTile
+          label={w.speedChange}
+          value={pct(s.speedChange)}
+          note={s.speedChange === null ? w.needFull : w.firstToLast}
+        />
+      </div>
+      <div className="table-scroll">
+        <table className="table workout-table">
+          <thead>
+            <tr>
+              <th scope="col">{w.round}</th>
+              <th scope="col">{t.history.punches}</th>
+              <th scope="col" className="workout-table__bar-col">
+                {t.history.pace}
+              </th>
+              <th scope="col">{t.history.peak}</th>
+              <th scope="col">{t.history.drops}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {s.lines.map((l) => (
+              <tr key={l.round} className={l.partial ? 'workout-table__partial' : undefined}>
+                <td>
+                  {l.round}
+                  {l.round === s.bestRound && s.lines.length > 1 && (
+                    <span className="badge" style={{ marginLeft: 8 }}>
+                      {w.best}
+                    </span>
+                  )}
+                  {l.partial && (
+                    <span className="muted workout-table__note">
+                      {w.partial(formatClock(l.durationMs))}
+                    </span>
+                  )}
+                </td>
+                <td>{l.total}</td>
+                <td className="workout-table__bar-col">
+                  <span className="workout-bar">
+                    <span className="workout-bar__track" aria-hidden="true">
+                      <span style={{ transform: `scaleX(${l.perMinute / maxPace})` }} />
+                    </span>
+                    <span className="tabular">{Math.round(l.perMinute)}</span>
+                  </span>
+                </td>
+                <td>{formatSpeed(l.peakSpeed)}</td>
+                <td>{l.guardDrops}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }

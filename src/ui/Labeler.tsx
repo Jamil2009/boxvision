@@ -34,6 +34,8 @@ interface LabelerProps {
   file: File | null;
   url: string | null;
   onPickFile: (file: File) => void;
+  /** Closes the video (labels stay saved). */
+  onClose: () => void;
   lastRun: DetectorRun | null;
   onAnalyze: (file: File) => void;
 }
@@ -57,7 +59,7 @@ const hasFrameCallback = (v: HTMLVideoElement): boolean =>
  * Hand labelling of punches: the ground truth the counter is measured against. Watch slowly,
  * press the punch number at full extension; labels save on this device as you go.
  */
-export function Labeler({ file, url, onPickFile, lastRun, onAnalyze }: LabelerProps) {
+export function Labeler({ file, url, onPickFile, onClose, lastRun, onAnalyze }: LabelerProps) {
   const { t } = useI18n();
   const l = t.labeler;
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -292,7 +294,22 @@ export function Labeler({ file, url, onPickFile, lastRun, onAnalyze }: LabelerPr
           <h1 id="labeler-title" className="report__title">
             {l.title}
           </h1>
-          <p className="report__meta">{video ? video.name : l.subtitle}</p>
+          {file ? (
+            <p className="report__meta labeler__file">
+              <span>{file.name}</span>
+              <button
+                type="button"
+                className="icon-btn icon-btn--sm"
+                aria-label={l.close}
+                title={l.close}
+                onClick={onClose}
+              >
+                <Icon name="close" size={14} />
+              </button>
+            </p>
+          ) : (
+            <p className="report__meta">{l.subtitle}</p>
+          )}
         </div>
         <div className="report__actions">
           <button

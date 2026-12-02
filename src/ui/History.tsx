@@ -1,5 +1,5 @@
 import type { HistoryEntry } from '../core/history';
-import { personalBests } from '../core/history';
+import { personalBests, weekSummary } from '../core/history';
 import { useI18n } from '../i18n/context';
 import { PaceChart } from './charts';
 import { StatTile } from './controls';
@@ -20,6 +20,11 @@ export function History({ entries, onDelete, onClear, onBack }: HistoryProps) {
   const bests = personalBests(entries);
   const dateFmt = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
   const hasCoach = entries.some((e) => e.drill);
+  const week = weekSummary(entries, new Date());
+  const vsWeek =
+    week.vsLastWeek === null
+      ? undefined
+      : h.vsLastWeek(Math.round(Math.abs(week.vsLastWeek) * 100), week.vsLastWeek >= 0);
 
   return (
     <article className="report" aria-labelledby="history-title">
@@ -58,7 +63,31 @@ export function History({ entries, onDelete, onClear, onBack }: HistoryProps) {
       ) : (
         <>
           <section className="card">
-            <div className="tiles tiles--4">
+            <h2 className="card__title">{h.weekTitle}</h2>
+            <div className="tiles tiles--4" style={{ marginTop: 12 }}>
+              <StatTile label={h.weekRounds} value={week.rounds} />
+              <StatTile
+                label={h.weekPunches}
+                value={week.punches.toLocaleString(locale)}
+                note={vsWeek}
+              />
+              <StatTile
+                label={h.weekMinutes}
+                value={week.minutes === 0 && week.rounds > 0 ? '<1' : week.minutes}
+                unit={t.units.minShort}
+              />
+              <StatTile
+                label={h.streak}
+                value={week.streakDays}
+                unit={h.days(week.streakDays)}
+                note={week.streakDays > 0 ? h.streakNote : h.streakStart}
+              />
+            </div>
+          </section>
+
+          <section className="card">
+            <h2 className="card__title">{h.allTime}</h2>
+            <div className="tiles tiles--4" style={{ marginTop: 12 }}>
               <StatTile label={h.sessions} value={bests.rounds} />
               <StatTile label={h.totalPunches} value={bests.totalPunches.toLocaleString(locale)} />
               <StatTile
