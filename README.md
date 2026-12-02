@@ -2,7 +2,7 @@
 
 **An AI boxing coach that runs in the browser.** Point a phone at yourself and BoxVision counts your punches, measures how fast they are and warns you out loud when your guard drops. It works with a live camera or a recorded video. Nothing is uploaded: pose estimation runs on the device.
 
-> Status: v0.8. A cover page in four languages and a brand of its own (the BoxVision glove, crimson, a condensed display face); programs with personal targets and an Auto mode; timed rounds with bell and rest; offline use and home-screen install; a punch labelling tool with an accuracy check. Audited by three independent AI reviews, axe-core and offline tests.
+> Status: v1.0. Video review with the skeleton and every punch in slow motion; a shareable round card; the coach's own recorded neural voice; a cover page and brand; programs with personal targets and an Auto mode; timed rounds; offline use and home-screen install; a punch labelling tool with an accuracy check. Audited by three independent AI reviews, axe-core, offline and performance tests.
 
 ## The problem
 
@@ -82,6 +82,16 @@ Boxers train in rounds, so the app does too. Set the round length, the number of
 Editorial outside, instrument inside. The first visit opens on a cover: the slogan in huge condensed type ("Каждый удар на счету", "Every punch counted", "Hər zərbə sayılır", "每一拳都算数"), slowly turning rays, a ticker of the facts that matter (on-device, 33 landmarks, offline, 0 bytes uploaded), and one button into the app. Returning athletes land straight on training; the glove logo leads back. Inside, the screens stay calm and readable from 2–3 m, with the same voice: crimson for the main action, the display face for the round clock, big numbers and view titles.
 
 The display face is Oswald (OFL), self-hosted through `@fontsource-variable/oswald`, so nothing loads from Google (blocked in mainland China); only the character sets a page needs are fetched (~70 kB). Chinese, which has no condensed capitals, uses the system's heaviest face. Crimson is reserved for the brand and never encodes data. The cover's motion stops under `prefers-reduced-motion`. The approved concept is kept in `design/concept.html`.
+
+## Video review and round card
+
+**Video review.** After a video analysis or a camera round, the report opens a replay: the round at 0.25×, 0.5× or 1× with the skeleton the model saw drawn over the video, and each punch flashing on the glove that threw it. ← → step punch by punch; each one replays in slow motion ("Cross 8.4 m/s, punch 3 of 30"). The timeline marks punches by hand and guard drops. Camera rounds are recorded for this in memory only (MediaRecorder) and replaced by the next round; a setting turns recording off. The pose track is packed at ~400 bytes per frame (`src/core/replay.ts`, with tests).
+
+**Round card.** One tap makes a 1080 × 1350 picture of the round (or the whole workout) in the BoxVision look, drawn on the device: punches, pace, peak speed, guard drops, time, favourite combination, the slogan. On phones it goes straight to the share sheet (WeChat, Instagram, messages); elsewhere it is saved as a PNG.
+
+## Performance
+
+Measured in the browser with frame timings and long-task observers. The cover, training and demo rounds hold 60 fps with no long tasks. Fixed along the way: history with a year of rounds opened in 2.1 s (now pages of 50: 0.16 s); pose detection kept running behind other views with the camera on (now paused while training is out of sight, camera kept warm); the cover's rays repainted every frame (now one composited layer); and every file analysis lost its opening while the fresh model compiled its GPU programs (394 of ~600 frames skipped; now warmed up on the first frame: 1 skipped).
 
 ## Programs
 

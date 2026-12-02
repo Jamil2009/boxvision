@@ -1,6 +1,6 @@
 import { useFocusOnMount } from './useFocusOnMount';
 import { dec } from '../i18n/number';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import type { RoundResult, VideoIdentity } from '../app/controller';
 import { findLabels } from '../app/labelStore';
 import type { HistoryEntry } from '../core/history';
@@ -18,6 +18,8 @@ import { StatTile } from './controls';
 import { download } from './download';
 import { formatClock, formatSpeed } from './format';
 import { Icon } from './Icon';
+import { ShareDialog } from './ShareDialog';
+import type { CardData } from './shareCard';
 
 const stamp = (d: Date): string => {
   const p = (n: number) => n.toString().padStart(2, '0');
@@ -69,6 +71,48 @@ export function Report({ result, workout, previous, onNewRound, onReview, onLabe
   const perMinute = Math.round(summary.perMinute);
   const fatigue = summary.fatigue;
   const fileBase = `boxvision_${stamp(result.startedAt)}`;
+  const [sharing, setSharing] = useState(false);
+
+  /** The round card: this round, or the whole workout when it closed one. */
+  const card = useMemo((): CardData => {
+    const w = workout ? summarizeWorkout(workout.results) : null;
+    const rounds = workout?.results ?? [result];
+    const peak = Math.max(0, ...rounds.flatMap((x) => x.punches.map((p) => p.peakSpeed)));
+    const drops = rounds.reduce((n, x) => n + x.drops.length, 0);
+    const total = w ? w.total : summary.total;
+    const duration = w ? w.durationMs : result.durationMs;
+    const pace = Math.round(w ? w.perMinute : summary.perMinute);
+    const title = workout
+      ? workout.program.id === 'custom'
+        ? t.workout.reportTitle(workout.results.length)
+        : t.programs.names[workout.program.id]
+      : r.title;
+    const top = combos.top[0];
+    return {
+      title,
+      date: result.startedAt.toLocaleDateString(locale, { dateStyle: 'long' }),
+      total: String(total),
+      totalLabel: t.share.punches(total),
+      stats: [
+        { label: t.panel.perMinute, value: String(pace) },
+        peak > 0
+          ? { label: r.peakSpeed, value: formatSpeed(peak, locale), unit: t.units.mps }
+          : { label: r.peakSpeed, value: '—' },
+        { label: r.guardDrops, value: String(drops) },
+        { label: t.history.duration, value: formatClock(duration) },
+      ],
+      extra: w
+        ? t.share.workoutLine(
+            workout?.results.length ?? 1,
+            w.paceChange === null ? null : Math.round(w.paceChange * 100),
+          )
+        : top
+          ? t.share.favourite(top.code)
+          : null,
+      slogan: t.home.headline.replaceAll('\n', ' '),
+      footer: t.share.footer,
+    };
+  }, [workout, result, summary, combos, locale, t, r]);
   const sensitivityLabel = t.settings[result.settings.sensitivity];
 
   const exportCsv = (): void => {
@@ -123,6 +167,16 @@ export function Report({ result, workout, previous, onNewRound, onReview, onLabe
           <button type="button" className="btn btn--secondary btn--sm" onClick={exportJson}>
             <Icon name="download" size={16} />
             JSON
+          </button>
+          <button
+            type="button"
+            className="btn btn--secondary btn--sm"
+            onClick={() => {
+              setSharing(true);
+            }}
+          >
+            <Icon name="upload" size={16} />
+            {t.share.open}
           </button>
           {onReview && (
             <button type="button" className="btn btn--secondary btn--sm" onClick={onReview}>
@@ -294,6 +348,15 @@ export function Report({ result, workout, previous, onNewRound, onReview, onLabe
           </p>
         </div>
       </section>
+      {sharing && (
+        <ShareDialog
+          data={card}
+          fileName={`${fileBase}.png`}
+          onClose={() => {
+            setSharing(false);
+          }}
+        />
+      )}
     </article>
   );
 }

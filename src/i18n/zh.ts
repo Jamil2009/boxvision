@@ -452,6 +452,22 @@ export const zh: Messages = {
     keys: '← → 逐拳查看 · 空格 暂停',
     noVideo: '本回合没有录制视频：复盘只显示骨架。',
   },
+  share: {
+    open: '分享',
+    title: '回合卡片',
+    send: '分享',
+    save: '保存图片',
+    close: '关闭',
+    saved: '已保存到下载。',
+    private: '在你的手机上生成：在你发送之前，图片不会去任何地方。',
+    making: '正在生成卡片',
+    alt: '带有成绩的回合卡片',
+    punches: () => '拳',
+    favourite: (code: string) => `最常用组合：${code}`,
+    workoutLine: (rounds: number, change: number | null) =>
+      `${rounds} 回合${change === null ? '' : ` · 节奏变化 ${change > 0 ? '+' : change < 0 ? '−' : ''}${Math.abs(change)}%（首回合到末回合）`}`,
+    footer: '手机端 AI · 视频不上传 · boxvision',
+  },
   guide: {
     eyebrow: (i: number, n: number) => `摄像头摆放 · 第 ${i}/${n} 步`,
     steps: [

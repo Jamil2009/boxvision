@@ -475,6 +475,22 @@ export const az: Messages = {
     keys: '← → zərbədən zərbəyə · Boşluq — fasilə',
     noVideo: 'Bu raundun videosu yazılmayıb: təhlil yalnız skeleti göstərir.',
   },
+  share: {
+    open: 'Paylaş',
+    title: 'Raund kartı',
+    send: 'Göndər',
+    save: 'Şəkli saxla',
+    close: 'Bağla',
+    saved: 'Yükləmələrə saxlanıldı.',
+    private: 'Telefonunuzda hazırlanıb: siz göndərənə qədər şəkil heç yerə getmir.',
+    making: 'Kart hazırlanır',
+    alt: 'Nəticələrlə raund kartı',
+    punches: () => 'zərbə',
+    favourite: (code: string) => `Sevimli kombinasiya: ${code}`,
+    workoutLine: (rounds: number, change: number | null) =>
+      `${rounds} raund${change === null ? '' : ` · temp ${change > 0 ? '+' : change < 0 ? '−' : ''}${Math.abs(change)}% son raunda qədər`}`,
+    footer: 'Telefonda süni intellekt · video heç yerə göndərilmir · boxvision',
+  },
   guide: {
     eyebrow: (i: number, n: number) => `Kameranın qurulması · ${i}/${n}`,
     steps: [

@@ -481,6 +481,22 @@ export const en = {
     keys: '← → punch by punch · Space pause',
     noVideo: 'No video of this round was recorded: the review shows the skeleton only.',
   },
+  share: {
+    open: 'Share',
+    title: 'Round card',
+    send: 'Share',
+    save: 'Save image',
+    close: 'Close',
+    saved: 'Saved to your downloads.',
+    private: 'Made on your phone: the image goes nowhere until you send it.',
+    making: 'Making the card',
+    alt: 'Round card with the results',
+    punches: (n: number) => plural('en', n, { one: 'punch', other: 'punches' }),
+    favourite: (code: string) => `Favourite combination: ${code}`,
+    workoutLine: (rounds: number, change: number | null) =>
+      `${plural('en', rounds, { one: '# round', other: '# rounds' })}${change === null ? '' : ` · pace ${change > 0 ? '+' : change < 0 ? '−' : ''}${Math.abs(change)}% first to last`}`,
+    footer: 'AI on the phone · no video uploaded · boxvision',
+  },
   guide: {
     eyebrow: (i: number, n: number) => `Camera set-up · ${i} of ${n}`,
     steps: [

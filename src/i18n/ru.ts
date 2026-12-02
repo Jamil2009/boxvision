@@ -511,6 +511,23 @@ export const ru: Messages = {
     keys: '← → по ударам · пробел — пауза',
     noVideo: 'Видео этого раунда не записано: разбор показывает только скелет.',
   },
+  share: {
+    open: 'Поделиться',
+    title: 'Карточка раунда',
+    send: 'Отправить',
+    save: 'Сохранить картинку',
+    close: 'Закрыть',
+    saved: 'Сохранено в загрузки.',
+    private: 'Сделано на вашем телефоне: картинка никуда не уходит, пока вы её не отправите.',
+    making: 'Готовим карточку',
+    alt: 'Карточка раунда с результатами',
+    punches: (n: number) =>
+      plural('ru', n, { one: 'удар', few: 'удара', many: 'ударов', other: 'удара' }),
+    favourite: (code: string) => `Любимая комбинация: ${code}`,
+    workoutLine: (rounds: number, change: number | null) =>
+      `${plural('ru', rounds, { one: '# раунд', few: '# раунда', many: '# раундов', other: '# раунда' })}${change === null ? '' : ` · темп ${change > 0 ? '+' : change < 0 ? '−' : ''}${Math.abs(change)}% к последнему раунду`}`,
+    footer: 'ИИ на телефоне · видео никуда не отправляется · boxvision',
+  },
   guide: {
     eyebrow: (i: number, n: number) => `Установка камеры · ${i} из ${n}`,
     steps: [
