@@ -2,11 +2,27 @@
   "name": "boxvision",
   "private": true,
   "version": "1.1.0",
-  "description": "On-device boxing analysis: punch counting, punch speed and guard monitoring from a phone camera.",
+  "description": "On-device AI boxing coach: counts punches, measures speed and pace, runs timed rounds, reviews video and gives advice — from a phone camera, with nothing uploaded.",
+  "author": "Jamil Faraj",
   "license": "MIT",
+  "homepage": "https://jamilfaraj.github.io/boxvision/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jamilfaraj/boxvision.git"
+  },
+  "keywords": [
+    "boxing",
+    "pose-estimation",
+    "mediapipe",
+    "computer-vision",
+    "react",
+    "pwa",
+    "offline",
+    "sports"
+  ],
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": ">=20.19"
   },
   "scripts": {
     "assets": "node scripts/prepare-assets.mjs",
