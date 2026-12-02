@@ -209,7 +209,15 @@ describe('SessionAnalyzer on a synthetic round', () => {
   it('recovers when the timeline jumps backwards (video seek)', () => {
     const routine = createSyntheticRoutine({ noise: 0 });
     const analyzer = new SessionAnalyzer();
-    for (let t = 0; t < 5000; t += 1000 / 60) analyzer.push(routine.frameAt(t));
-    expect(() => analyzer.push(routine.frameAt(100))).not.toThrow();
+    let before = 0;
+    for (let t = 0; t < 5000; t += 1000 / 60)
+      before += analyzer.push(routine.frameAt(t)).punches.length;
+    expect(before).toBeGreaterThan(0);
+    // Seek back to the start and play the same 5 s again: detection must work as before.
+    let after = analyzer.flush().length;
+    for (let t = 100; t < 5100; t += 1000 / 60)
+      after += analyzer.push(routine.frameAt(t)).punches.length;
+    after += analyzer.flush().length;
+    expect(after).toBeGreaterThanOrEqual(before - 1);
   });
 });

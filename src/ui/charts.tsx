@@ -1,3 +1,4 @@
+import { dec } from '../i18n/number';
 import {
   useLayoutEffect,
   useRef,
@@ -97,7 +98,7 @@ function ChartLegend() {
 // ── Punch rate: stacked columns per time bucket ────────────────────────────────
 
 export function RateChart({ buckets }: { buckets: readonly Bucket[] }) {
-  const { t: msg } = useI18n();
+  const { t: msg, locale } = useI18n();
   const [ref, width] = useWidth<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
   const innerW = Math.max(0, width - MARGIN.left - MARGIN.right);
@@ -216,7 +217,7 @@ export function RateChart({ buckets }: { buckets: readonly Bucket[] }) {
                 </td>
                 <td>{b.counts.lead}</td>
                 <td>{b.counts.rear}</td>
-                <td>{b.meanSpeed === null ? '—' : b.meanSpeed.toFixed(1)}</td>
+                <td>{b.meanSpeed === null ? '—' : dec(b.meanSpeed, 1, locale)}</td>
               </tr>
             ))}
           </tbody>
@@ -235,7 +236,7 @@ export function SpeedChart({
   punches: readonly PunchEvent[];
   durationMs: number;
 }) {
-  const { t: msg } = useI18n();
+  const { t: msg, locale } = useI18n();
   const [ref, width] = useWidth<HTMLDivElement>();
   const [hover, setHover] = useState<PunchEvent | null>(null);
   const innerW = Math.max(0, width - MARGIN.left - MARGIN.right);
@@ -308,7 +309,8 @@ export function SpeedChart({
           <Tooltip x={x(hover.t)} y={y(hover.peakSpeed) - 6}>
             <div className="tooltip__title">{msg.punch.name(hover.role, hover.kind)}</div>
             <div className="tooltip__row tabular">
-              {hover.peakSpeed.toFixed(1)} {msg.units.mps} · {msg.charts.at(formatClock(hover.t))}
+              {dec(hover.peakSpeed, 1, locale)} {msg.units.mps} ·{' '}
+              {msg.charts.at(formatClock(hover.t))}
             </div>
           </Tooltip>
         )}
@@ -328,7 +330,7 @@ export function SpeedChart({
               <tr key={p.id}>
                 <td>{formatClock(p.t)}</td>
                 <td>{msg.punch.name(p.role, p.kind)}</td>
-                <td>{p.peakSpeed.toFixed(1)}</td>
+                <td>{dec(p.peakSpeed, 1, locale)}</td>
               </tr>
             ))}
           </tbody>

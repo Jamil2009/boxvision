@@ -23,8 +23,23 @@ createRoot(root).render(
 // modules and hide changes.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {
-      // Unsupported context (http, private mode): the app still works online.
-    });
+    navigator.serviceWorker
+      .register(`./sw.js?v=${__BUILD_ID__}`)
+      .then(() => navigator.serviceWorker.ready)
+      .then((registration) => {
+        // The files this first visit loaded before the worker existed: hand them over so
+        // the app also opens offline after a single visit.
+        const urls = [
+          window.location.href,
+          ...performance
+            .getEntriesByType('resource')
+            .map((e) => e.name)
+            .filter((u) => u.startsWith(window.location.origin)),
+        ];
+        registration.active?.postMessage({ type: 'precache', urls });
+      })
+      .catch(() => {
+        // Unsupported context (http, private mode): the app still works online.
+      });
   });
 }

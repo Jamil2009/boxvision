@@ -1,3 +1,5 @@
+import { useFocusOnMount } from './useFocusOnMount';
+import { dec } from '../i18n/number';
 import {
   useEffect,
   useEffectEvent,
@@ -49,8 +51,6 @@ const CURRENT_SEC = 0.12;
 const sameVideo = (a: VideoIdentity, b: VideoIdentity): boolean =>
   a.name === b.name && Math.abs(a.durationSec - b.durationSec) < 0.05;
 
-const secs = (t: number): string => t.toFixed(2);
-
 /** requestVideoFrameCallback is typed as always present, but older Firefox lacks it. */
 const hasFrameCallback = (v: HTMLVideoElement): boolean =>
   'requestVideoFrameCallback' in (v as object);
@@ -60,8 +60,10 @@ const hasFrameCallback = (v: HTMLVideoElement): boolean =>
  * press the punch number at full extension; labels save on this device as you go.
  */
 export function Labeler({ file, url, onPickFile, onClose, lastRun, onAnalyze }: LabelerProps) {
-  const { t } = useI18n();
+  const titleRef = useFocusOnMount<HTMLHeadingElement>();
+  const { t, locale } = useI18n();
   const l = t.labeler;
+  const secs = (n: number): string => dec(n, 2, locale);
   const videoRef = useRef<HTMLVideoElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const importRef = useRef<HTMLInputElement>(null);
@@ -198,7 +200,9 @@ export function Labeler({ file, url, onPickFile, onClose, lastRun, onAnalyze }: 
   const onKey = useEffectEvent((e: KeyboardEvent): void => {
     if (!video) return;
     const target = e.target as HTMLElement | null;
-    if (target?.closest('input, select, textarea, [contenteditable="true"]')) return;
+    // Text fields keep their keys; the speed radios don't need digits or Delete.
+    if (target?.closest('select, textarea, [contenteditable="true"]')) return;
+    if (target instanceof HTMLInputElement && target.type !== 'radio') return;
     if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') {
       e.preventDefault();
       undo();
@@ -208,6 +212,7 @@ export function Labeler({ file, url, onPickFile, onClose, lastRun, onAnalyze }: 
     const digit = /^(?:Digit|Numpad)([1-6])$/.exec(e.code);
     if (digit || e.code === 'KeyX') {
       e.preventDefault();
+      if (e.repeat) return; // a held key is one mark, not one per auto-repeat
       mark(digit ? Number(digit[1] ?? 0) : null, !e.shiftKey);
       return;
     }
@@ -291,7 +296,7 @@ export function Labeler({ file, url, onPickFile, onClose, lastRun, onAnalyze }: 
     <article className="report labeler" aria-labelledby="labeler-title">
       <header className="report__head">
         <div>
-          <h1 id="labeler-title" className="report__title">
+          <h1 id="labeler-title" className="report__title" ref={titleRef} tabIndex={-1}>
             {l.title}
           </h1>
           {file ? (
@@ -466,6 +471,9 @@ export function Labeler({ file, url, onPickFile, onClose, lastRun, onAnalyze }: 
                   type="button"
                   className={`mark-pad__btn mark-pad__btn--${n === null ? 'any' : n % 2 ? 'lead' : 'rear'}`}
                   disabled={!video}
+                  aria-label={
+                    n === null ? l.anyPunch : `${n} · ${labelName({ t: 0, number: n, sure: true })}`
+                  }
                   title={n === null ? l.anyPunch : undefined}
                   onClick={(e) => {
                     mark(n, !(e.shiftKey || unsureNext));
@@ -492,13 +500,7 @@ export function Labeler({ file, url, onPickFile, onClose, lastRun, onAnalyze }: 
               <TrackRow name={l.labelsTrack}>
                 <div
                   className="timeline__track"
-                  role="slider"
-                  tabIndex={-1}
-                  aria-label={l.timeline}
-                  aria-valuemin={0}
-                  aria-valuemax={Number(duration.toFixed(2))}
-                  aria-valuenow={Number(time.toFixed(2))}
-                  aria-valuetext={`${secs(time)} ${t.units.sec}`}
+                  aria-hidden="true"
                   onPointerDown={scrub}
                   onPointerMove={scrub}
                 >

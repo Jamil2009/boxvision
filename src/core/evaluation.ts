@@ -40,24 +40,22 @@ const emptyMatrix = (): Record<PunchKind, Record<PunchKind, number>> => ({
 });
 
 /**
- * Greedy one-to-one matching in time order: each detection takes the nearest free sure label
- * within the tolerance, else an unsure one (counted neither way), else it is a false positive.
+ * One-to-one matching in time order: each detection takes the earliest free sure label within
+ * the tolerance, else an unsure one (counted neither way), else it is a false positive.
+ * Earliest-first (not nearest-first) gives the largest possible number of matches for points
+ * on a line: nearest-first can steal a label a later detection needed.
  */
 export function evaluate(
   detections: readonly Detection[],
   labels: readonly PunchLabel[],
   tol = MATCH_TOLERANCE_SEC,
 ): Evaluation {
-  const sure = labels.filter((l) => l.sure).map((l) => ({ l, used: false }));
-  const unsure = labels.filter((l) => !l.sure).map((l) => ({ l, used: false }));
-  const nearest = (pool: { l: PunchLabel; used: boolean }[], t: number) => {
-    let best: { l: PunchLabel; used: boolean } | null = null;
-    for (const c of pool) {
-      if (c.used || Math.abs(c.l.t - t) > tol) continue;
-      if (!best || Math.abs(c.l.t - t) < Math.abs(best.l.t - t)) best = c;
-    }
-    return best;
-  };
+  const byTime = [...labels].sort((a, b) => a.t - b.t);
+  const sure = byTime.filter((l) => l.sure).map((l) => ({ l, used: false }));
+  const unsure = byTime.filter((l) => !l.sure).map((l) => ({ l, used: false }));
+  // Labels arrive sorted by time, so the first free one in range is the earliest.
+  const nearest = (pool: { l: PunchLabel; used: boolean }[], t: number) =>
+    pool.find((c) => !c.used && Math.abs(c.l.t - t) <= tol) ?? null;
 
   let tp = 0;
   const extra: Detection[] = [];

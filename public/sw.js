@@ -3,16 +3,22 @@
  * with no signal). It caches only the app itself, never the athlete's data or video, which
  * don't go through the network at all.
  *
- * - Pages: network first, so a new version arrives as soon as there is a connection; the
- *   cached page is the fallback offline.
- * - Build assets (hashed names), pose models and the MediaPipe runtime: cache first. They are
- *   large (models 6–30 MB) and only change with their file name or with VERSION below.
+ * Two caches:
+ * - app: the page and the build's files. Named after the build (`?v=` on the script URL, set
+ *   by src/main.tsx), so each release starts clean and old files don't pile up.
+ * - models: pose models and the MediaPipe runtime (6–30 MB). Kept across releases; bump
+ *   MODELS_VERSION when those files change.
  *
- * Registered from src/main.tsx in production builds only.
+ * Pages are network-first with a short timeout (weak gym signal shouldn't mean a blank
+ * screen), everything else cache-first. Registered from src/main.tsx in production only.
  */
-const VERSION = 'v1';
-const CACHE = `boxvision-${VERSION}`;
-const CACHE_FIRST = /\/(assets|models|mediapipe|icons)\/|\.(svg|png|webmanifest)$/;
+const BUILD = new URL(self.location.href).searchParams.get('v') || 'dev';
+const APP_CACHE = `boxvision-app-${BUILD}`;
+const MODELS_VERSION = 'v1';
+const MODELS_CACHE = `boxvision-models-${MODELS_VERSION}`;
+const NETWORK_TIMEOUT_MS = 4000;
+const MODEL_PATH = /\/(models|mediapipe)\//;
+const APP_PATH = /\/(assets|icons)\/|\.(svg|png|webmanifest)$/;
 
 self.addEventListener('install', () => {
   self.skipWaiting();
@@ -22,9 +28,34 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
       for (const key of await caches.keys()) {
-        if (key.startsWith('boxvision-') && key !== CACHE) await caches.delete(key);
+        if (key.startsWith('boxvision-') && key !== APP_CACHE && key !== MODELS_CACHE) {
+          await caches.delete(key);
+        }
       }
       await self.clients.claim();
+    })(),
+  );
+});
+
+// The page lists the files it loaded before this worker took control, so the very first
+// visit is enough to work offline.
+self.addEventListener('message', (event) => {
+  const data = event.data;
+  if (!data || data.type !== 'precache' || !Array.isArray(data.urls)) return;
+  event.waitUntil(
+    (async () => {
+      const cache = await caches.open(APP_CACHE);
+      for (const raw of data.urls.slice(0, 50)) {
+        const url = new URL(raw, self.location.href);
+        if (url.origin !== self.location.origin || MODEL_PATH.test(url.pathname)) continue;
+        if (await cache.match(url.href, { ignoreVary: true })) continue;
+        try {
+          const response = await fetch(url.href);
+          if (isCacheable(response, url)) await cache.put(url.href, response);
+        } catch {
+          // Offline right now: it will be cached on its next successful fetch.
+        }
+      }
     })(),
   );
 });
@@ -36,30 +67,67 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (request.mode === 'navigate') {
-    event.respondWith(networkFirst(request));
-  } else if (CACHE_FIRST.test(url.pathname)) {
-    event.respondWith(cacheFirst(request));
+    event.respondWith(page(event));
+  } else if (MODEL_PATH.test(url.pathname)) {
+    event.respondWith(cacheFirst(event, MODELS_CACHE));
+  } else if (APP_PATH.test(url.pathname)) {
+    event.respondWith(cacheFirst(event, APP_CACHE));
   }
 });
 
-async function cacheFirst(request) {
-  const cache = await caches.open(CACHE);
-  const hit = await cache.match(request);
+/**
+ * Only real files are stored: a host that answers a missing asset with the HTML page (an
+ * SPA fallback) or a captive portal must not get its page cached as a script or a model.
+ */
+function isCacheable(response, url) {
+  if (!response.ok || response.type === 'opaque') return false;
+  const type = response.headers.get('content-type') || '';
+  const wantsHtml = url.pathname.endsWith('/') || url.pathname.endsWith('.html');
+  return wantsHtml || !type.includes('text/html');
+}
+
+async function cacheFirst(event, cacheName) {
+  const cache = await caches.open(cacheName);
+  // ignoreVary: a host's "Vary: Origin" would otherwise make the copy stored by the precache
+  // (a plain fetch) miss for the page's own module request (which carries an Origin).
+  const hit = await cache.match(event.request, { ignoreVary: true });
   if (hit) return hit;
-  const response = await fetch(request);
-  if (response.ok) await cache.put(request, response.clone());
+  const response = await fetch(event.request);
+  if (isCacheable(response, new URL(event.request.url))) {
+    // Not awaited before answering: the page gets the response while the copy is stored. A
+    // full disk only loses the copy, never the response.
+    event.waitUntil(cache.put(event.request, response.clone()).catch(() => {}));
+  }
   return response;
 }
 
-async function networkFirst(request) {
-  const cache = await caches.open(CACHE);
+async function page(event) {
+  const cache = await caches.open(APP_CACHE);
   try {
-    const response = await fetch(request);
-    if (response.ok) await cache.put('./', response.clone());
+    const response = await Promise.race([
+      fetch(event.request),
+      new Promise((_, reject) => {
+        setTimeout(() => reject(new Error('timeout')), NETWORK_TIMEOUT_MS);
+      }),
+    ]);
+    const type = response.headers.get('content-type') || '';
+    if (response.ok && type.includes('text/html')) {
+      // A redirected response can't be replayed for a navigation; store a plain copy.
+      const copy = response.redirected
+        ? new Response(await response.clone().blob(), {
+            status: response.status,
+            headers: response.headers,
+          })
+        : response.clone();
+      event.waitUntil(cache.put('./', copy).catch(() => {}));
+    }
     return response;
   } catch (err) {
-    const page = await cache.match('./');
-    if (page) return page;
-    throw err;
+    const cached = await cache.match('./', { ignoreVary: true });
+    if (cached) return cached;
+    // Timed out with nothing cached yet: wait for the network after all.
+    return fetch(event.request).catch(() => {
+      throw err;
+    });
   }
 }

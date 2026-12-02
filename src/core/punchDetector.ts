@@ -134,9 +134,24 @@ export class PunchDetector {
     const a = this.active;
     this.reset();
     if (!a) return null;
+    const punch = this.toPunch(a);
+    return this.qualifies(a, punch) ? punch : null;
+  }
+
+  /**
+   * The one rule for "this was a punch", whether it ended by retracting or by the arm
+   * leaving view: pronounced, fast, far enough and quick enough. A slow reach that happens
+   * to lose tracking is still a reach.
+   */
+  private qualifies(a: ActivePunch, punch: DetectedPunch): boolean {
     const gain = a.maxExt - a.baseline;
-    if (gain < this.config.minGain || a.maxExt < this.config.minExtension) return null;
-    return this.toPunch(a);
+    const riseSec = Math.max((a.maxExtT - a.startT) / 1000, 1e-3);
+    return (
+      gain >= this.config.minGain &&
+      gain / riseSec >= this.config.minRiseRate &&
+      a.maxExt >= this.config.minExtension &&
+      punch.peakSpeed >= this.config.minPeakSpeed
+    );
   }
 
   push(s: ArmSample): DetectedPunch | null {
@@ -193,15 +208,8 @@ export class PunchDetector {
     // Restart the baseline from here so a double jab needs a real second extension.
     this.history = [{ t: s.t, ext: s.extension }];
 
-    const gain = a.maxExt - a.baseline;
-    const riseSec = Math.max((a.maxExtT - a.startT) / 1000, 1e-3);
     const punch = this.toPunch(a);
-    const isPunch =
-      gain >= this.config.minGain &&
-      gain / riseSec >= this.config.minRiseRate &&
-      a.maxExt >= this.config.minExtension &&
-      punch.peakSpeed >= this.config.minPeakSpeed;
-    return isPunch ? punch : null;
+    return this.qualifies(a, punch) ? punch : null;
   }
 
   private toPunch(a: ActivePunch): DetectedPunch {

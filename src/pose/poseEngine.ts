@@ -5,13 +5,7 @@ import {
 } from '@mediapipe/tasks-vision';
 import type { PoseFrame } from '../core/types';
 
-export type ModelVariant = 'lite' | 'full' | 'heavy';
-
-export const MODEL_INFO: Record<ModelVariant, { label: string; sizeMb: number }> = {
-  lite: { label: 'Lite', sizeMb: 6 },
-  full: { label: 'Full', sizeMb: 9 },
-  heavy: { label: 'Heavy', sizeMb: 31 },
-};
+import type { ModelVariant } from './models';
 
 /** Resolves a path in `public/` against the page, so the build works from any sub-path. */
 const asset = (path: string): string => new URL(path, document.baseURI).href;

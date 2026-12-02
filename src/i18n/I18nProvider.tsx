@@ -8,6 +8,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     // Screen readers, hyphenation and CJK font selection all key off <html lang>.
     document.documentElement.lang = MESSAGES[locale].meta.lang;
+    document.title = MESSAGES[locale].meta.title;
   }, [locale]);
 
   const value = useMemo(

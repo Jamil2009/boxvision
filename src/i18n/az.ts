@@ -1,3 +1,4 @@
+import { dec } from './number';
 import type { RoundFocus } from '../core/programs';
 import type { HandRole, PunchKind } from '../core/types';
 import type { Messages } from './en';
@@ -6,7 +7,7 @@ const KIND = { straight: 'Düz zərbə', hook: 'Yan zərbə', uppercut: 'Aperkot
 const ROLE = { lead: 'Qabaq', rear: 'Arxa' };
 
 export const az: Messages = {
-  meta: { lang: 'az-AZ', name: 'Azərbaycanca' },
+  meta: { lang: 'az-AZ', name: 'Azərbaycanca', title: 'BoxVision — cihazda boks təhlili' },
   app: {
     onDevice: 'Cihazda',
     privacy: ' · video brauzerdən çıxmır',
@@ -80,7 +81,7 @@ export const az: Messages = {
     punches: 'Zərbələr',
     perMinute: 'Dəqiqədə',
     peakSpeed: 'Maks. sürət',
-    guardDrops: 'Müdafiə endirildi',
+    guardDrops: 'Müdafiə endirmələri',
     recent: 'Son zərbələr',
     emptyRunning: 'Zərbə vurun — burada görünəcək.',
     emptyIdle: 'Zərbələri saymaq üçün raundu başladın.',
@@ -113,11 +114,12 @@ export const az: Messages = {
     voiceAuto: 'Avtomatik (kişi)',
     voiceTest: 'Səsi yoxla',
     voiceNone: 'Bu cihazda bu dil üçün səs yoxdur: yalnız siqnal və ekran.',
-    voiceHint: 'Ən təbii səslər Microsoft Edge brauzerindəki “Natural” səslərdir.',
+    voiceHint:
+      'Ən təbii səslər Microsoft Edge brauzerindəki “Natural” səslərdir; onları Microsoft internet vasitəsilə sintez edir.',
   },
   coach: {
     throw: 'Vur',
-    hit: (ms: number) => `Düzgün · ${(ms / 1000).toFixed(2)} san`,
+    hit: (ms: number) => `Düzgün · ${dec(ms / 1000, 2, 'az')} san`,
     partial: 'Tam deyil',
     miss: 'Buraxıldı',
     getReady: 'Hazırlaşın…',
@@ -127,10 +129,10 @@ export const az: Messages = {
     skipped: (n: number) => `${n} video kadr buraxıldı`,
     newRound: 'Yeni raund',
     overview: 'Ümumi baxış',
-    heroLabel: (perMinute: number) => `zərbə · dəqiqədə ${perMinute}`,
+    heroLabel: (_total: number, perMinute: number) => `zərbə · dəqiqədə ${perMinute}`,
     peakSpeed: 'Maks. sürət',
     meanSpeed: 'Orta sürət',
-    guardDrops: 'Müdafiə endirildi',
+    guardDrops: 'Müdafiə endirmələri',
     dropsByHand: (lead: number, rear: number) => `qabaq ${lead} · arxa ${rear}`,
     fatigue: 'Sürət: son və əvvəl',
     fatigueNeeds: (n: number) => `Ən azı ${n} zərbə lazımdır`,
@@ -206,7 +208,7 @@ export const az: Messages = {
     punches: 'Zərbələr',
     pace: 'Dəq-də',
     peak: 'Maks., m/s',
-    drops: 'Müdafiə',
+    drops: 'Müdafiə endirmələri',
     coach: 'Məşqçi',
     remove: 'Sil',
     removeLabel: (date: string) => `${date} tarixli raundu sil`,
@@ -287,7 +289,7 @@ export const az: Messages = {
     needFull: 'iki tam raund lazımdır',
     round: 'Raund',
     best: 'ən yaxşı',
-    partial: (time: string) => `${time}-da dayandırılıb`,
+    partial: (time: string) => `dayandırılıb: ${time}`,
     vsLast: (pct: number, up: boolean, when: string) =>
       `Temp əvvəlki raunddan ${pct}% ${up ? 'yüksəkdir' : 'aşağıdır'} (${when})`,
     sameAsLast: (when: string) => `Temp əvvəlki raunddakı kimidir (${when})`,
@@ -324,7 +326,7 @@ export const az: Messages = {
     keys: [
       {
         key: '1 – 6',
-        text: 'Nömrəyə görə zərbə: 1 jeb, 2 kross, 3–4 yan zərbələr, 5–6 aperkotlar',
+        text: 'Nömrəyə görə zərbə: 1 cəb, 2 kross, 3–4 yan zərbələr, 5–6 aperkotlar',
       },
       { key: 'X', text: 'Zərbə, əl bəlli deyil' },
       { key: 'Shift', text: '+ düymə: şübhəli, qiymətləndirmədə nəzərə alınmır' },
@@ -361,7 +363,7 @@ export const az: Messages = {
     precision: 'Düzgün aşkarlamalar',
     hand: 'Əl düzgün',
     type: 'Növ düzgün',
-    of: (a: number, b: number) => `${b}-dən ${a}`,
+    of: (a: number, b: number) => `${a} / ${b}`,
     noData: 'işarələnməyib',
     missed: 'Buraxılanlar',
     extra: 'Artıqlar',
@@ -381,6 +383,9 @@ export const az: Messages = {
     imported: (rounds: number, videos: number) =>
       `Əlavə edildi: ${rounds} raund${videos > 0 ? `, ${videos} videonun işarələri` : ''}.`,
     nothingNew: 'Bu fayldakı hər şey artıq buradadır.',
+    storageFull:
+      'Brauzer məlumatı saxlamağa icazə vermədi (yaddaş dolub və ya gizli rejim). Heç nə daimi dəyişdirilmədi.',
+    skipped: (n: number) => `${n} raund yerləşmədi: tarixçə doludur.`,
     notBackup: 'Bu, BoxVision ehtiyat nüsxə faylı deyil.',
   },
   guide: {

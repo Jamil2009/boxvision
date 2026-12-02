@@ -1,3 +1,4 @@
+import { dec } from '../i18n/number';
 import type { Phase, Snapshot, SourceKind } from '../app/controller';
 import { programDurationSec, type Program } from '../core/programs';
 import type { HandRole } from '../core/types';
@@ -44,7 +45,7 @@ export function LivePanel({
   onGuide,
   onToggleRound,
 }: LivePanelProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const running = phase === 'running';
   const { punches, drops, elapsedMs } = snapshot;
   const peak = punches.length > 0 ? Math.max(...punches.map((p) => p.peakSpeed)) : null;
@@ -85,6 +86,7 @@ export function LivePanel({
           ))}
         </div>
         <button
+          id="round-toggle"
           type="button"
           className={`btn btn--lg btn--block ${running ? 'btn--stop' : 'btn--primary'}`}
           disabled={!running && !canStart}
@@ -136,7 +138,11 @@ export function LivePanel({
             value={perMinute ?? '—'}
             note={target === null ? undefined : t.programs.target(target)}
           />
-          <StatTile label={t.panel.peakSpeed} value={formatSpeed(peak)} unit={t.units.mps} />
+          <StatTile
+            label={t.panel.peakSpeed}
+            value={formatSpeed(peak, locale)}
+            unit={t.units.mps}
+          />
           <StatTile label={t.panel.guardDrops} value={drops.length} />
         </div>
         <HandSplit counts={counts} />
@@ -156,7 +162,7 @@ export function LivePanel({
                   {t.punch.name(p.role, p.kind)}
                 </span>
                 <span className="tabular">
-                  {p.peakSpeed.toFixed(1)} {t.units.mps}
+                  {dec(p.peakSpeed, 1, locale)} {t.units.mps}
                 </span>
               </li>
             ))}

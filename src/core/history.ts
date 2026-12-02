@@ -24,7 +24,8 @@ export interface HistoryEntry {
 
 /** Rounds shorter than this (or with no punches) are tests, not training, and aren't saved. */
 export const MIN_SAVED_ROUND_MS = 10_000;
-export const MAX_HISTORY = 200;
+/** About a year of daily three-round sessions; ~350 bytes each, well within storage. */
+export const MAX_HISTORY = 1000;
 
 export function buildEntry(input: {
   startedAt: Date;
@@ -60,9 +61,67 @@ export function buildEntry(input: {
 }
 
 const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
-const numOrNull = (v: unknown): v is number | null => v === null || num(v);
 
-/** Parses stored history, silently dropping anything malformed (old versions, manual edits). */
+const inRange = (v: unknown, lo: number, hi: number): v is number => num(v) && v >= lo && v <= hi;
+const optRange = (v: unknown, lo: number, hi: number): v is number | null =>
+  v === null || inRange(v, lo, hi);
+
+/**
+ * Rebuilds one stored or imported round field by field: unknown fields are dropped, and values
+ * outside what a person can do are rejected, because history feeds the pace targets (a forged
+ * 9000 punches per minute must not move them).
+ */
+function cleanEntry(e: unknown): HistoryEntry | null {
+  if (typeof e !== 'object' || e === null) return null;
+  const r = e as Record<string, unknown>;
+  const d = r.drill as Record<string, unknown> | null | undefined;
+  if (
+    typeof r.id !== 'string' ||
+    r.id.length > 100 ||
+    typeof r.startedAt !== 'string' ||
+    Number.isNaN(Date.parse(r.startedAt)) ||
+    (r.source !== 'camera' && r.source !== 'file') ||
+    !inRange(r.durationMs, 0, 4 * 3600_000) ||
+    !inRange(r.total, 0, 20_000) ||
+    !inRange(r.perMinute, 0, 400) ||
+    !optRange(r.peakSpeed, 0, 30) ||
+    !optRange(r.meanSpeed, 0, 30) ||
+    !inRange(r.guardDrops, 0, 20_000) ||
+    !(
+      r.topCombo === null ||
+      (typeof r.topCombo === 'string' && /^[1-6](-[1-6]){0,9}$/.test(r.topCombo))
+    )
+  ) {
+    return null;
+  }
+  let drill: HistoryEntry['drill'] = null;
+  if (d !== null && d !== undefined) {
+    if (
+      typeof d !== 'object' ||
+      !inRange(d.called, 0, 20_000) ||
+      !inRange(d.accuracy, 0, 1) ||
+      !optRange(d.meanReactionMs, 0, 10_000)
+    ) {
+      return null;
+    }
+    drill = { called: d.called, accuracy: d.accuracy, meanReactionMs: d.meanReactionMs };
+  }
+  return {
+    id: r.id,
+    startedAt: r.startedAt,
+    source: r.source,
+    durationMs: r.durationMs,
+    total: r.total,
+    perMinute: r.perMinute,
+    peakSpeed: r.peakSpeed,
+    meanSpeed: r.meanSpeed,
+    guardDrops: r.guardDrops,
+    topCombo: r.topCombo,
+    drill,
+  };
+}
+
+/** Parses stored or imported history, dropping anything malformed or implausible. */
 export function parseHistory(raw: string | null): HistoryEntry[] {
   if (!raw) return [];
   let data: unknown;
@@ -72,28 +131,9 @@ export function parseHistory(raw: string | null): HistoryEntry[] {
     return [];
   }
   if (!Array.isArray(data)) return [];
-  return data.filter((e): e is HistoryEntry => {
-    if (typeof e !== 'object' || e === null) return false;
-    const r = e as Record<string, unknown>;
-    const drill = r.drill as Record<string, unknown> | null | undefined;
-    return (
-      typeof r.id === 'string' &&
-      typeof r.startedAt === 'string' &&
-      !Number.isNaN(Date.parse(r.startedAt)) &&
-      (r.source === 'camera' || r.source === 'file') &&
-      num(r.durationMs) &&
-      num(r.total) &&
-      num(r.perMinute) &&
-      numOrNull(r.peakSpeed) &&
-      numOrNull(r.meanSpeed) &&
-      num(r.guardDrops) &&
-      (r.topCombo === null || typeof r.topCombo === 'string') &&
-      (drill === null ||
-        (typeof drill === 'object' &&
-          num(drill.called) &&
-          num(drill.accuracy) &&
-          numOrNull(drill.meanReactionMs)))
-    );
+  return data.flatMap((e) => {
+    const clean = cleanEntry(e);
+    return clean ? [clean] : [];
   });
 }
 
@@ -154,7 +194,10 @@ export interface WeekSummary {
 
 export function weekSummary(entries: readonly HistoryEntry[], now: Date): WeekSummary {
   const weekStart = startOfWeek(now).getTime();
-  const lastWeekStart = weekStart - 7 * 24 * 3600 * 1000;
+  // Calendar arithmetic, not 7 × 24 h: a week with a clock change is 167 or 169 hours long.
+  const lastWeek = new Date(weekStart);
+  lastWeek.setDate(lastWeek.getDate() - 7);
+  const lastWeekStart = lastWeek.getTime();
   let rounds = 0;
   let punches = 0;
   let ms = 0;

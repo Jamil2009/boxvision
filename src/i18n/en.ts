@@ -1,3 +1,4 @@
+import { dec } from './number';
 import { plural } from './plural';
 import type { RoundFocus } from '../core/programs';
 import type { HandRole, PunchKind } from '../core/types';
@@ -14,6 +15,7 @@ export const en = {
     /** BCP 47 tag for speech synthesis and Intl. */
     lang: 'en-US',
     name: 'English',
+    title: 'BoxVision — on-device boxing analysis',
   },
   app: {
     onDevice: 'On-device',
@@ -89,7 +91,7 @@ export const en = {
     emptyRunning: 'Throw a punch — it will appear here.',
     emptyIdle: 'Start a round to log punches.',
     splitLabel: (lead: number, rear: number) =>
-      `Lead hand ${lead} punches, rear hand ${rear} punches`,
+      `Lead hand ${plural('en', lead, { one: '# punch', other: '# punches' })}, rear hand ${plural('en', rear, { one: '# punch', other: '# punches' })}`,
   },
   settings: {
     title: 'Settings',
@@ -118,11 +120,12 @@ export const en = {
     voiceAuto: 'Automatic (male)',
     voiceTest: 'Test voice',
     voiceNone: 'No voice for this language on this device: tones and screen only.',
-    voiceHint: 'The most natural voices are the “Natural” ones in Microsoft Edge.',
+    voiceHint:
+      'The most natural voices are the “Natural” ones in Microsoft Edge; they are synthesized online by Microsoft.',
   },
   coach: {
     throw: 'Throw',
-    hit: (ms: number) => `Hit · ${(ms / 1000).toFixed(2)} s`,
+    hit: (ms: number) => `Hit · ${dec(ms / 1000, 2)} s`,
     partial: 'Not quite',
     miss: 'Missed',
     getReady: 'Get ready…',
@@ -133,7 +136,8 @@ export const en = {
       plural('en', n, { one: '# video frame skipped', other: '# video frames skipped' }),
     newRound: 'New round',
     overview: 'Overview',
-    heroLabel: (perMinute: number) => `punches · ${perMinute} per minute`,
+    heroLabel: (total: number, perMinute: number) =>
+      `${plural('en', total, { one: 'punch', other: 'punches' })} · ${perMinute} per minute`,
     peakSpeed: 'Peak speed',
     meanSpeed: 'Mean speed',
     guardDrops: 'Guard drops',
@@ -187,7 +191,7 @@ export const en = {
   history: {
     title: 'Training history',
     subtitle: 'Rounds are saved on this device only.',
-    empty: 'No rounds yet. Finish a camera round or analyse a video and it will appear here.',
+    empty: 'No rounds yet. Finish a camera round or analyze a video and it will appear here.',
     weekTitle: 'This week',
     weekRounds: 'Rounds',
     weekPunches: 'Punches',
@@ -278,7 +282,8 @@ export const en = {
     startRound: (i: number) => `Start round ${i}`,
     plan: (rounds: number, round: string, rest: string) =>
       `${rounds} × ${round} rounds, ${rest} rest · bell and 10-second clapper`,
-    reportTitle: (n: number) => `Workout · ${n} rounds`,
+    reportTitle: (n: number) =>
+      `Workout · ${plural('en', n, { one: '# round', other: '# rounds' })}`,
     roundsOf: (done: number, total: number) => `${done} of ${total} rounds`,
     cardTitle: 'Round by round',
     cardSubtitle: 'How your output held up from the first bell to the last',
@@ -296,7 +301,7 @@ export const en = {
     sameAsLast: (when: string) => `Same pace as your last round (${when})`,
   },
   labeler: {
-    title: 'Punch labelling',
+    title: 'Punch labeling',
     subtitle: 'Mark every punch by hand to measure how accurate the counter is.',
     chooseVideo: 'Choose video',
     changeVideo: 'Another video',
@@ -305,7 +310,7 @@ export const en = {
     analyze: 'Analyze this video',
     emptyTitle: 'Label a video, then compare',
     emptyText:
-      'Open a training video, play it slowly and press a key the moment each punch reaches full extension. Then analyse the same video: the report shows which punches the counter found, missed or invented. Labels are saved on this device.',
+      'Open a training video, play it slowly and press a key the moment each punch reaches full extension. Then analyze the same video: the report shows which punches the counter found, missed or invented. Labels are saved on this device.',
     play: 'Play',
     pause: 'Pause',
     prevFrame: 'Previous frame',
@@ -334,7 +339,7 @@ export const en = {
       { key: 'Space', text: 'Play / pause' },
       { key: 'Ctrl Z', text: 'Undo' },
     ],
-    sureCount: (n: number) => plural('en', n, { one: 'punch labelled', other: 'punches labelled' }),
+    sureCount: (n: number) => plural('en', n, { one: 'punch labeled', other: 'punches labeled' }),
     unsureCount: (n: number) => plural('en', n, { one: 'unsure moment', other: 'unsure moments' }),
     vsDetector: (found: number, total: number, extra: number) =>
       `Last analysis of this video: found ${found} of ${total}, ${extra} extra.`,
@@ -357,18 +362,18 @@ export const en = {
   check: {
     title: 'Accuracy against your labels',
     subtitle: (labels: number, unsure: number) =>
-      `${plural('en', labels, { one: '# labelled punch', other: '# labelled punches' })}${unsure > 0 ? `, ${unsure} unsure` : ''} · a detection within ±0.18 s counts`,
+      `${plural('en', labels, { one: '# labeled punch', other: '# labeled punches' })}${unsure > 0 ? `, ${unsure} unsure` : ''} · a detection within ±0.18 s counts`,
     found: 'Punches found',
     precision: 'Detections correct',
     hand: 'Hand correct',
     type: 'Type correct',
     of: (a: number, b: number) => `${a} of ${b}`,
-    noData: 'not labelled',
+    noData: 'not labeled',
     missed: 'Missed',
     extra: 'Extra',
     none: 'none',
-    matrixTitle: 'Punch type: labelled (rows) vs detected (columns)',
-    labelled: 'Labelled',
+    matrixTitle: 'Punch type: labeled (rows) vs detected (columns)',
+    labelled: 'Labeled',
     hint: 'Label this video by hand to see how accurate the counter is on it.',
     labelIt: 'Label this video',
   },
@@ -383,6 +388,13 @@ export const en = {
     imported: (rounds: number, videos: number) =>
       `Added ${plural('en', rounds, { one: '# round', other: '# rounds' })}${videos > 0 ? ` and labels for ${plural('en', videos, { one: '# video', other: '# videos' })}` : ''}.`,
     nothingNew: 'Everything in this file is already here.',
+    storageFull:
+      'This browser refused to save the data (storage full or private mode). Nothing was changed permanently.',
+    skipped: (n: number) =>
+      plural('en', n, {
+        one: '# older round did not fit: history is full.',
+        other: '# older rounds did not fit: history is full.',
+      }),
     notBackup: 'This is not a BoxVision backup file.',
   },
   guide: {

@@ -106,10 +106,31 @@ describe('PunchDetector', () => {
     expect(d.finish()).toBeNull();
   });
 
-  it('can be reset mid-punch', () => {
+  it('can be reset mid-punch, and the rest of that punch then counts for nothing', () => {
     const d = new PunchDetector();
-    feed(d, (t) => (t < 100 ? 0.4 : 0.9), 120);
+    const ramp = (t: number) => (t < 100 ? 0.4 : Math.min(0.95, 0.4 + (t - 100) / 200));
+    feed(d, ramp, 300);
+    expect(d.isActive).toBe(true);
     d.reset();
     expect(d.isActive).toBe(false);
+    // The arm now only comes back: no punch may be completed from the discarded state.
+    const back = [];
+    for (let t = 320; t <= 600; t += 1000 / 60) {
+      const p = d.push(sample(t, 0.95 - (t - 320) / 400, 0.5));
+      if (p) back.push(p);
+    }
+    expect(back).toHaveLength(0);
+  });
+
+  it('keeps a fast punch, but not a slow reach, when the arm is lost at the peak', () => {
+    const jab = new PunchDetector();
+    feed(jab, (t) => (t < 100 ? 0.45 : Math.min(0.95, 0.45 + (t - 100) / 250)), 240);
+    expect(jab.finish()).not.toBeNull();
+
+    // 0.62 → 0.74 over ~470 ms: 0.26 per second, well under the 0.6/s a punch needs.
+    const reach = new PunchDetector();
+    feed(reach, (t) => (t < 100 ? 0.62 : Math.min(0.74, 0.62 + ((t - 100) / 470) * 0.12)), 580);
+    expect(reach.isActive).toBe(true); // it was being tracked as a possible punch…
+    expect(reach.finish()).toBeNull(); // …and is rejected for its speed, not ignored
   });
 });

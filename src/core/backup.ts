@@ -8,7 +8,10 @@
  * mainland China, where many foreign services are unreachable.
  */
 import { addEntry, MAX_HISTORY, parseHistory, type HistoryEntry } from './history';
-import { parseLabelFile, type LabelFile } from './labels';
+import { parseLabelFile, videoKey, type LabelFile } from './labels';
+
+/** Larger files are refused before parsing: a real backup is a few hundred kilobytes. */
+export const MAX_BACKUP_BYTES = 5 * 1024 * 1024;
 
 export interface BackupFile {
   format: 'boxvision.backup';
@@ -44,11 +47,16 @@ export function parseBackup(raw: string): BackupFile | null {
   if (typeof data !== 'object' || data === null) return null;
   const d = data as Record<string, unknown>;
   if (d.format !== 'boxvision.backup' || !Array.isArray(d.history)) return null;
-  const labels: Record<string, LabelFile> = {};
+  const labels: Record<string, LabelFile> = Object.create(null) as Record<string, LabelFile>;
   if (typeof d.labels === 'object' && d.labels !== null) {
-    for (const [key, value] of Object.entries(d.labels as Record<string, unknown>)) {
+    for (const value of Object.values(d.labels as Record<string, unknown>)) {
       const file = parseLabelFile(JSON.stringify(value));
-      if (file) labels[key] = file;
+      // The key is recomputed from the file's own video: a file can't overwrite the labels
+      // of some other video by naming its key.
+      if (file) {
+        const { name, sizeBytes, durationSec } = file.video;
+        labels[videoKey(name, sizeBytes, durationSec)] = file;
+      }
     }
   }
   return {
@@ -65,6 +73,8 @@ export interface MergeResult {
   labels: Record<string, LabelFile>;
   /** Rounds this device didn't have. */
   roundsAdded: number;
+  /** New rounds left out because history is full (the device's own rounds are never dropped). */
+  roundsSkipped: number;
   /** Videos whose labels were new here, or newer in the file. */
   videosUpdated: number;
 }
@@ -78,21 +88,35 @@ export function mergeBackup(
   labels: Readonly<Record<string, LabelFile>>,
   incoming: BackupFile,
 ): MergeResult {
-  const mine = new Set(history.map((e) => e.id));
+  const seen = new Set(history.map((e) => e.id));
+  const fresh: HistoryEntry[] = [];
+  for (const e of incoming.history) {
+    if (seen.has(e.id)) continue;
+    seen.add(e.id);
+    fresh.push(e);
+  }
+  // History has a cap. The device's own rounds always stay; new rounds fill the free room,
+  // newest first, and the rest are reported as skipped rather than silently pushing out
+  // what the athlete already had.
+  fresh.sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt));
+  const room = Math.max(0, MAX_HISTORY - history.length);
+  const added = fresh.slice(0, room);
   let merged = [...history];
-  for (const e of incoming.history) if (!mine.has(e.id)) merged = addEntry(merged, e);
-  merged = merged.slice(0, MAX_HISTORY);
-  // The list is capped: a round from the file that fell off the end wasn't really added.
-  const roundsAdded = merged.filter((e) => !mine.has(e.id)).length;
+  for (const e of added) merged = addEntry(merged, e);
+  const roundsAdded = added.length;
+  const roundsSkipped = fresh.length - added.length;
 
   const outLabels: Record<string, LabelFile> = { ...labels };
   let videosUpdated = 0;
+  const now = Date.now();
+  // An edit time in the future would win every later merge; count it as "now".
+  const editedAt = (f: LabelFile): number => Math.min(Date.parse(f.updatedAt) || 0, now);
   for (const [key, file] of Object.entries(incoming.labels)) {
     const current = outLabels[key];
-    if (!current || Date.parse(file.updatedAt) > Date.parse(current.updatedAt)) {
+    if (!current || editedAt(file) > editedAt(current)) {
       outLabels[key] = file;
       videosUpdated++;
     }
   }
-  return { history: merged, labels: outLabels, roundsAdded, videosUpdated };
+  return { history: merged, labels: outLabels, roundsAdded, roundsSkipped, videosUpdated };
 }

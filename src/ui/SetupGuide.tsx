@@ -79,13 +79,12 @@ export function SetupGuide({ open, finishLabel, onFinish, onClose }: SetupGuideP
           ))}
         </ul>
 
-        <div className="guide__dots" role="tablist" aria-label={g.stepsLabel}>
+        <div className="guide__dots" role="group" aria-label={g.stepsLabel}>
           {g.steps.map((s, i) => (
             <button
               key={i}
               type="button"
-              role="tab"
-              aria-selected={i === step}
+              aria-current={i === step ? 'step' : undefined}
               aria-label={g.stepLabel(i + 1, s.title)}
               className="guide__dot"
               onClick={() => {
@@ -111,17 +110,16 @@ export function SetupGuide({ open, finishLabel, onFinish, onClose }: SetupGuideP
             <button type="button" className="btn btn--secondary btn--sm" onClick={onClose}>
               {g.close}
             </button>
-            {step > 0 && (
-              <button
-                type="button"
-                className="btn btn--secondary btn--sm"
-                onClick={() => {
-                  setStep(step - 1);
-                }}
-              >
-                {g.back}
-              </button>
-            )}
+            <button
+              type="button"
+              className="btn btn--secondary btn--sm"
+              disabled={step === 0}
+              onClick={() => {
+                setStep(step - 1);
+              }}
+            >
+              {g.back}
+            </button>
             {last ? (
               <button type="button" className="btn btn--primary btn--sm" onClick={finish}>
                 {finishLabel}

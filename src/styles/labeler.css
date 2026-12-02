@@ -505,7 +505,7 @@
 }
 
 .label-chip--rear.label-chip--unsure {
-  color: var(--rear);
+  color: color-mix(in srgb, var(--rear) 88%, #fff);
 }
 
 .badge--warning {

@@ -1,3 +1,4 @@
+import { dec } from './number';
 import type { RoundFocus } from '../core/programs';
 import type { HandRole, PunchKind } from '../core/types';
 import type { Messages } from './en';
@@ -9,7 +10,7 @@ const ROLE = { lead: 'Передняя', rear: 'Задняя' };
 const ROLE_GEN = { lead: 'передней', rear: 'задней' };
 
 export const ru: Messages = {
-  meta: { lang: 'ru-RU', name: 'Русский' },
+  meta: { lang: 'ru-RU', name: 'Русский', title: 'BoxVision — анализ бокса на устройстве' },
   app: {
     onDevice: 'На устройстве',
     privacy: ' · видео не покидает браузер',
@@ -52,7 +53,7 @@ export const ru: Messages = {
       'Нужен хороший свет; видео 60 fps лучше ловит быстрые удары.',
     ],
     useCamera: 'Включить камеру',
-    analyzeVideo: 'Разобрать видео',
+    analyzeVideo: 'Анализировать видео',
     tryDemo: 'Демо',
     loadingModel: 'Загружаю модель позы…',
     modelFailed: (msg: string) => `Не удалось загрузить модель позы: ${msg}`,
@@ -70,7 +71,7 @@ export const ru: Messages = {
     input: 'Источник',
     inputLabel: 'Источник видео',
     guide: 'Как поставить камеру',
-    start: { camera: 'Начать раунд', file: 'Разобрать видео', demo: 'Демо-раунд' },
+    start: { camera: 'Начать раунд', file: 'Анализировать видео', demo: 'Демо-раунд' },
     stop: 'Остановить',
     space: 'Пробел',
     thisRound: 'Этот раунд',
@@ -79,7 +80,7 @@ export const ru: Messages = {
     punches: 'Удары',
     perMinute: 'В минуту',
     peakSpeed: 'Пик скорости',
-    guardDrops: 'Опущенная защита',
+    guardDrops: 'Опускания защиты',
     recent: 'Последние удары',
     emptyRunning: 'Нанесите удар — он появится здесь.',
     emptyIdle: 'Начните раунд, чтобы считать удары.',
@@ -89,8 +90,8 @@ export const ru: Messages = {
   settings: {
     title: 'Настройки',
     stance: 'Стойка',
-    orthodox: 'Правосторонняя',
-    southpaw: 'Левосторонняя',
+    orthodox: 'Левосторонняя',
+    southpaw: 'Правосторонняя',
     sensitivity: 'Чувствительность',
     low: 'Низкая',
     medium: 'Средняя',
@@ -113,11 +114,12 @@ export const ru: Messages = {
     voiceAuto: 'Автоматически (мужской)',
     voiceTest: 'Проверить голос',
     voiceNone: 'На устройстве нет голоса для этого языка: только сигнал и экран.',
-    voiceHint: 'Самые живые голоса — «Natural» в браузере Microsoft Edge.',
+    voiceHint:
+      'Самые живые голоса — «Natural» в браузере Microsoft Edge; их синтезирует Microsoft через интернет.',
   },
   coach: {
     throw: 'Бей',
-    hit: (ms: number) => `Есть · ${(ms / 1000).toFixed(2)} с`,
+    hit: (ms: number) => `Есть · ${dec(ms / 1000, 2, 'ru')} с`,
     partial: 'Не совсем',
     miss: 'Мимо',
     getReady: 'Приготовьтесь…',
@@ -133,15 +135,17 @@ export const ru: Messages = {
       }),
     newRound: 'Новый раунд',
     overview: 'Обзор',
-    heroLabel: (perMinute: number) => `ударов · ${perMinute} в минуту`,
+    heroLabel: (total: number, perMinute: number) =>
+      `${plural('ru', total, { one: 'удар', few: 'удара', many: 'ударов', other: 'удара' })} · ${perMinute} в минуту`,
     peakSpeed: 'Пик скорости',
     meanSpeed: 'Средняя скорость',
-    guardDrops: 'Опущенная защита',
+    guardDrops: 'Опускания защиты',
     dropsByHand: (lead: number, rear: number) => `передняя ${lead} · задняя ${rear}`,
-    fatigue: 'Скорость: конец vs начало',
+    fatigue: 'Скорость: конец к началу',
     fatigueNeeds: (n: number) => `Нужно от ${n} ударов`,
     rateTitle: 'Темп',
-    rateSubtitle: (sec: number) => `Ударов за ${sec} секунд`,
+    rateSubtitle: (sec: number) =>
+      `Ударов за ${plural('ru', sec, { one: '# секунду', few: '# секунды', many: '# секунд', other: '# секунды' })}`,
     speedTitle: 'Скорость ударов',
     speedSubtitle: 'Пиковая скорость кисти в каждом ударе, м/с',
     typesTitle: 'Типы ударов',
@@ -217,7 +221,7 @@ export const ru: Messages = {
     punches: 'Удары',
     pace: 'В мин',
     peak: 'Пик, м/с',
-    drops: 'Защита',
+    drops: 'Опускания защиты',
     coach: 'Тренер',
     remove: 'Удалить',
     removeLabel: (date: string) => `Удалить раунд от ${date}`,
@@ -411,6 +415,10 @@ export const ru: Messages = {
     imported: (rounds: number, videos: number) =>
       `Добавлено: ${plural('ru', rounds, { one: '# раунд', few: '# раунда', many: '# раундов', other: '# раунда' })}${videos > 0 ? `, разметка ${plural('ru', videos, { one: '# видео', few: '# видео', many: '# видео', other: '# видео' })}` : ''}.`,
     nothingNew: 'Всё из этого файла здесь уже есть.',
+    storageFull:
+      'Браузер не дал сохранить данные (память заполнена или приватный режим). Ничего не изменено надолго.',
+    skipped: (n: number) =>
+      `${plural('ru', n, { one: '# раунд не поместился', few: '# раунда не поместились', many: '# раундов не поместились', other: '# раунда не поместились' })}: история заполнена.`,
     notBackup: 'Это не файл резервной копии BoxVision.',
   },
   guide: {

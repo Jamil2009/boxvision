@@ -1,3 +1,5 @@
+import { useFocusOnMount } from './useFocusOnMount';
+import { dec } from '../i18n/number';
 import { useMemo } from 'react';
 import type { RoundResult, VideoIdentity } from '../app/controller';
 import { findLabels } from '../app/labelStore';
@@ -54,6 +56,7 @@ interface ReportProps {
 }
 
 export function Report({ result, workout, previous, onNewRound, onLabel }: ReportProps) {
+  const titleRef = useFocusOnMount<HTMLHeadingElement>();
   const { t, locale } = useI18n();
   const r = t.report;
   const summary = useMemo(
@@ -88,7 +91,7 @@ export function Report({ result, workout, previous, onNewRound, onLabel }: Repor
     <article className="report" aria-labelledby="report-title">
       <header className="report__head">
         <div>
-          <h1 id="report-title" className="report__title">
+          <h1 id="report-title" className="report__title" ref={titleRef} tabIndex={-1}>
             {workout
               ? workout.program.id === 'custom'
                 ? t.workout.reportTitle(workout.results.length)
@@ -129,14 +132,22 @@ export function Report({ result, workout, previous, onNewRound, onLabel }: Repor
       <section className="card overview" aria-label={r.overview}>
         <div>
           <div className="hero__value">{summary.total}</div>
-          <p className="hero__label">{r.heroLabel(perMinute)}</p>
+          <p className="hero__label">{r.heroLabel(summary.total, perMinute)}</p>
           {previous && previous.perMinute > 0 && summary.total > 0 && (
             <VersusLast perMinute={summary.perMinute} previous={previous} />
           )}
         </div>
         <div className="tiles">
-          <StatTile label={r.peakSpeed} value={formatSpeed(summary.peakSpeed)} unit={t.units.mps} />
-          <StatTile label={r.meanSpeed} value={formatSpeed(summary.meanSpeed)} unit={t.units.mps} />
+          <StatTile
+            label={r.peakSpeed}
+            value={formatSpeed(summary.peakSpeed, locale)}
+            unit={t.units.mps}
+          />
+          <StatTile
+            label={r.meanSpeed}
+            value={formatSpeed(summary.meanSpeed, locale)}
+            unit={t.units.mps}
+          />
           <StatTile
             label={r.guardDrops}
             value={summary.guardDrops}
@@ -156,7 +167,7 @@ export function Report({ result, workout, previous, onNewRound, onLabel }: Repor
             }
             note={
               fatigue
-                ? `${fatigue.early.toFixed(1)} → ${fatigue.late.toFixed(1)} ${t.units.mps}`
+                ? `${dec(fatigue.early, 1, locale)} → ${dec(fatigue.late, 1, locale)} ${t.units.mps}`
                 : r.fatigueNeeds(MIN_PUNCHES_FOR_FATIGUE)
             }
           />
@@ -280,10 +291,10 @@ export function Report({ result, workout, previous, onNewRound, onLabel }: Repor
 }
 
 function CoachCard({ results }: { results: readonly CalloutResult[] }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const r = t.report;
   const s = summarizeDrill(results);
-  const sec = (ms: number | null) => (ms === null ? '—' : (ms / 1000).toFixed(2));
+  const sec = (ms: number | null) => (ms === null ? '—' : dec(ms / 1000, 2, locale));
   return (
     <section className="card">
       <h2 className="card__title">{r.coachTitle}</h2>
@@ -332,7 +343,7 @@ function AccuracyCard({
   punches: RoundResult['punches'];
   onLabel: () => void;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const c = t.check;
   const labels = useMemo(() => findLabels(video)?.labels ?? [], [video]);
   const scored = useMemo(
@@ -361,7 +372,7 @@ function AccuracyCard({
   const share = (part: { correct: number; total: number }) =>
     part.total > 0 ? pct(part.correct / part.total) : '—';
   const times = (list: readonly { t: number }[]) =>
-    list.length === 0 ? c.none : list.map((x) => x.t.toFixed(2)).join(' · ');
+    list.length === 0 ? c.none : list.map((x) => dec(x.t, 2, locale)).join(' · ');
 
   return (
     <section className="card">
@@ -576,7 +587,7 @@ function WorkoutCard({ record }: { record: WorkoutRecord }) {
                       )}
                     </td>
                   )}
-                  <td>{formatSpeed(l.peakSpeed)}</td>
+                  <td>{formatSpeed(l.peakSpeed, locale)}</td>
                   <td>{l.guardDrops}</td>
                 </tr>
               );

@@ -132,7 +132,7 @@
   background: rgba(13, 13, 13, 0.82);
   backdrop-filter: blur(8px);
   border: 1px solid var(--border-strong);
-  animation: call-in 220ms var(--ease-out);
+  animation: call-in var(--dur) var(--ease-out);
 }
 
 @keyframes call-in {
@@ -228,7 +228,7 @@
   border-radius: 6px;
   font-size: var(--fs-xs);
   font-weight: 700;
-  color: #fff;
+  color: var(--page);
   font-variant-numeric: tabular-nums;
 }
 

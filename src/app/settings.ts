@@ -3,7 +3,7 @@ import type { DrillLevel } from '../core/drill';
 import { PROGRAM_IDS, type ProgramId } from '../core/programs';
 import { REST_LENGTHS, ROUND_COUNTS } from '../core/workout';
 import type { Stance } from '../core/types';
-import type { ModelVariant } from '../pose/poseEngine';
+import type { ModelVariant } from '../pose/models';
 
 export type Sensitivity = 'low' | 'medium' | 'high';
 

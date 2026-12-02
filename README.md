@@ -10,19 +10,19 @@ In a group class one coach watches 10–20 people. Beginners, and children espec
 
 ## What it does
 
-|                         |                                                                                                                                   |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| **Punch counting**      | Lead and rear hand, live and per round                                                                                            |
-| **Punch speed**         | Peak wrist speed in m/s for every punch                                                                                           |
-| **Punch type**          | Straight, hook or uppercut (rule-based, v1)                                                                                       |
-| **Guard monitor**       | A spoken "Hands up" when a hand stays below the jaw for over 0.5 s                                                                |
-| **Round report**        | Punch rate over time, speed of each punch, fatigue (speed at the end vs the start), type breakdown, CSV/JSON export               |
-| **Framing feedback**    | Tells you to step back or face the camera when the pose can't be measured reliably                                                |
-| **Camera set-up guide** | Animated four-step guide before the first round: angle, height, framing, light                                                    |
-| **Coach drill**         | The app calls combinations out loud ("one, two, three") and scores each answer: right hands in the right order, and reaction time |
-| **Combinations**        | Detects series such as 1-2 or 1-2-3 in universal punch numbering and ranks the ones you throw most                                |
-| **Training history**    | Every camera or video round is saved on the device: personal bests, pace over time, delete or clear                               |
-| **Four languages**      | Azerbaijani, Russian, English and Chinese, auto-detected from the browser; spoken cues in the same language                       |
+|                         |                                                                                                                                             |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Punch counting**      | Lead and rear hand, live and per round                                                                                                      |
+| **Punch speed**         | Peak wrist speed in m/s for every punch                                                                                                     |
+| **Punch type**          | Straight, hook or uppercut (rule-based, v1)                                                                                                 |
+| **Guard monitor**       | A spoken "Hands up" when a hand stays below the jaw for over 0.5 s                                                                          |
+| **Round report**        | Punch rate over time, speed of each punch, fatigue (speed at the end vs the start), type breakdown, CSV/JSON export                         |
+| **Framing feedback**    | Tells you to step back or face the camera when the pose can't be measured reliably                                                          |
+| **Camera set-up guide** | Animated four-step guide before the first round: angle, height, framing, light                                                              |
+| **Coach drill**         | The app calls combinations out loud ("one, two, three") and scores each answer: right hands in the right order, and reaction time           |
+| **Combinations**        | Detects series such as 1-2 or 1-2-3 in universal punch numbering and ranks the ones you throw most                                          |
+| **Training history**    | Every camera or video round of 10 s or more with at least one punch is saved on the device: personal bests, pace over time, delete or clear |
+| **Four languages**      | Azerbaijani, Russian, English and Chinese, auto-detected from the browser; spoken cues in the same language                                 |
 
 ## How it works
 
@@ -69,7 +69,7 @@ A punch is a **prominent, fast-rising peak** of extension: a rise of at least 0.
 
 ## Workouts
 
-Boxers train in rounds, so the app does too. Set the round length, the number of rounds (3, 4, 6 or 12) and the rest (30, 60 or 90 s):
+Boxers train in rounds, so the app does too. Set the round length, the number of rounds (1, 3, 4, 6 or 12) and the rest (30, 60 or 90 s):
 
 - A synthesised boxing bell opens each round (one strike) and closes it (three); a clapper sounds ten seconds before the end of a round and of a rest, and the clock turns amber.
 - The rest screen counts down, shows the last round's punches and pace, and starts the next round on its own; **Space** or _Start now_ skips the rest.
@@ -101,7 +101,7 @@ The voice is the most human **male** voice the device has for the interface lang
 
 ## Languages
 
-The interface is translated into Azerbaijani, Russian, English and Chinese (`src/i18n`). English is the reference dictionary. The other locales are typed against it, so a missing string is a compile error, and a test checks that every string exists and is non-empty in every language. Plurals use `Intl.PluralRules` ("1 удар / 3 удара / 5 ударов"), dates and numbers use `Intl` formatting, and `<html lang>` follows the choice for screen readers and CJK font selection. The punch numbering 1–6 is the same in every gym in the world, so combinations read the same in all four languages.
+The interface is translated into Azerbaijani, Russian, English and Chinese (`src/i18n`). English is the reference dictionary. The other locales are typed against it, so a missing string is a compile error, and a test checks that every string exists and is non-empty in every language. Plurals use `Intl.PluralRules` ("1 удар / 3 удара / 5 ударов"), dates and decimals use `Intl` formatting (5.4 in English and Chinese, 5,4 in Russian and Azerbaijani), and `<html lang>` follows the choice for screen readers and CJK font selection. The punch numbering 1–6 is the same in every gym in the world, so combinations read the same in all four languages.
 
 ## Accuracy
 
@@ -171,8 +171,8 @@ The camera needs HTTPS or `localhost`. During development, `?video=/path/to/clip
 - **Real-time loop outside React.** The 60 fps work (inference, filtering, drawing) lives in `AnalysisController`. React receives throttled snapshots at 10 Hz.
 - **Video file analysis.** A recorded video is played at ¼ speed, and pose detection runs inside `requestVideoFrameCallback`. Each frame is stamped with its own media time, not the clock at render time. That difference showed up as speed noise. Before each run the MediaPipe tracker is recreated and given media-time timestamps, so its smoothing doesn't depend on the wall clock. If the browser still skips frames, playback slows down again (down to 1/16×) and the report states how many were skipped. Seeking frame by frame would be exact, but phone videos have sparse keyframes and every seek re-decodes from the last one, at about 1 frame per second. Exact decoding with WebCodecs is on the roadmap.
 - **Robust to bad input.** Landmarks outside the frame (MediaPipe extrapolates hidden limbs) are ignored. Physically impossible speeds (> 12 m/s) are treated as tracking glitches. A duplicated frame is skipped rather than read as time going backwards. Framing problems ("step back", "face the camera") are shown live.
-- **Privacy.** Video never leaves the browser. Recorded footage of people in the gym is git-ignored (`data/raw/`).
-- **Accessibility.** Keyboard operable (Space starts and stops a round), visible focus rings, `prefers-reduced-motion` respected, colour never the only cue (icon + text for warnings), table views for every chart.
+- **Privacy.** Video never leaves the browser, and the built app can't send anything anywhere: a Content-Security-Policy allows network requests to its own origin only. (Testing it showed the MediaPipe library trying to post usage logs to a Google endpoint; the policy blocks that.) The coach voice uses the device's speech engine; Microsoft Edge's "Natural" voices are synthesized online by Microsoft, which the settings say. Recorded footage of people in the gym is git-ignored (`data/raw/`).
+- **Accessibility.** Checked with axe-core on every screen in all four languages (no violations). Keyboard operable (Space starts and stops a round; focus moves to each view's heading), visible focus rings, `prefers-reduced-motion` respected, colour never the only cue (icon + text), WCAG AA contrast, table views for every chart. The labeller's timeline is mouse-only; its label list is the keyboard way to the same moments.
 
 ## Project structure
 
@@ -199,4 +199,4 @@ scripts/     asset preparation
 
 Jamil Faraj, Baku. Built as part of a computer science portfolio.
 
-Pose estimation: MediaPipe © Google, Apache License 2.0.
+Code: MIT licence. Pose estimation: MediaPipe © Google, Apache License 2.0.

@@ -28,11 +28,14 @@ export function readAll(): Record<string, LabelFile> {
   }
 }
 
-export function writeAll(all: Record<string, LabelFile>): void {
+/** Returns false when storage refused the write (quota full, private mode). */
+export function writeAll(all: Record<string, LabelFile>): boolean {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+    return true;
   } catch {
     // Quota or private mode: labels last for this visit; export keeps them safe.
+    return false;
   }
 }
 
@@ -46,12 +49,18 @@ export function findLabels(video: VideoIdentity): LabelFile | null {
   const all = readAll();
   const exact = all[keyOf(video)];
   if (exact) return exact;
-  return (
-    Object.values(all).find(
-      (f) =>
-        f.video.name === video.name && Math.abs(f.video.durationSec - video.durationSec) < 0.05,
-    ) ?? null
+  // Same name and length; when both sizes are known they must match too (two different
+  // "video.mp4" clips of similar length are not the same video). Newest labels first.
+  const candidates = Object.values(all).filter(
+    (f) =>
+      f.video.name === video.name &&
+      Math.abs(f.video.durationSec - video.durationSec) < 0.05 &&
+      (f.video.sizeBytes === null ||
+        video.sizeBytes === null ||
+        f.video.sizeBytes === video.sizeBytes),
   );
+  candidates.sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+  return candidates[0] ?? null;
 }
 
 export function saveLabels(video: VideoIdentity, labels: readonly PunchLabel[]): LabelFile {

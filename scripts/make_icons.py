@@ -1,66 +1,116 @@
 """
-Renders the app icons (PNG) from the same geometry as public/favicon.svg, for the web app
-manifest and the iOS home screen. Re-run after changing the logo:
+Renders the app icons (PNG) from the logo drawing, public/logo-glove.svg, so the home-screen
+icon and the in-app mark are the same glove. Re-run after changing the logo:
 
     python scripts/make_icons.py
 
-Needs Pillow. Drawn at 8x and downscaled, so edges are antialiased.
+Needs Pillow. Understands the subset of SVG the logo uses (absolute M, L, C, Z; stroke-width;
+fill), draws at 8x and downscales, so edges are antialiased.
 """
+import re
 from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-OUT = Path(__file__).resolve().parent.parent / 'public' / 'icons'
+ROOT = Path(__file__).resolve().parent.parent
+SVG = ROOT / 'public' / 'logo-glove.svg'
+OUT = ROOT / 'public' / 'icons'
 PAGE = (13, 13, 13)
-CARD = (240, 239, 236)
-INK = (13, 13, 13)
-LEAD = (57, 135, 229)
+TILE = (240, 239, 236)
+INK = (20, 27, 45)
 SS = 8  # supersampling factor
 
 
-def bezier(p0, p1, p2, p3, steps=96):
-    for i in range(steps + 1):
-        t = i / steps
-        u = 1 - t
-        yield (
-            u**3 * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t**3 * p3[0],
-            u**3 * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t**3 * p3[1],
-        )
+def parse_paths(svg: str):
+    """Yields (subpaths, stroke_width, filled) for every <path>."""
+    base = float(re.search(r'<svg[^>]*stroke-width="([\d.]+)"', svg).group(1))
+    for attrs in re.findall(r'<path ([^>]*)/>', svg):
+        d = re.search(r'\bd="([^"]+)"', attrs).group(1)
+        sw = re.search(r'stroke-width="([\d.]+)"', attrs)
+        fill = re.search(r'fill="([^"]+)"', attrs)
+        yield flatten(d), float(sw.group(1)) if sw else base, bool(fill and fill.group(1) != 'none')
 
 
-def render(size: int, inset: float) -> Image.Image:
-    """`inset`: share of the icon left as dark margin on each side (maskable icons need ~0.2)."""
+def flatten(d: str, steps: int = 48):
+    tokens = re.findall(r'[MLCZ]|-?[\d.]+', d)
+    subpaths, cur, pos, i = [], [], (0.0, 0.0), 0
+    nums = lambda n: [float(t) for t in tokens[i:i + n]]
+    while i < len(tokens):
+        cmd = tokens[i]
+        i += 1
+        if cmd == 'M':
+            if cur:
+                subpaths.append(cur)
+            x, y = nums(2)
+            i += 2
+            pos, cur = (x, y), [(x, y)]
+        elif cmd == 'L':
+            x, y = nums(2)
+            i += 2
+            pos = (x, y)
+            cur.append(pos)
+        elif cmd == 'C':
+            # Repeated coordinate triples after one C are further curves.
+            while i < len(tokens) and tokens[i] not in 'MLCZ':
+                x1, y1, x2, y2, x, y = nums(6)
+                i += 6
+                p0 = pos
+                for k in range(1, steps + 1):
+                    t = k / steps
+                    u = 1 - t
+                    cur.append((
+                        u**3 * p0[0] + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t**3 * x,
+                        u**3 * p0[1] + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t**3 * y,
+                    ))
+                pos = (x, y)
+        elif cmd == 'Z':
+            if cur:
+                cur.append(cur[0])
+    if cur:
+        subpaths.append(cur)
+    return subpaths
+
+
+def render(size: int, glyph_share: float, tile: bool, weight: float) -> Image.Image:
+    """`glyph_share`: glove height as a share of the icon; `weight`: stroke multiplier."""
     big = size * SS
     img = Image.new('RGB', (big, big), PAGE)
     d = ImageDraw.Draw(img)
-    # The SVG is a 24-unit box whose card spans 1..23; map that card into the inset area.
-    left = big * inset
-    scale = (big - 2 * left) / 22
-
-    def pt(x, y):
-        return (left + (x - 1) * scale, left + (y - 1) * scale)
-
-    d.rounded_rectangle([pt(1, 1), pt(23, 23)], radius=6 * scale, fill=CARD)
-    # Path "M6 15.5 c2.2-4.6 6.4-7 11-7": a cubic from (6,15.5) to (17,8.5).
-    # A dense chain of discs: an even, round-capped stroke (thick polylines in Pillow fray).
-    r = scale  # stroke-width 2 → radius 1 unit
-    for x, y in (pt(x, y) for x, y in bezier((6, 15.5), (8.2, 10.9), (12.4, 8.5), (17, 8.5), 1200)):
-        d.ellipse([x - r, y - r, x + r, y + r], fill=INK)
-    cx, cy = pt(17, 8.5)
-    r = 2.6 * scale
-    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=LEAD)
+    if tile:
+        m = big * 0.06
+        d.rounded_rectangle([m, m, big - m, big - m], radius=big * 0.2, fill=TILE)
+    vb_w, vb_h = 56, 74
+    scale = big * glyph_share / vb_h
+    ox = (big - vb_w * scale) / 2
+    oy = (big - vb_h * scale) / 2
+    colour = INK if tile else TILE
+    for subpaths, sw, filled in parse_paths(SVG.read_text(encoding='utf8')):
+        for pts in subpaths:
+            xy = [(ox + x * scale, oy + y * scale) for x, y in pts]
+            if filled:
+                d.polygon(xy, fill=colour)
+                continue
+            r = sw * weight * scale / 2
+            # Dense discs along the line: an even, round-capped stroke.
+            for (x0, y0), (x1, y1) in zip(xy, xy[1:]):
+                n = max(1, int(((x1 - x0) ** 2 + (y1 - y0) ** 2) ** 0.5 / (r * 0.3)))
+                for k in range(n + 1):
+                    x = x0 + (x1 - x0) * k / n
+                    y = y0 + (y1 - y0) * k / n
+                    d.ellipse([x - r, y - r, x + r, y + r], fill=colour)
     return img.resize((size, size), Image.LANCZOS)
 
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, size, inset in [
-        ('icon-192.png', 192, 0.08),
-        ('icon-512.png', 512, 0.08),
-        ('icon-maskable-512.png', 512, 0.2),
-        ('apple-touch-icon.png', 180, 0.08),
+    for name, size, share, tile, weight in [
+        ('icon-192.png', 192, 0.62, True, 1.15),
+        ('icon-512.png', 512, 0.62, True, 1.0),
+        # Maskable: the system crops to a circle or squircle, so the glove sits in the safe zone.
+        ('icon-maskable-512.png', 512, 0.5, False, 1.0),
+        ('apple-touch-icon.png', 180, 0.62, True, 1.15),
     ]:
-        render(size, inset).save(OUT / name, optimize=True)
+        render(size, share, tile, weight).save(OUT / name, optimize=True)
         print('wrote', name)
 
 

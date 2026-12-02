@@ -10,14 +10,21 @@ export function loadHistory(): HistoryEntry[] {
   }
 }
 
+let lastSaveOk = true;
+
 function save(entries: HistoryEntry[]): HistoryEntry[] {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+    lastSaveOk = true;
   } catch {
     // Quota or private mode: history lasts for this visit only.
+    lastSaveOk = false;
   }
   return entries;
 }
+
+/** Whether the last write reached storage (false: quota full or private mode). */
+export const historySaved = (): boolean => lastSaveOk;
 
 export const saveRound = (entry: HistoryEntry): HistoryEntry[] =>
   save(addEntry(loadHistory(), entry));

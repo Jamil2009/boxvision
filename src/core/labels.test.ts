@@ -97,6 +97,12 @@ describe('evaluate', () => {
     expect(e.type.matrix.hook.straight).toBe(1); // a hook called straight
   });
 
+  it('finds the largest matching, not the nearest-first one', () => {
+    // Nearest-first would give 1.00 → 1.05 and leave 1.20 without a label.
+    const e = evaluate([D(1.0), D(1.2)], [L(0.84), L(1.05)]);
+    expect([e.tp, e.fp, e.fn]).toEqual([2, 0, 0]);
+  });
+
   it('handles empty inputs', () => {
     const e = evaluate([], []);
     expect([e.precision, e.recall, e.f1]).toEqual([0, 0, 0]);

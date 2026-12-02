@@ -1,3 +1,4 @@
+import { dec } from './number';
 import type { RoundFocus } from '../core/programs';
 import type { HandRole, PunchKind } from '../core/types';
 import type { Messages } from './en';
@@ -6,7 +7,7 @@ const KIND = { straight: '直拳', hook: '摆拳', uppercut: '上勾拳' };
 const ROLE = { lead: '前手', rear: '后手' };
 
 export const zh: Messages = {
-  meta: { lang: 'zh-CN', name: '中文' },
+  meta: { lang: 'zh-CN', name: '中文', title: 'BoxVision — 本地拳击分析' },
   app: {
     onDevice: '本机处理',
     privacy: ' · 视频不会离开浏览器',
@@ -75,7 +76,7 @@ export const zh: Messages = {
     punches: '出拳',
     perMinute: '每分钟',
     peakSpeed: '峰值速度',
-    guardDrops: '防守下垂',
+    guardDrops: '护手下落',
     recent: '最近出拳',
     emptyRunning: '出一拳——会显示在这里。',
     emptyIdle: '开始回合即可记录出拳。',
@@ -108,11 +109,11 @@ export const zh: Messages = {
     voiceAuto: '自动（男声）',
     voiceTest: '试听',
     voiceNone: '本设备没有该语言的语音：仅提示音和屏幕显示。',
-    voiceHint: '最自然的是 Microsoft Edge 浏览器中的“Natural”语音。',
+    voiceHint: '最自然的是 Microsoft Edge 浏览器中的“Natural”语音，由 Microsoft 在线合成。',
   },
   coach: {
     throw: '出拳',
-    hit: (ms: number) => `命中 · ${(ms / 1000).toFixed(2)} 秒`,
+    hit: (ms: number) => `命中 · ${dec(ms / 1000, 2)} 秒`,
     partial: '不完全正确',
     miss: '未完成',
     getReady: '准备…',
@@ -122,10 +123,10 @@ export const zh: Messages = {
     skipped: (n: number) => `跳过了 ${n} 帧视频`,
     newRound: '新回合',
     overview: '概览',
-    heroLabel: (perMinute: number) => `拳 · 每分钟 ${perMinute} 拳`,
+    heroLabel: (_total: number, perMinute: number) => `拳 · 每分钟 ${perMinute} 拳`,
     peakSpeed: '峰值速度',
     meanSpeed: '平均速度',
-    guardDrops: '防守下垂',
+    guardDrops: '护手下落',
     dropsByHand: (lead: number, rear: number) => `前手 ${lead} · 后手 ${rear}`,
     fatigue: '速度：结尾对比开头',
     fatigueNeeds: (n: number) => `至少需要 ${n} 拳`,
@@ -180,7 +181,7 @@ export const zh: Messages = {
     weekRounds: '回合',
     weekPunches: '出拳',
     weekMinutes: '时长',
-    vsLastWeek: (pct: number, up: boolean) => `比上周${up ? '+' : '−'}${pct}%`,
+    vsLastWeek: (pct: number, up: boolean) => `较上周 ${up ? '+' : '−'}${pct}%`,
     streak: '连续训练',
     days: () => '天',
     streakNote: '连续有训练',
@@ -198,7 +199,7 @@ export const zh: Messages = {
     punches: '出拳',
     pace: '每分钟',
     peak: '峰值（米/秒）',
-    drops: '防守',
+    drops: '护手下落',
     coach: '教练',
     remove: '删除',
     removeLabel: (date: string) => `删除 ${date} 的回合`,
@@ -240,7 +241,7 @@ export const zh: Messages = {
           : f.kind === 'hold'
             ? '保持节奏'
             : '自由',
-    target: (n: number) => `目标 每分钟 ${n} 拳`,
+    target: (n: number) => `目标：每分钟 ${n} 拳`,
     paceNow: (now: number, target: number) => `每分钟 ${now} / ${target}`,
     summary: (rounds: number, total: string) => `${rounds} 回合 · 含休息共 ${total}`,
     restEach: (time: string) => `休息 ${time}`,
@@ -253,7 +254,7 @@ export const zh: Messages = {
     notMet: '未达成',
   },
   workout: {
-    roundOf: (i: number, n: number) => `第 ${i} / ${n} 回合`,
+    roundOf: (i: number, n: number) => `第 ${i} 回合 / 共 ${n} 回合`,
     rest: '休息',
     next: (i: number, n: number) => `铃响后开始第 ${i} 回合（共 ${n} 回合）`,
     lastRound: (i: number, punches: number, perMin: number) =>
@@ -366,6 +367,8 @@ export const zh: Messages = {
     imported: (rounds: number, videos: number) =>
       `已添加 ${rounds} 个回合${videos > 0 ? `，以及 ${videos} 个视频的标注` : ''}。`,
     nothingNew: '此文件中的内容这里都已经有了。',
+    storageFull: '浏览器拒绝保存数据（存储已满或处于隐私模式）。没有做任何永久更改。',
+    skipped: (n: number) => `有 ${n} 个回合未能加入：历史记录已满。`,
     notBackup: '这不是 BoxVision 备份文件。',
   },
   guide: {

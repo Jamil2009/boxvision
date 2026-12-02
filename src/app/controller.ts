@@ -1,4 +1,4 @@
-import { roleOf, SessionAnalyzer, type TrackingQuality } from '../core/analyzer';
+import { roleOf, SessionAnalyzer, type TrackingQuality, RELEASE_DELAY_MS } from '../core/analyzer';
 import {
   answerWindowMs,
   DrillScheduler,
@@ -15,7 +15,7 @@ import type {
   PunchEvent,
   Side,
 } from '../core/types';
-import { PoseEngine } from '../pose/poseEngine';
+import type { PoseEngine } from '../pose/poseEngine';
 import { AudioCues, type VoiceConfig } from './audioCues';
 import { drawScene, type Flash } from './draw';
 import { analyzerConfigFor, type Settings } from './settings';
@@ -67,8 +67,11 @@ export interface RoundResult {
   drill: CalloutResult[] | null;
   /** The analysed video, so its hand labels can be found; null for camera and demo. */
   video: VideoIdentity | null;
-  /** 'time' when the round ran its full length (or the video/demo ended), else 'user'. */
-  endedBy: 'time' | 'user';
+  /**
+   * 'time': the round ran its full length (or the video/demo ended); 'user': stopped early;
+   * 'error': pose detection failed mid-analysis, so the numbers are incomplete.
+   */
+  endedBy: 'time' | 'user' | 'error';
 }
 
 export interface VideoIdentity {
@@ -88,6 +91,9 @@ export interface ControllerCallbacks {
 /** requestVideoFrameCallback is typed as always present, but older Firefox lacks it. */
 const supportsFrameCallback = (v: HTMLVideoElement): boolean =>
   'requestVideoFrameCallback' in (v as object);
+
+/** Thrown when a source finishes loading after another one was chosen; the UI ignores it. */
+export const SOURCE_CHANGED = 'source-changed';
 
 /** Error message code for an unplayable video; the UI translates it. */
 export const VIDEO_FORMAT_ERROR = 'video-format-unsupported';
@@ -224,8 +230,9 @@ export class AnalysisController {
   async useCamera(): Promise<void> {
     this.detachSource();
     this.source = 'camera';
+    const epoch = this.sourceEpoch;
     const enginePromise = this.ensureEngine();
-    this.stream = await navigator.mediaDevices.getUserMedia({
+    const stream = await navigator.mediaDevices.getUserMedia({
       audio: false,
       video: {
         facingMode: 'user',
@@ -234,6 +241,15 @@ export class AnalysisController {
         frameRate: { ideal: 60 },
       },
     });
+    // Another source was chosen (or × pressed) while the permission prompt was open: release
+    // the camera at once, so its light doesn't stay on with nothing using it.
+    if (epoch !== this.sourceEpoch || this.disposed) {
+      stream.getTracks().forEach((t) => {
+        t.stop();
+      });
+      throw new Error(SOURCE_CHANGED);
+    }
+    this.stream = stream;
     this.video.srcObject = this.stream;
     this.video.playbackRate = 1;
     await this.video.play();
@@ -310,17 +326,20 @@ export class AnalysisController {
       let rate = FILE_PLAYBACK_RATE;
       let lastPresented: number | null = null;
       let finished = false;
-      const finish = (): void => {
+      const finish = (reason: 'time' | 'error' = 'time'): void => {
         if (finished) return;
         finished = true;
-        v.removeEventListener('ended', finish);
+        v.removeEventListener('ended', onEnded);
         document.removeEventListener('visibilitychange', onVisibility);
         if (current()) {
           v.pause();
           v.playbackRate = 1;
-          this.stopRound('time');
+          this.stopRound(reason);
         }
         resolve();
+      };
+      const onEnded = (): void => {
+        finish();
       };
       // Browsers throttle hidden tabs hard (measured: 9 % of frames skipped). Pause while
       // hidden and resume on return, so switching tabs never costs accuracy.
@@ -356,16 +375,20 @@ export class AnalysisController {
           }
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err);
+          // Drop the failed engine so "Try again" builds a fresh one instead of reusing it.
+          this.engine?.close();
+          this.engine = null;
+          this.enginePromise = null;
           this.callbacks.onEngineStatus({
             state: 'error',
             message: `Analysis stopped: ${message}`,
           });
-          finish();
+          finish('error');
           return;
         }
         v.requestVideoFrameCallback(onFrame);
       };
-      v.addEventListener('ended', finish);
+      v.addEventListener('ended', onEnded);
       document.addEventListener('visibilitychange', onVisibility);
       v.currentTime = 0;
       v.playbackRate = rate;
@@ -461,7 +484,7 @@ export class AnalysisController {
     else this.audio.clapper();
   }
 
-  stopRound(endedBy: 'time' | 'user' = 'user'): void {
+  stopRound(endedBy: 'time' | 'user' | 'error' = 'user'): void {
     if (this.phase !== 'running' || !this.source) return;
     if (this.source !== 'file' && this.settings.bell && endedBy === 'time') this.audio.bell(3);
     const durationMs = Math.max(0, this.lastClock - this.roundStartClock);
@@ -612,7 +635,10 @@ export class AnalysisController {
     if (!this.drill) return;
     const active = this.activeCallout;
     if (active) {
-      if (elapsed < active.t + answerWindowMs(active.combo)) return;
+      // Punches reach this.punches RELEASE_DELAY_MS after their peak; score once the last
+      // punch of the answer window can have arrived, or a late answer would be cut off.
+      const settled = active.t + answerWindowMs(active.combo) + RELEASE_DELAY_MS + 50;
+      if (elapsed < settled) return;
       const result = scoreCallout(active, this.punches);
       this.drillResults.push(result);
       this.lastDrillResult = { result, at: now };
@@ -698,23 +724,32 @@ export class AnalysisController {
     if (!this.enginePromise) {
       this.callbacks.onEngineStatus({ state: 'loading' });
       const variant = this.settings.model;
-      this.enginePromise = PoseEngine.create(variant).then(
-        (engine) => {
-          if (this.disposed) {
-            engine.close();
+      // MediaPipe is loaded on first use: the start screen, demo and history don't need it.
+      this.enginePromise = import('../pose/poseEngine')
+        .then(({ PoseEngine }) => PoseEngine.create(variant))
+        .then(
+          (engine): PoseEngine | Promise<PoseEngine> => {
+            if (this.disposed) {
+              engine.close();
+              return engine;
+            }
+            // The model was changed in settings while this one was loading: load that one.
+            if (variant !== this.settings.model) {
+              engine.close();
+              this.enginePromise = null;
+              return this.ensureEngine();
+            }
+            this.engine = engine;
+            this.callbacks.onEngineStatus({ state: 'ready', delegate: engine.delegate });
             return engine;
-          }
-          this.engine = engine;
-          this.callbacks.onEngineStatus({ state: 'ready', delegate: engine.delegate });
-          return engine;
-        },
-        (err: unknown) => {
-          this.enginePromise = null;
-          const message = err instanceof Error ? err.message : String(err);
-          this.callbacks.onEngineStatus({ state: 'error', message });
-          throw err;
-        },
-      );
+          },
+          (err: unknown) => {
+            this.enginePromise = null;
+            const message = err instanceof Error ? err.message : String(err);
+            this.callbacks.onEngineStatus({ state: 'error', message });
+            throw err;
+          },
+        );
     }
     return this.enginePromise;
   }

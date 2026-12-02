@@ -118,9 +118,13 @@ export function Stage({
                         ? ' target-chip--ok'
                         : ' target-chip--low'
                   }`}
-                  role="status"
                 >
-                  <Icon name="target" size={14} />
+                  <Icon
+                    name={
+                      paceNow === null ? 'target' : metTarget(paceNow, target) ? 'check' : 'arrowUp'
+                    }
+                    size={14}
+                  />
                   {paceNow === null
                     ? t.programs.target(target)
                     : t.programs.paceNow(paceNow, target)}
@@ -163,11 +167,10 @@ export function Stage({
         </div>
       )}
 
-      {snapshot.coach && (
-        <div className="stage__coach">
-          <CoachCall coach={snapshot.coach} />
-        </div>
-      )}
+      {/* Always mounted: screen readers ignore live regions that appear with their content. */}
+      <div className="stage__coach" aria-live="assertive" aria-atomic="true">
+        {snapshot.coach && <CoachCall coach={snapshot.coach} />}
+      </div>
 
       {rest && workout && (
         <div className="stage__overlay stage__overlay--glass">
@@ -292,7 +295,7 @@ function CoachCall({ coach }: { coach: CoachState }) {
   const { active, last } = coach;
   if (active) {
     return (
-      <div className="coach-call" role="status" aria-live="assertive" key={active.id}>
+      <div className="coach-call" key={active.id}>
         <span className="coach-call__label">{t.coach.throw}</span>
         <span className="coach-call__combo">
           {active.combo.map((n, i) => (
@@ -307,12 +310,7 @@ function CoachCall({ coach }: { coach: CoachState }) {
   if (last) {
     const ok = last.status === 'hit';
     return (
-      <div
-        className={`coach-verdict coach-verdict--${last.status}`}
-        role="status"
-        aria-live="polite"
-        key={`r${last.callout.id}`}
-      >
+      <div className={`coach-verdict coach-verdict--${last.status}`} key={`r${last.callout.id}`}>
         <Icon name={ok ? 'check' : 'close'} size={18} />
         {ok && last.reactionMs !== null
           ? t.coach.hit(last.reactionMs)
@@ -322,11 +320,7 @@ function CoachCall({ coach }: { coach: CoachState }) {
       </div>
     );
   }
-  return (
-    <div className="coach-verdict coach-verdict--idle" role="status">
-      {t.coach.getReady}
-    </div>
-  );
+  return <div className="coach-verdict coach-verdict--idle">{t.coach.getReady}</div>;
 }
 
 function StatusChip({
@@ -356,7 +350,7 @@ function StatusChip({
         ? ' chip__dot--live'
         : '';
   return (
-    <span className={`chip${warn ? ' chip--warn' : ''}`} role="status">
+    <span className={`chip${warn ? ' chip--warn' : ''}`}>
       <span className={`chip__dot${dot}`} />
       {t.stage.quality[quality]}
     </span>

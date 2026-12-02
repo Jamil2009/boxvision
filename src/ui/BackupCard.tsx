@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
-import { replaceHistory } from '../app/historyStore';
+import { historySaved, replaceHistory } from '../app/historyStore';
 import { readAll as readAllLabels, writeAll as writeAllLabels } from '../app/labelStore';
-import { makeBackup, mergeBackup, parseBackup } from '../core/backup';
+import { MAX_BACKUP_BYTES, makeBackup, mergeBackup, parseBackup } from '../core/backup';
 import type { HistoryEntry } from '../core/history';
 import { useI18n } from '../i18n/context';
 import { download } from './download';
@@ -33,20 +33,25 @@ export function BackupCard({ entries, onImported }: BackupCardProps) {
   };
 
   const importFile = async (f: File): Promise<void> => {
-    const backup = parseBackup(await f.text());
+    const backup = f.size <= MAX_BACKUP_BYTES ? parseBackup(await f.text()) : null;
     if (!backup) {
       setStatus({ kind: 'error', text: b.notBackup });
       return;
     }
     const merged = mergeBackup(entries, readAllLabels(), backup);
-    writeAllLabels(merged.labels);
+    const labelsOk = writeAllLabels(merged.labels);
     onImported(replaceHistory(merged.history));
+    if (!labelsOk || !historySaved()) {
+      setStatus({ kind: 'error', text: b.storageFull });
+      return;
+    }
     setStatus({
       kind: 'ok',
       text:
-        merged.roundsAdded === 0 && merged.videosUpdated === 0
+        merged.roundsAdded === 0 && merged.videosUpdated === 0 && merged.roundsSkipped === 0
           ? b.nothingNew
-          : b.imported(merged.roundsAdded, merged.videosUpdated),
+          : b.imported(merged.roundsAdded, merged.videosUpdated) +
+            (merged.roundsSkipped > 0 ? ` ${b.skipped(merged.roundsSkipped)}` : ''),
     });
   };
 

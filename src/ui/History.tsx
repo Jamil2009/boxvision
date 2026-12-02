@@ -1,3 +1,4 @@
+import { useFocusOnMount } from './useFocusOnMount';
 import type { HistoryEntry } from '../core/history';
 import { personalBests, weekSummary } from '../core/history';
 import { useI18n } from '../i18n/context';
@@ -17,6 +18,7 @@ interface HistoryProps {
 }
 
 export function History({ entries, onDelete, onClear, onBack, onImported }: HistoryProps) {
+  const titleRef = useFocusOnMount<HTMLHeadingElement>();
   const { t, locale } = useI18n();
   const h = t.history;
   const bests = personalBests(entries);
@@ -32,7 +34,7 @@ export function History({ entries, onDelete, onClear, onBack, onImported }: Hist
     <article className="report" aria-labelledby="history-title">
       <header className="report__head">
         <div>
-          <h1 id="history-title" className="report__title">
+          <h1 id="history-title" className="report__title" ref={titleRef} tabIndex={-1}>
             {h.title}
           </h1>
           <p className="report__meta">{h.subtitle}</p>
@@ -102,7 +104,7 @@ export function History({ entries, onDelete, onClear, onBack, onImported }: Hist
               />
               <StatTile
                 label={h.fastest}
-                value={formatSpeed(bests.fastest?.peakSpeed ?? null)}
+                value={formatSpeed(bests.fastest?.peakSpeed ?? null, locale)}
                 unit={t.units.mps}
                 note={bests.fastest ? dateFmt.format(new Date(bests.fastest.startedAt)) : undefined}
               />
@@ -157,7 +159,7 @@ export function History({ entries, onDelete, onClear, onBack, onImported }: Hist
                         <td>{formatClock(e.durationMs)}</td>
                         <td>{e.total}</td>
                         <td>{Math.round(e.perMinute)}</td>
-                        <td>{formatSpeed(e.peakSpeed)}</td>
+                        <td>{formatSpeed(e.peakSpeed, locale)}</td>
                         <td>{e.guardDrops}</td>
                         <td>{e.topCombo ? <ComboCode code={e.topCombo} /> : '—'}</td>
                         {hasCoach && (

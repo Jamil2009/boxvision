@@ -189,8 +189,7 @@ class ArmTracker {
     const visible = [sI, eI, wI].every((p) => isReliable(p, config, config.minArmVisibility));
     if (!visible || !sI || !eI || !wI || !sW || !eW || !wW) {
       // A punch already at its peak still counts when the arm disappears behind the body.
-      let punch = this.detector.finish();
-      if (punch && this.startedBelowChest(punch.t - punch.durationMs)) punch = null;
+      const punch = this.finishActive();
       this.reset();
       return { reading: UNTRACKED, punch, dropStartedAt: null };
     }
@@ -274,6 +273,12 @@ class ArmTracker {
     }
   }
 
+  /** Ends a punch in progress (arm lost, recording gap, round over) and returns it if valid. */
+  finishActive(): DetectedPunch | null {
+    const punch = this.detector.finish();
+    return punch && !this.startedBelowChest(punch.t - punch.durationMs) ? punch : null;
+  }
+
   /** True only when we know the hand was below chest level when the punch began. */
   private startedBelowChest(startT: number): boolean {
     let sample = this.handsUp[0];
@@ -335,7 +340,8 @@ interface PendingPunch {
  * arm starts retracting, up to ~200 ms after its peak; holding it this long lets a duplicate
  * from the other arm (same moment, smaller rise) be dropped instead of double-counted.
  */
-const RELEASE_DELAY_MS = 250;
+/** Punches are held this long after their peak to merge two-arm duplicates, ms. */
+export const RELEASE_DELAY_MS = 250;
 
 /**
  * Turns a stream of pose frames into punch and guard events. Pure and synchronous:
@@ -377,6 +383,11 @@ export class SessionAnalyzer {
 
   /** Releases punches still held for de-duplication. Call at the end of a session. */
   flush(): PunchEvent[] {
+    // A punch caught at full extension when the round stops or the recording jumps counts too.
+    for (const side of ['left', 'right'] as const) {
+      const punch = this.arms[side].finishActive();
+      if (punch) this.hold(side, punch);
+    }
     const out = this.pending.map((p) => this.toEvent(p));
     this.pending = [];
     return out;

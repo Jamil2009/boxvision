@@ -121,6 +121,7 @@ export function App() {
   const [labelVideo, setLabelVideo] = useState<{ file: File; url: string } | null>(null);
   const labelUrlRef = useRef<string | null>(null);
   const [analyzedFile, setAnalyzedFile] = useState<File | null>(null);
+  const attachIdRef = useRef(0);
   const [workout, setWorkoutState] = useState<Workout | null>(null);
   const workoutRef = useRef<Workout | null>(null);
   const [restLeftMs, setRestLeftMs] = useState(0);
@@ -129,9 +130,16 @@ export function App() {
   /** The athlete's previous saved round from the same source, to compare against. */
   const [previous, setPrevious] = useState<HistoryEntry | null>(null);
 
+  /**
+   * What the current workout round changes in the settings (length, coach). Kept apart from
+   * the athlete's settings so that toggling, say, the bell mid-workout doesn't undo it.
+   */
+  const roundOverrideRef = useRef<Partial<Settings> | null>(null);
+
   const setWorkout = useCallback((w: Workout | null) => {
     workoutRef.current = w;
     setWorkoutState(w);
+    if (!w) roundOverrideRef.current = null;
   }, []);
 
   /**
@@ -145,8 +153,7 @@ export function App() {
       if (!c || !plan) return;
       const base = settingsRef.current;
       const focus = plan.focus;
-      c.updateSettings({
-        ...base,
+      const override: Partial<Settings> = {
         roundLengthSec: plan.lengthSec,
         ...(w.program.id === 'custom'
           ? {}
@@ -154,7 +161,9 @@ export function App() {
               coach: focus.kind === 'combos',
               coachLevel: focus.kind === 'combos' ? focus.level : base.coachLevel,
             }),
-      });
+      };
+      roundOverrideRef.current = override;
+      c.updateSettings({ ...base, ...override });
       const targets = [...w.targets];
       targets[index - 1] = targetOf(w, index);
       setWorkout({ ...w, index, targets, restEndsAt: null });
@@ -198,6 +207,9 @@ export function App() {
 
   const onRoundEnd = useCallback(
     (r: RoundResult) => {
+      // Pose detection failed mid-video: the stage shows the error and "Try again"; a partial
+      // count is neither a report nor history.
+      if (r.endedBy === 'error') return;
       const w = workoutRef.current;
       const before =
         r.source === 'demo' ? null : (loadHistory().find((e) => e.source === r.source) ?? null);
@@ -259,7 +271,7 @@ export function App() {
 
   useEffect(() => {
     settingsRef.current = settings;
-    controllerRef.current?.updateSettings(settings);
+    controllerRef.current?.updateSettings({ ...settings, ...roundOverrideRef.current });
     saveSettings(settings);
   }, [settings]);
 
@@ -278,17 +290,30 @@ export function App() {
       describeError: (err: unknown) => AppError,
     ) => {
       const c = controllerRef.current;
-      if (!c) return;
+      if (!c) return false;
+      // Only the latest choice counts: a camera prompt answered after the athlete picked the
+      // demo must neither enable Start nor tear the demo down.
+      const id = ++attachIdRef.current;
+      const latest = (): boolean => attachIdRef.current === id && controllerRef.current === c;
       setError(null);
       setSource(kind);
       setSourceReady(false);
       try {
         await load(c);
-        if (controllerRef.current === c) setSourceReady(true);
+        if (!latest()) return false;
+        setSourceReady(true);
+        // Keyboard: after picking a source from the panel, Start is the next thing to press.
+        // Next frame: Start is still disabled until this state update has rendered.
+        if (document.activeElement?.closest('.seg-btn')) {
+          requestAnimationFrame(() => document.getElementById('round-toggle')?.focus());
+        }
+        return true;
       } catch (err) {
+        if (!latest()) return false;
         c.detachSource();
         setSource(null);
         setError(describeError(err));
+        return false;
       }
     },
     [],
@@ -306,8 +331,7 @@ export function App() {
   const onFileChosen = useCallback(
     async (file: File | undefined) => {
       if (!file) return;
-      setAnalyzedFile(file);
-      await attach('file', (c) => c.useFile(file), fileError);
+      if (await attach('file', (c) => c.useFile(file), fileError)) setAnalyzedFile(file);
     },
     [attach],
   );
@@ -394,9 +418,17 @@ export function App() {
   const restEndsAt = workout?.restEndsAt ?? null;
   useEffect(() => {
     if (restEndsAt === null) return;
-    let warned = restEndsAt - performance.now() <= WARNING_SEC * 1000;
+    // The rest pauses while the page is hidden (phone locked, app switched): starting a round
+    // nobody sees would end it the moment the athlete comes back.
+    let endsAt = restEndsAt;
+    let lastTick = performance.now();
+    let warned = endsAt - lastTick <= WARNING_SEC * 1000;
     const id = window.setInterval(() => {
-      const left = Math.max(0, restEndsAt - performance.now());
+      const now = performance.now();
+      if (document.hidden) endsAt += now - lastTick;
+      lastTick = now;
+      if (document.hidden) return;
+      const left = Math.max(0, endsAt - now);
       setRestLeftMs(left);
       if (!warned && left <= WARNING_SEC * 1000) {
         warned = true;
@@ -442,6 +474,7 @@ export function App() {
   const removeSource = useCallback(() => {
     const c = controllerRef.current;
     if (!c || c.isRunning()) return;
+    attachIdRef.current++; // a camera or video still loading is now stale
     setWorkout(null);
     c.updateSettings(settingsRef.current);
     c.detachSource();
@@ -455,8 +488,13 @@ export function App() {
     const onKey = (e: KeyboardEvent): void => {
       if (e.code !== 'Space' || result || view !== 'train') return;
       const target = e.target as HTMLElement | null;
-      if (target?.closest('input, select, textarea, button, [contenteditable="true"]')) return;
+      // A focused button or text field keeps Space for itself; radio groups (stance, speed)
+      // have nothing to do with it, so there Space still starts the round.
+      if (target?.closest('select, textarea, button, [contenteditable="true"]')) return;
+      if (target instanceof HTMLInputElement && target.type !== 'radio') return;
       e.preventDefault();
+      // Holding the key would start and stop the round at once: act on the first press only.
+      if (e.repeat) return;
       toggleRound();
     };
     window.addEventListener('keydown', onKey);
@@ -523,7 +561,7 @@ export function App() {
         <div className="brand">
           <BrandMark />
           <span className="brand__name">BoxVision</span>
-          <span className="brand__version">v0.6</span>
+          <span className="brand__version">v0.6.1</span>
         </div>
 
         <nav className="nav" aria-label={t.app.nav}>
@@ -572,113 +610,118 @@ export function App() {
         </div>
       </header>
 
-      {view === 'label' && (
-        <Labeler
-          key={labelVideo?.url ?? ''}
-          file={labelVideo?.file ?? null}
-          url={labelVideo?.url ?? null}
-          onPickFile={openForLabels}
-          onClose={closeLabelVideo}
-          lastRun={lastRun}
-          onAnalyze={analyzeLabelled}
-        />
-      )}
+      <main className="view">
+        {view === 'label' && (
+          <Labeler
+            key={labelVideo?.url ?? ''}
+            file={labelVideo?.file ?? null}
+            url={labelVideo?.url ?? null}
+            onPickFile={openForLabels}
+            onClose={closeLabelVideo}
+            lastRun={lastRun}
+            onAnalyze={analyzeLabelled}
+          />
+        )}
 
-      {view === 'history' && (
-        <History
-          entries={history}
-          onDelete={(id) => {
-            setHistory(deleteRound(id));
-          }}
-          onClear={() => {
-            setHistory(clearHistory());
-          }}
-          onBack={() => {
-            setView('train');
-          }}
-          onImported={setHistory}
-        />
-      )}
+        {view === 'history' && (
+          <History
+            entries={history}
+            onDelete={(id) => {
+              setHistory(deleteRound(id));
+            }}
+            onClear={() => {
+              setHistory(clearHistory());
+            }}
+            onBack={() => {
+              setView('train');
+            }}
+            onImported={setHistory}
+          />
+        )}
 
-      {training && result && (
-        <Report
-          result={result}
-          workout={workoutRecord}
-          previous={previous}
-          onNewRound={() => {
-            setResult(null);
-          }}
-          onLabel={() => {
-            if (analyzedFile && analyzedFile !== labelVideo?.file) openForLabels(analyzedFile);
-            setView('label');
-          }}
-        />
-      )}
+        {training && result && (
+          <Report
+            result={result}
+            workout={workoutRecord}
+            previous={previous}
+            onNewRound={() => {
+              setResult(null);
+              // The next thing to do is start again: put focus on Start.
+              requestAnimationFrame(() => document.getElementById('round-toggle')?.focus());
+            }}
+            onLabel={() => {
+              if (analyzedFile && analyzedFile !== labelVideo?.file) openForLabels(analyzedFile);
+              setView('label');
+            }}
+          />
+        )}
 
-      {/* Kept mounted behind the report and history so the camera and model stay warm. */}
-      <main className="workspace" hidden={!training || result !== null}>
-        <Stage
-          videoRef={videoRef}
-          canvasRef={canvasRef}
-          source={source}
-          aspect={aspect}
-          mirror={settings.mirror}
-          engine={engine}
-          snapshot={snapshot}
-          roundLengthSec={
-            source === 'file'
-              ? 0
-              : (workout?.program.rounds[workout.index - 1]?.lengthSec ?? settings.roundLengthSec)
-          }
-          error={errorText}
-          workout={currentRound}
-          rest={
-            workout && resting
-              ? {
-                  leftMs: restLeftMs,
-                  lastRound: workout.results[workout.results.length - 1] ?? null,
-                  next: nextRoundInfo,
-                }
-              : null
-          }
-          onSkipRest={nextRound}
-          onEndWorkout={endWorkout}
-          onRemove={running || resting ? null : removeSource}
-          onCamera={openCamera}
-          onUpload={openFile}
-          onDemo={startDemo}
-          onGuide={showGuide}
-        />
-        <aside className="panel" aria-label={t.app.controls}>
-          <LivePanel
+        {/* Kept mounted behind the report and history so the camera and model stay warm. */}
+        <div className="workspace" hidden={!training || result !== null}>
+          <h1 className="visually-hidden">{t.app.train}</h1>
+          <Stage
+            videoRef={videoRef}
+            canvasRef={canvasRef}
             source={source}
-            phase={snapshot.phase}
-            canStart={canStart || resting}
-            locked={running || resting}
-            plan={plannedProgram}
-            workout={
-              workout
-                ? { index: workout.index, total: workout.program.rounds.length, resting }
+            aspect={aspect}
+            mirror={settings.mirror}
+            engine={engine}
+            snapshot={snapshot}
+            roundLengthSec={
+              source === 'file'
+                ? 0
+                : (workout?.program.rounds[workout.index - 1]?.lengthSec ?? settings.roundLengthSec)
+            }
+            error={errorText}
+            workout={currentRound}
+            rest={
+              workout && resting
+                ? {
+                    leftMs: restLeftMs,
+                    lastRound: workout.results[workout.results.length - 1] ?? null,
+                    next: nextRoundInfo,
+                  }
                 : null
             }
-            target={running ? (currentRound?.target ?? null) : null}
-            snapshot={snapshot}
+            onSkipRest={nextRound}
+            onEndWorkout={endWorkout}
+            onRemove={running || resting ? null : removeSource}
             onCamera={openCamera}
             onUpload={openFile}
             onDemo={startDemo}
             onGuide={showGuide}
-            onToggleRound={toggleRound}
           />
-          <SettingsPanel
-            settings={settings}
-            source={source}
-            running={running || resting}
-            onChange={patchSettings}
-            onTestVoice={() => {
-              controllerRef.current?.previewVoice(t.voice.test);
-            }}
-          />
-        </aside>
+          <aside className="panel" aria-label={t.app.controls}>
+            <LivePanel
+              source={source}
+              phase={snapshot.phase}
+              canStart={canStart || resting}
+              locked={running || resting}
+              plan={plannedProgram}
+              workout={
+                workout
+                  ? { index: workout.index, total: workout.program.rounds.length, resting }
+                  : null
+              }
+              target={running ? (currentRound?.target ?? null) : null}
+              snapshot={snapshot}
+              onCamera={openCamera}
+              onUpload={openFile}
+              onDemo={startDemo}
+              onGuide={showGuide}
+              onToggleRound={toggleRound}
+            />
+            <SettingsPanel
+              settings={settings}
+              source={source}
+              running={running || resting}
+              onChange={patchSettings}
+              onTestVoice={() => {
+                controllerRef.current?.previewVoice(t.voice.test);
+              }}
+            />
+          </aside>
+        </div>
       </main>
 
       <input

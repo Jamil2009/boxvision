@@ -10,7 +10,7 @@ import {
 import { REST_LENGTHS, ROUND_COUNTS } from '../core/workout';
 import { formatClock } from './format';
 import { useI18n } from '../i18n/context';
-import { MODEL_INFO, type ModelVariant } from '../pose/poseEngine';
+import { MODEL_INFO, type ModelVariant } from '../pose/models';
 import { Segmented, SelectRow, Switch } from './controls';
 import { Icon } from './Icon';
 import { useVoices } from './useVoices';
