@@ -27,6 +27,11 @@ export function CoachNotesCard({ notes }: { notes: readonly CoachNote[] }) {
         };
       case 'guardSolid':
         return { ...c.guardSolid, body: c.guardSolid.body(n.minutes) };
+      case 'handsOut':
+        return {
+          ...c.handsOut,
+          body: c.handsOut.body(pct(n.share), dec(n.medianMs / 1000, 2, locale)),
+        };
       case 'leadOnly':
         return { ...c.leadOnly, body: c.leadOnly.body(pct(n.share)) };
       case 'rearHeavy':

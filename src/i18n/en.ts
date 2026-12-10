@@ -511,6 +511,13 @@ export const en = {
       drill:
         'After every punch, bring the glove straight back to your chin. One round of slow 1-2s, saying “back” on every return.',
     },
+    handsOut: {
+      title: 'Bring the hand back',
+      body: (pct: number, sec: string) =>
+        `After ${pct}% of your punches the hand stayed out longer than 0.35 s (typical return: ${sec} s). A hand left out is how the counter lands.`,
+      drill:
+        'One round of 1-2 with the snap back: the glove returns to the chin as fast as it went out. A partner taps your head whenever a hand stays out.',
+    },
     guardSolid: {
       title: 'Guard held',
       body: (min: number) =>

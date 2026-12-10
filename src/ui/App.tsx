@@ -633,7 +633,7 @@ export function App() {
         >
           <BrandMark />
           <span className="brand__name">BoxVision</span>
-          <span className="brand__version">v1.1</span>
+          <span className="brand__version">v1.2</span>
           {/* The accessible name keeps the visible text and adds where the button goes. */}
           <span className="visually-hidden"> · {t.home.home}</span>
         </button>

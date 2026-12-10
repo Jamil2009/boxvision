@@ -14,6 +14,7 @@ export type NoteTone = 'fix' | 'tip' | 'good';
 export type CoachNote =
   | { id: 'guardDrops'; tone: 'fix'; count: number; hand: HandRole }
   | { id: 'guardSolid'; tone: 'good'; minutes: number }
+  | { id: 'handsOut'; tone: 'fix'; share: number; medianMs: number }
   | { id: 'leadOnly'; tone: 'tip'; share: number }
   | { id: 'rearHeavy'; tone: 'tip'; share: number }
   | { id: 'straightsOnly'; tone: 'tip'; share: number }
@@ -41,6 +42,11 @@ export interface RoundInput {
   /** Pace change from the workout's first full round to its last, when a workout ended. */
   workoutPaceChange: number | null;
 }
+
+/** A hand not back at the guard this long after the punch "hung out", ms. */
+export const SLOW_RETURN_MS = 350;
+/** Too few measured returns say nothing. */
+export const MIN_RETURNS = 10;
 
 /** Below this a round says too little for advice (a quick test, a short clip). */
 export const MIN_ADVICE_MS = 30_000;
@@ -81,6 +87,21 @@ export function findNotes(r: RoundInput): CoachNote[] {
     });
   } else if (r.drops.length === 0 && r.durationMs >= 60_000) {
     notes.push({ id: 'guardSolid', tone: 'good', minutes: Math.round(minutes) });
+  }
+
+  // Hands back after the punch: a hand left out is how a counter lands. Measured on real
+  // footage: about 0.12–0.15 s is typical, so 0.35 s is clearly slow.
+  const returns = r.punches.filter((p) => p.returnMs !== undefined);
+  if (returns.length >= MIN_RETURNS) {
+    const slow = returns.filter((p) => p.returnMs === null || (p.returnMs ?? 0) > SLOW_RETURN_MS);
+    const known = returns
+      .map((p) => p.returnMs)
+      .filter((v): v is number => typeof v === 'number')
+      .sort((a, b) => a - b);
+    const medianMs = known[Math.floor(known.length / 2)] ?? SLOW_RETURN_MS;
+    if (slow.length / returns.length >= 0.25) {
+      notes.push({ id: 'handsOut', tone: 'fix', share: slow.length / returns.length, medianMs });
+    }
   }
 
   // Pace and speed through the round: the first third against the last.

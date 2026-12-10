@@ -48,7 +48,7 @@ export const DEFAULT_PUNCH_CONFIG: PunchDetectorConfig = {
   minGain: 0.08,
   minRiseRate: 0.6,
   minExtension: 0.7,
-  retractDrop: 0.05,
+  retractDrop: 0.04,
   maxDurationMs: 600,
   baselineWindowMs: 500,
   minPeakSpeed: 0,
@@ -78,6 +78,8 @@ export interface DetectedPunch {
   elbowAngle: number;
   /** Rise of extension above its baseline: how pronounced the punch was. */
   gain: number;
+  /** Extension at the peak; peak minus gain is where the punch started (the guard). */
+  peakExtension: number;
 }
 
 interface ActivePunch {
@@ -223,6 +225,7 @@ export class PunchDetector {
       durationMs: a.maxExtT - a.startT,
       elbowAngle: a.maxElbow,
       gain: a.maxExt - a.baseline,
+      peakExtension: a.maxExt,
     };
   }
 

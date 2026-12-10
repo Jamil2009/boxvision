@@ -65,12 +65,12 @@ export const DEFAULT_ANALYZER_CONFIG: AnalyzerConfig = {
   guardGraceMs: 500,
   guardRecoverMs: 150,
   guardLineRatio: 0.75,
-  chestLineRatio: 0.45,
+  chestLineRatio: 0.55,
   minVisibility: 0.5,
   minArmVisibility: 0.3,
   frameMargin: 0.02,
   maxGapMs: 250,
-  smoothingMs: 50,
+  smoothingMs: 70,
   dedupeWindowMs: 100,
 };
 
@@ -333,7 +333,18 @@ class ArmTracker {
 interface PendingPunch {
   side: Side;
   punch: DetectedPunch;
+  /** undefined while still watching; see PunchEvent.returnMs. */
+  returnMs?: number | null;
 }
+
+/**
+ * The hand counts as back once the arm has undone this share of the punch's rise
+ * (extension back to the guard, give or take). Coaches call a hand that hangs out after a punch
+ * one of the most common beginner mistakes: it is how you get countered.
+ */
+export const RETURN_FRACTION = 0.6;
+/** A hand not back this long after the peak "stayed out"; the punch is released anyway, ms. */
+export const RETURN_LIMIT_MS = 700;
 
 /**
  * How long a detected punch is held before it is reported, ms. A punch is finalised when its
@@ -431,9 +442,23 @@ export class SessionAnalyzer {
       }
     }
 
-    while (this.pending[0] && frame.t - this.pending[0].punch.t > RELEASE_DELAY_MS) {
-      const p = this.pending.shift();
-      if (p) result.punches.push(this.toEvent(p));
+    // Hand back to the guard? Watched per held punch on its own arm's extension.
+    for (const p of this.pending) {
+      if (p.returnMs !== undefined) continue;
+      const age = frame.t - p.punch.t;
+      const arm = result.arms[p.side];
+      const back = p.punch.peakExtension - RETURN_FRACTION * p.punch.gain;
+      if (arm.tracked && arm.extension <= back) p.returnMs = Math.max(0, age);
+      else if (arm.tracked && age > RETURN_LIMIT_MS) p.returnMs = null;
+    }
+    // Released after the de-duplication hold, once the return is known (or can't be).
+    while (this.pending[0]) {
+      const head = this.pending[0];
+      const age = frame.t - head.punch.t;
+      if (age <= RELEASE_DELAY_MS) break;
+      if (head.returnMs === undefined && age <= RETURN_LIMIT_MS) break;
+      this.pending.shift();
+      result.punches.push(this.toEvent(head));
     }
 
     const face =
@@ -461,12 +486,20 @@ export class SessionAnalyzer {
       }
       return;
     }
+    // A second punch from the same arm before it came back (a double jab) ends the wait: the
+    // hand returned as far as it needed to throw again.
+    for (const p of this.pending) {
+      if (p.side === side && p.returnMs === undefined) {
+        p.returnMs = Math.max(0, punch.t - punch.durationMs - p.punch.t);
+      }
+    }
     this.pending.push({ side, punch });
     this.pending.sort((a, b) => a.punch.t - b.punch.t);
   }
 
-  private toEvent({ side, punch }: PendingPunch): PunchEvent {
+  private toEvent({ side, punch, returnMs }: PendingPunch): PunchEvent {
     return {
+      ...(returnMs === undefined ? {} : { returnMs }),
       id: this.nextPunchId++,
       side,
       role: roleOf(side, this.config.stance),

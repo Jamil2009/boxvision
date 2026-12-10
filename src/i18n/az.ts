@@ -504,6 +504,13 @@ export const az: Messages = {
       drill:
         'Hər zərbədən sonra əlcəyi düz çənəyə qaytar. Yavaş “bir-iki” raundu, hər qayıdışda “geri” de.',
     },
+    handsOut: {
+      title: 'Əli geri qaytar',
+      body: (pct: number, sec: string) =>
+        `Zərbələrin ${pct}%-dən sonra əl 0,35 s-dən çox irəlidə qaldı (adətən ${sec} s-də qayıdır). İrəlidə qalan əl əks-zərbə deməkdir.`,
+      drill:
+        'Sürətli qayıdışla “bir-iki” raundu: əlcək çənəyə getdiyi qədər sürətlə qayıdır. Əl gecikəndə tərəf-müqabil başına toxunur.',
+    },
     guardSolid: {
       title: 'Müdafiə saxlanıldı',
       body: (min: number) => `${min} dəqiqədə müdafiə bir dəfə də enmədi.`,

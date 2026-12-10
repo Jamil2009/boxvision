@@ -20,7 +20,7 @@
 
 > **中文简介.** BoxVision 是一个在浏览器中运行的 AI 拳击教练。用手机摄像头对准自己，它会实时统计出拳次数、测量出拳速度，并在你放下护手时语音提醒。姿态识别（MediaPipe，33 个身体关键点）完全在设备上运行：视频不会上传，也不访问境外服务器，可离线使用。每回合结束后，"教练笔记"会根据你的数据给出改进建议和练习方法。界面支持阿塞拜疆语、俄语、英语和中文。
 
-> Status: v1.1. Coach's notes after every round; video review with the skeleton and every punch in slow motion; a shareable round card; the coach's own recorded neural voice; a cover page and brand; programs with personal targets and an Auto mode; timed rounds; offline use and home-screen install; a punch labelling tool with an accuracy check. Checked with axe-core, offline and performance tests; 134 unit tests run on every push.
+> Status: v1.2. Coach's notes after every round, including how fast each hand comes back to the guard; video review with the skeleton and every punch in slow motion; a shareable round card; the coach's own recorded neural voice; a cover page and brand; programs with personal targets and an Auto mode; timed rounds; offline use and home-screen install; a punch labelling tool with an accuracy check. Checked with axe-core, offline and performance tests; 138 unit tests run on every push.
 
 ## The problem
 
@@ -34,6 +34,7 @@ In a group class one coach watches 10–20 people. Beginners, and children espec
 | **Punch speed**         | Peak wrist speed in m/s for every punch                                                                                                     |
 | **Punch type**          | Straight, hook or uppercut (rule-based, v1)                                                                                                 |
 | **Guard monitor**       | A spoken "Hands up" when a hand stays below the jaw for over 0.5 s                                                                          |
+| **Hand return**         | How fast each hand comes back to the guard after a punch; a coach's note when hands hang out (a hand left out is how the counter lands)     |
 | **Round report**        | Punch rate over time, speed of each punch, fatigue (speed at the end vs the start), type breakdown, CSV/JSON export                         |
 | **Framing feedback**    | Tells you to step back or face the camera when the pose can't be measured reliably                                                          |
 | **Camera set-up guide** | Animated four-step guide before the first round: angle, height, framing, light                                                              |
@@ -105,7 +106,7 @@ The display face is Oswald (OFL), self-hosted through `@fontsource-variable/oswa
 
 After every round the report opens with the coach's notes: at most four, the two most important fixes first, one thing to try, and one thing that went well, each with the round's own numbers and a drill. Examples: "Keep your hands up: your guard dropped 3 times, mostly the rear hand", "Your pace faded: 31 % fewer punches in the last third", "Don't stand still: 14 seconds without a punch from 1:20", "New speed record: 9.1 m/s".
 
-It is a rule-based expert system (`src/core/coachNotes.ts`, with tests), not a language model, on purpose: it runs offline on the phone, sends nothing anywhere, works in mainland China, and can only say what the data shows. The rules cover the guard (drops per minute and which hand), pace and speed fading through the round and across a workout's rounds, hand balance, punch variety, single shots against combinations, standing still, the coach drill's accuracy and reaction time, and the round against the athlete's own previous rounds and speed record. Rounds under 30 s or 10 punches get no advice.
+It is a rule-based expert system (`src/core/coachNotes.ts`, with tests), not a language model, on purpose: it runs offline on the phone, sends nothing anywhere, works in mainland China, and can only say what the data shows. The rules cover the guard (drops per minute and which hand), hands hanging out after the punch (back later than 0.35 s on a quarter of punches or more; on real footage a hand typically returns in 0.12–0.15 s), pace and speed fading through the round and across a workout's rounds, hand balance, punch variety, single shots against combinations, standing still, the coach drill's accuracy and reaction time, and the round against the athlete's own previous rounds and speed record. Rounds under 30 s or 10 punches get no advice.
 
 ## Video review and round card
 
@@ -155,12 +156,14 @@ Measured on real phone footage against hand labels (`research/labels.json`), fra
 npm run eval
 ```
 
-| Clip                      | Athlete's count     | Hand labels (sure + unsure) | v1 found | **v2 found** | v2 recall | v2 precision | v2 F1    |
-| ------------------------- | ------------------- | --------------------------- | -------- | ------------ | --------- | ------------ | -------- |
-| 1 — 10 s, side view       | 26                  | 24 + 6                      | 29       | **29**       | 96 %      | 88 %         | **0.92** |
-| 3 — 19 s, side view, fast | "many more than 28" | 38 + 20                     | 33       | **46**       | 84 %      | 76 %         | **0.80** |
+| Clip                      | Athlete's count     | Hand labels (sure + unsure) | v2 found | **v2.1 found** | v2.1 recall | v2.1 precision | v2.1 F1 (v2)    |
+| ------------------------- | ------------------- | --------------------------- | -------- | -------------- | ----------- | -------------- | --------------- |
+| 1 — 10 s, side view       | 26                  | 24 + 6                      | 29       | **30**         | 100 %       | 92 %           | **0.96** (0.92) |
+| 3 — 19 s, side view, fast | "many more than 28" | 38 + 20                     | 46       | **42**         | 84 %        | 82 %           | **0.83** (0.80) |
 
-(v1 F1 on the same frames: 0.86 and 0.75. Detections on "unsure" moments count neither way. Pose model: MediaPipe Full. With Heavy, v2 scores 0.84 and 0.76; averaging both models gave no gain worth doubling the cost.)
+(v1 F1 on the same frames: 0.86 and 0.75. Detections on "unsure" moments count neither way. Pose model: MediaPipe Full. With Heavy, v2.1 scores 0.86 and 0.76; averaging both models gave no gain worth doubling the cost.)
+
+**How v2.1 was tuned, and how far to trust it.** `npx tsx research/tune.ts` replays both clips under 3,456 combinations of the detector's settings. With only two clips the risk is fitting them rather than boxing, so it also chooses settings on one clip and scores them on the other: that leave-one-out gain is small (+0.01 F1 on the unseen clip). v2.1 therefore takes only the three changes that every top combination shared and that improve both clips: the retraction that ends a punch (0.05 → 0.04 of extension), the extension smoothing window (50 → 70 ms) and the "punch must start above the chest" line (0.45 → 0.55 of shoulder-to-hip). The honest accuracy figure for new footage waits for the gym recordings in the roadmap.
 
 | Synthetic tests                             | Result                                      |
 | ------------------------------------------- | ------------------------------------------- |
@@ -234,7 +237,7 @@ docs/        screenshots
 
 ## Roadmap
 
-1. Record and hand-label 300–500 punches in the gym. Measure count accuracy against a coach.
+1. Record and hand-label 300–500 punches in the gym (filming guide: `docs/filming-guide.ru.md`). Measure count accuracy against a coach.
 2. Replace rule-based typing with a classifier trained on landmark sequences (scikit-learn, then a small 1D CNN), and report a confusion matrix.
 3. Decode video files with WebCodecs (every frame, no playback) for bit-for-bit reproducible file analysis.
 4. Compare pose models (MediaPipe Full vs Heavy vs RTMPose) on the same labelled clips.

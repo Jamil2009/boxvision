@@ -48,6 +48,12 @@ export interface PunchEvent {
   durationMs: number;
   /** Largest elbow angle reached during the punch, degrees (180 = fully straight). */
   elbowAngle: number;
+  /**
+   * Time from the peak until the hand was back near the guard, ms. null: not back within
+   * RETURN_LIMIT_MS (the hand hung out after the punch). Absent: not measured (arm lost from
+   * view, or a round recorded before this was added).
+   */
+  returnMs?: number | null;
 }
 
 export interface GuardDropEvent {

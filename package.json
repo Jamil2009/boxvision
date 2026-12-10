@@ -1,7 +1,7 @@
 {
   "name": "boxvision",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "On-device AI boxing coach: counts punches, measures speed and pace, runs timed rounds, reviews video and gives advice — from a phone camera, with nothing uploaded.",
   "author": "Jamil Faraj",
   "license": "MIT",

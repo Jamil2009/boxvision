@@ -156,3 +156,27 @@ describe('coach notes', () => {
     expect(praised.some((n) => n.tone === 'good')).toBe(true);
   });
 });
+
+describe('hands back after the punch', () => {
+  const withReturns = (slowEvery: number | null) =>
+    base().punches.map((p, i) => ({
+      ...p,
+      returnMs: slowEvery !== null && i % slowEvery === 0 ? (i % 2 ? null : 520) : 140,
+    }));
+
+  it('asks to bring the hand back when a quarter or more of punches hang out', () => {
+    const note = findNotes(base({ punches: withReturns(3) })).find((n) => n.id === 'handsOut');
+    expect(note).toMatchObject({ id: 'handsOut', tone: 'fix', medianMs: 140 });
+    expect(note && 'share' in note ? note.share : 0).toBeCloseTo(1 / 3, 1);
+  });
+
+  it('stays quiet when the hands come back', () => {
+    expect(findNotes(base({ punches: withReturns(null) })).some((n) => n.id === 'handsOut')).toBe(
+      false,
+    );
+  });
+
+  it('says nothing for rounds recorded before returns were measured', () => {
+    expect(findNotes(base()).some((n) => n.id === 'handsOut')).toBe(false);
+  });
+});

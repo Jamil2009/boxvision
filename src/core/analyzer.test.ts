@@ -63,6 +63,14 @@ describe('SessionAnalyzer on a synthetic round', () => {
     expect(s.kindAccuracy).toBeGreaterThanOrEqual(0.95);
   });
 
+  it('times how fast each hand comes back to the guard', () => {
+    const { punches } = run({ noise: 0 }, 60);
+    const measured = punches.filter((p) => typeof p.returnMs === 'number');
+    // the synthetic athlete retracts every punch cleanly: almost all are timed, all quickly
+    expect(measured.length).toBeGreaterThanOrEqual(punches.length * 0.9);
+    for (const p of measured) expect(p.returnMs).toBeLessThan(350);
+  });
+
   it('stays accurate with landmark noise at 30 fps', () => {
     const { routine, punches } = run({ noise: 0.004, seed: 11 }, 30);
     const s = score(routine.actions, punches);

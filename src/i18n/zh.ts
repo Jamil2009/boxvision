@@ -480,6 +480,13 @@ export const zh: Messages = {
       body: (count: number, hand: string) => `护手下落了 ${count} 次，多为${hand}。`,
       drill: '每出一拳，拳套直接收回到下巴。慢速打一回合一二拳，每次收回时说“回”。',
     },
+    handsOut: {
+      title: '出拳后收手',
+      body: (pct: number, sec: string) =>
+        `${pct}% 的出拳后，手在前面停留超过 0.35 秒（正常收回约 ${sec} 秒）。手停在外面，就会吃到反击。`,
+      drill:
+        '打一回合一二拳，强调快速收回：拳套出去多快，回到下巴就多快。手停留时，搭档轻拍你的头。',
+    },
     guardSolid: {
       title: '防守稳住了',
       body: (min: number) => `${min} 分钟内护手一次也没有下落。`,
