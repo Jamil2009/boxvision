@@ -10,6 +10,145 @@ import type { HandRole, PunchKind } from '../core/types';
 const KIND = { straight: 'Straight', hook: 'Hook', uppercut: 'Uppercut' };
 const ROLE = { lead: 'Lead', rear: 'Rear' };
 
+/** Course lessons (core/course.ts) by id: title, task, how to do it. */
+const LESSON_TEXT = {
+  stance: {
+    title: 'Stance and guard',
+    task: 'Move in your stance and throw easy jabs: 10 or more. After each one the glove goes straight back to the cheek.',
+    points: [
+      'Feet shoulder-width apart, lead foot forward, knees soft.',
+      'Gloves at the cheekbones, elbows in to cover the body.',
+      'Chin down, eyes over the gloves.',
+    ],
+  },
+  handsHome: {
+    title: 'Hands home',
+    task: 'Jab and cross at an easy pace. A punch isn’t over until the glove is back at your face.',
+    points: [
+      'The glove comes back along the line it went out.',
+      'The other hand stays up while one punches.',
+      'Out fast, back faster.',
+    ],
+  },
+  jab: {
+    title: 'The jab (1)',
+    task: 'Throw only jabs with the lead hand: 20 or more.',
+    points: [
+      'Straight out from the cheek; turn the fist over at the end.',
+      'A small step with the lead foot adds reach.',
+      'The rear glove stays at the chin.',
+    ],
+  },
+  doubleJab: {
+    title: 'Double jab',
+    task: 'The coach calls “one” or “one-one”. Answer with exactly that many jabs.',
+    points: [
+      'The second jab starts when the first is halfway back.',
+      'Don’t drop the hand between the two.',
+      'React to the voice, not before it.',
+    ],
+  },
+  fastJab: {
+    title: 'Fast jab',
+    task: 'Snap jabs as fast as you can, 30 or more, without dropping the guard.',
+    points: [
+      'Keep the arm loose until the last moment, then snap.',
+      'Breathe out sharply on every punch.',
+      'Speed is the return as much as the punch.',
+    ],
+  },
+  cross: {
+    title: 'The cross (2)',
+    task: 'Throw only crosses with the rear hand: 20 or more.',
+    points: [
+      'Push off the rear foot and turn the hip and shoulder.',
+      'The rear heel lifts as you punch.',
+      'The lead glove covers the chin.',
+    ],
+  },
+  oneTwo: {
+    title: 'One-two',
+    task: 'The coach calls 1, 2 or 1-2. Answer with the right hands, in order.',
+    points: [
+      'Jab first; the cross goes as the jab comes back.',
+      'Both punches travel the same line.',
+      'Back to the guard after the two.',
+    ],
+  },
+  oneTwoFree: {
+    title: 'One-two on your own',
+    task: 'A minute and a half of 1-2s at your own rhythm: 12 or more, guard up between them.',
+    points: [
+      'Move between combinations: a step in, a step out.',
+      'Count in your head: one-two, reset.',
+      'Hands stay up while you move.',
+    ],
+  },
+  leadHook: {
+    title: 'Lead hook (3)',
+    task: 'Throw lead hooks: 15 or more. Elbow up, arm bent at a right angle.',
+    points: [
+      'Turn on the lead foot: the hook comes from the hips.',
+      'Elbow at shoulder height, forearm level.',
+      'A short punch: the glove doesn’t swing wide.',
+    ],
+  },
+  oneTwoThree: {
+    title: 'One-two-three',
+    task: 'The coach calls 1-2 and 1-2-3. Finish with the lead hook.',
+    points: [
+      'The cross turns you; the hook turns you back.',
+      'The rear glove stays at the chin during the hook.',
+      'Three punches, then back to the guard.',
+    ],
+  },
+  rearHook: {
+    title: 'Rear hook (4)',
+    task: 'Throw rear hooks: 15 or more.',
+    points: [
+      'Turn on the rear foot, heel up.',
+      'Elbow up, arm bent, a short arc.',
+      'The lead glove covers the chin.',
+    ],
+  },
+  uppercuts: {
+    title: 'Uppercuts (5, 6)',
+    task: 'Throw uppercuts with both hands: 15 or more.',
+    points: [
+      'Bend the knees a little, then drive up from the legs.',
+      'Palm towards you; the glove rises under the target’s chin.',
+      'Don’t drop the glove to the waist first: that shows it coming.',
+    ],
+  },
+  uppercutCombo: {
+    title: 'Uppercut combinations',
+    task: 'The coach calls 6-3-2, 5-2 and 1-6-3. Answer in order.',
+    points: [
+      'The uppercut opens the way for the hook.',
+      'Stay compact: elbows close to the body.',
+      'Finish with a straight punch and reset.',
+    ],
+  },
+  coachCombos: {
+    title: 'The coach’s combinations',
+    task: 'A minute and a half of the coach’s full combinations. Answer 60% of them right.',
+    points: [
+      'Hear the whole call before you start.',
+      'Hands back to the guard between combinations.',
+      'Breathe out on every punch.',
+    ],
+  },
+  finalRound: {
+    title: 'Final round',
+    task: 'Two minutes of everything: 50 punches a minute, 20 combinations, guard up, hands back fast.',
+    points: [
+      'Mix straight punches, hooks and uppercuts.',
+      'Move between combinations.',
+      'Keep it up to the bell.',
+    ],
+  },
+};
+
 export const en = {
   meta: {
     /** BCP 47 tag for speech synthesis and Intl. */
@@ -25,6 +164,7 @@ export const en = {
     train: 'Train',
     history: 'History',
     today: 'Today',
+    course: 'Course',
     progress: 'Progress',
     label: 'Labels',
     controls: 'Round controls and live statistics',
@@ -233,6 +373,7 @@ export const en = {
   programs: {
     label: 'Program',
     names: {
+      lesson: 'Lesson',
       test: 'BoxVision Test',
       auto: 'Auto: picked from my rounds',
       custom: 'Your own rounds',
@@ -242,6 +383,7 @@ export const en = {
       intervals: 'Speed intervals',
     },
     about: {
+      lesson: 'One round of a course lesson.',
       test: 'Three one-minute rounds: speed, the coach’s combinations, all-out pace. Gives your level and five skill scores.',
       auto: 'Chooses today’s program from your recent rounds.',
       custom: 'Rounds, length and rest as you set them.',
@@ -266,31 +408,35 @@ export const en = {
                 ? 'your pace holds to the last round: now push the speed'
                 : 'a balanced session: technique, combinations, pace',
     focus: (f: RoundFocus): string =>
-      f.kind === 'speed'
-        ? 'Straight punches at full speed, hands back to the guard'
-        : f.kind === 'burst'
-          ? 'Everything you have, non-stop to the bell'
-          : f.kind === 'combos'
-            ? f.level === 'basic'
-              ? 'Coach: basic combinations'
-              : 'Coach: advanced combinations'
-            : f.kind === 'pace'
-              ? `Pace: ${Math.round((f.factor - 1) * 100)}% above your usual`
-              : f.kind === 'hold'
-                ? `Hold ${Math.round(f.share * 100)}% of round 1 pace`
-                : 'Free shadow boxing',
+      f.kind === 'lesson'
+        ? LESSON_TEXT[f.id].title
+        : f.kind === 'speed'
+          ? 'Straight punches at full speed, hands back to the guard'
+          : f.kind === 'burst'
+            ? 'Everything you have, non-stop to the bell'
+            : f.kind === 'combos'
+              ? f.level === 'basic'
+                ? 'Coach: basic combinations'
+                : 'Coach: advanced combinations'
+              : f.kind === 'pace'
+                ? `Pace: ${Math.round((f.factor - 1) * 100)}% above your usual`
+                : f.kind === 'hold'
+                  ? `Hold ${Math.round(f.share * 100)}% of round 1 pace`
+                  : 'Free shadow boxing',
     focusShort: (f: RoundFocus): string =>
-      f.kind === 'speed'
-        ? 'Speed'
-        : f.kind === 'burst'
-          ? 'All out'
-          : f.kind === 'combos'
-            ? 'Combinations'
-            : f.kind === 'pace'
-              ? 'Pace'
-              : f.kind === 'hold'
-                ? 'Hold pace'
-                : 'Free',
+      f.kind === 'lesson'
+        ? LESSON_TEXT[f.id].title
+        : f.kind === 'speed'
+          ? 'Speed'
+          : f.kind === 'burst'
+            ? 'All out'
+            : f.kind === 'combos'
+              ? 'Combinations'
+              : f.kind === 'pace'
+                ? 'Pace'
+                : f.kind === 'hold'
+                  ? 'Hold pace'
+                  : 'Free',
     target: (n: number) => `target ${n}/min`,
     paceNow: (now: number, target: number) => `${now} / ${target} per min`,
     summary: (rounds: number, total: string) => `${rounds} rounds · ${total} with rest`,
@@ -787,6 +933,57 @@ export const en = {
     demo: 'Demo test: the result is not saved.',
     saved: 'Saved to Progress.',
     open: 'Open Progress',
+  },
+  course: {
+    title: 'Course',
+    subtitle: 'From stance to combinations: six levels, one lesson at a time',
+    level: (n: number) => `Level ${n}`,
+    levels: ['Stance and guard', 'Jab', 'Cross and one-two', 'Hooks', 'Uppercuts', 'Combinations'],
+    progress: (done: number, total: number) => `${done} of ${total} lessons passed`,
+    nextUp: 'Next lesson',
+    continue: 'Continue',
+    complete: 'Course complete',
+    completeText: 'Every lesson is done. Keep your level up with the test and the programs.',
+    state: { passed: 'Passed', skipped: 'Skipped', open: 'Open', locked: 'Locked' },
+    lessonOf: (level: number, i: number, n: number) => `Level ${level} · lesson ${i} of ${n}`,
+    how: 'How to do it',
+    task: 'The task',
+    goalsTitle: 'To pass',
+    start: 'Start the lesson',
+    length: (min: string) => `${min} min · camera`,
+    withCoach: 'The coach calls the punches out loud: answer each call.',
+    skip: 'Skip this lesson',
+    skipConfirm: 'Skip this lesson? The next one opens and you can come back to it later.',
+    back: 'All lessons',
+    slow: 'Slow',
+    normal: 'Normal',
+    attempts: (n: number) => plural('en', n, { one: '# attempt', other: '# attempts' }),
+    numbers: ['jab', 'cross', 'lead hook', 'rear hook', 'lead uppercut', 'rear uppercut'],
+    goal: {
+      punches: (count: number, which: string | null) =>
+        which ? `${count} punches or more: ${which}` : `${count} punches or more`,
+      share: (pct: number, which: string) => `${pct}% of your punches or more: ${which}`,
+      guard: (perMin: string) => `guard drops: ${perMin} a minute at most`,
+      return: (ms: number) => `hands back to the guard in ${ms} ms or faster`,
+      speed: (v: string) => `median speed ${v} m/s or more`,
+      drill: (pct: number) => `${pct}% of the coach’s calls answered right`,
+      combos: (n: number) => `${n} combinations or more`,
+      pace: (n: number) => `${n} punches a minute or more`,
+    },
+    result: {
+      passed: 'Lesson passed',
+      failed: 'Not yet: try again',
+      incomplete: 'Stopped before the bell: a lesson counts only when the round runs to the end.',
+      demo: 'Demo: progress is not saved.',
+      you: 'you',
+      notMeasured: 'not measured',
+      next: 'Next lesson',
+      retry: 'Try again',
+      toCourse: 'All lessons',
+    },
+    todayTitle: 'Course',
+    todayNext: (level: number, title: string) => `Level ${level}: ${title}`,
+    lessons: LESSON_TEXT,
   },
   voice: {
     handsUp: ['Hands up!', 'Guard up!', 'Hands, hands!'],

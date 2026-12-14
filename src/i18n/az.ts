@@ -6,6 +6,145 @@ import type { Messages } from './en';
 const KIND = { straight: 'Düz zərbə', hook: 'Yan zərbə', uppercut: 'Aperkot' };
 const ROLE = { lead: 'Qabaq', rear: 'Arxa' };
 
+/** Course lessons (core/course.ts) by id: title, task, how to do it. */
+const LESSON_TEXT = {
+  stance: {
+    title: 'Duruş və müdafiə',
+    task: 'Duruşda hərəkət et və yüngül ceblər vur: 10 və ya daha çox. Hər birindən sonra əlcək dərhal yanağa qayıdır.',
+    points: [
+      'Ayaqlar çiyin enində, qabaq ayaq irəlidə, dizlər yumşaq.',
+      'Əlcəklər yanaq sümüklərində, dirsəklər bədəni örtür.',
+      'Çənə aşağı, gözlər əlcəklərin üstündən baxır.',
+    ],
+  },
+  handsHome: {
+    title: 'Əllər evə',
+    task: 'Sakit tempdə ceb və düz zərbə. Əlcək üzə qayıtmayınca zərbə bitmir.',
+    points: [
+      'Əlcək getdiyi xətt ilə geri qayıdır.',
+      'Bir əl vuranda o biri müdafiədədir.',
+      'Getmək sürətli, qayıtmaq daha sürətli.',
+    ],
+  },
+  jab: {
+    title: 'Ceb (1)',
+    task: 'Yalnız qabaq əllə ceb vur: 20 və ya daha çox.',
+    points: [
+      'Yanaqdan düz irəli, sonda yumruq çevrilir.',
+      'Qabaq ayaqla kiçik addım məsafə qazandırır.',
+      'Arxa əlcək çənədə qalır.',
+    ],
+  },
+  doubleJab: {
+    title: 'İkiqat ceb',
+    task: 'Məşqçi «bir» və ya «bir-bir» deyir. Düz o qədər ceblə cavab ver.',
+    points: [
+      'İkinci ceb birincisi yarıya qədər qayıdanda başlayır.',
+      'İki zərbə arasında əli aşağı salma.',
+      'Səsə reaksiya ver, əvvəlcədən yox.',
+    ],
+  },
+  fastJab: {
+    title: 'Sürətli ceb',
+    task: 'Maksimum sürətlə kəskin ceblər, 30 və ya daha çox, müdafiəni salmadan.',
+    points: [
+      'Qol son ana qədər rahatdır, sonra kəskin zərbə.',
+      'Hər zərbədə kəskin nəfəs ver.',
+      'Sürət təkcə zərbə deyil, həm də qayıdışdır.',
+    ],
+  },
+  cross: {
+    title: 'Düz zərbə (2)',
+    task: 'Yalnız arxa əllə düz zərbə vur: 20 və ya daha çox.',
+    points: [
+      'Arxa ayaqla itələ, bud və çiyni çevir.',
+      'Zərbə zamanı arxa daban qalxır.',
+      'Qabaq əlcək çənəni örtür.',
+    ],
+  },
+  oneTwo: {
+    title: 'Bir-iki',
+    task: 'Məşqçi 1, 2 və ya 1-2 deyir. Düzgün əllərlə, düzgün ardıcıllıqla cavab ver.',
+    points: [
+      'Əvvəl ceb; ceb qayıdarkən düz zərbə gedir.',
+      'Hər iki zərbə eyni xətt üzrə.',
+      'İkilikdən sonra müdafiəyə qayıt.',
+    ],
+  },
+  oneTwoFree: {
+    title: 'Bir-iki sərbəst',
+    task: 'Bir yarım dəqiqə öz ritmində ikiliklər: 12 və ya daha çox, aralarında müdafiə.',
+    points: [
+      'Kombinasiyalar arasında hərəkət et: addım irəli, addım geri.',
+      'İçində say: bir-iki, sıfırla.',
+      'Hərəkət edərkən əllər yuxarıda.',
+    ],
+  },
+  leadHook: {
+    title: 'Qabaq əllə yan zərbə (3)',
+    task: 'Qabaq əllə yan zərbələr vur: 15 və ya daha çox. Dirsək yuxarı, qol düz bucaq altında bükülü.',
+    points: [
+      'Qabaq ayaqda dön: zərbə budlardan gəlir.',
+      'Dirsək çiyin hündürlüyündə, biləkaltı üfüqi.',
+      'Qısa zərbə: əlcək geniş getmir.',
+    ],
+  },
+  oneTwoThree: {
+    title: 'Bir-iki-üç',
+    task: 'Məşqçi 1-2 və 1-2-3 deyir. Qabaq əllə yan zərbə ilə bitir.',
+    points: [
+      'Düz zərbə səni çevirir, yan zərbə geri çevirir.',
+      'Yan zərbə zamanı arxa əlcək çənədə.',
+      'Üç zərbə, sonra müdafiəyə.',
+    ],
+  },
+  rearHook: {
+    title: 'Arxa əllə yan zərbə (4)',
+    task: 'Arxa əllə yan zərbələr vur: 15 və ya daha çox.',
+    points: [
+      'Arxa ayaqda dön, daban yuxarı.',
+      'Dirsək yuxarı, qol bükülü, qısa qövs.',
+      'Qabaq əlcək çənəni örtür.',
+    ],
+  },
+  uppercuts: {
+    title: 'Aperkotlar (5, 6)',
+    task: 'Hər iki əllə aperkot vur: 15 və ya daha çox.',
+    points: [
+      'Bir az otur, sonra ayaqlarla yuxarı itələ.',
+      'Ovuc özünə tərəf, əlcək hədəfin çənəsinin altından qalxır.',
+      'Əlcəyi əvvəlcədən belə salma: zərbə görünür.',
+    ],
+  },
+  uppercutCombo: {
+    title: 'Aperkotlu kombinasiyalar',
+    task: 'Məşqçi 6-3-2, 5-2 və 1-6-3 deyir. Ardıcıllıqla cavab ver.',
+    points: [
+      'Aperkot yan zərbəyə yol açır.',
+      'Kompakt qal: dirsəklər bədənə yaxın.',
+      'Düz zərbə ilə bitir və müdafiəyə qayıt.',
+    ],
+  },
+  coachCombos: {
+    title: 'Məşqçinin kombinasiyaları',
+    task: 'Bir yarım dəqiqə məşqçinin tam kombinasiyaları. 60%-ə düzgün cavab ver.',
+    points: [
+      'Başlamazdan əvvəl əmri sonadək dinlə.',
+      'Kombinasiyalar arasında əllər müdafiəyə.',
+      'Hər zərbədə nəfəs ver.',
+    ],
+  },
+  finalRound: {
+    title: 'Final raundu',
+    task: 'İki dəqiqə hər şey birlikdə: dəqiqədə 50 zərbə, 20 kombinasiya, müdafiə yuxarıda, əllər tez geri.',
+    points: [
+      'Düz, yan zərbələri və aperkotları qarışdır.',
+      'Kombinasiyalar arasında hərəkət et.',
+      'Zəngə qədər tempi saxla.',
+    ],
+  },
+};
+
 export const az: Messages = {
   meta: { lang: 'az-AZ', name: 'Azərbaycanca', title: 'BoxVision — cihazda boks təhlili' },
   app: {
@@ -16,6 +155,7 @@ export const az: Messages = {
     train: 'Məşq',
     history: 'Tarixçə',
     today: 'Bu gün',
+    course: 'Kurs',
     progress: 'İnkişaf',
     label: 'İşarələmə',
     controls: 'Raundun idarəsi və statistika',
@@ -227,6 +367,7 @@ export const az: Messages = {
   programs: {
     label: 'Proqram',
     names: {
+      lesson: 'Dərs',
       test: 'BoxVision testi',
       auto: 'Avto: raundlarıma görə seçim',
       custom: 'Öz raundlarım',
@@ -236,6 +377,7 @@ export const az: Messages = {
       intervals: 'Sürət intervalları',
     },
     about: {
+      lesson: 'Kursdan bir dərs raundu.',
       test: 'Hər biri bir dəqiqəlik üç raund: sürət, məşqçinin kombinasiyaları, maksimum temp. Səviyyəni və beş bacarığın qiymətini verir.',
       auto: 'Son raundlarınıza görə bugünkü proqramı seçir.',
       custom: 'Raundlar, müddət və istirahət — sizin qurduğunuz kimi.',
@@ -260,31 +402,35 @@ export const az: Messages = {
                 ? 'temp son raunda qədər saxlanılır: indi sürəti artıraq'
                 : 'balanslı məşq: texnika, kombinasiyalar, temp',
     focus: (f: RoundFocus) =>
-      f.kind === 'speed'
-        ? 'Maksimum sürətlə düz zərbələr, əllər müdafiəyə qayıdır'
-        : f.kind === 'burst'
-          ? 'Zəngə qədər dayanmadan bütün gücünlə'
-          : f.kind === 'combos'
-            ? f.level === 'basic'
-              ? 'Məşqçi: əsas kombinasiyalar'
-              : 'Məşqçi: mürəkkəb kombinasiyalar'
-            : f.kind === 'pace'
-              ? `Temp: adidən ${Math.round((f.factor - 1) * 100)}% yüksək`
-              : f.kind === 'hold'
-                ? `Birinci raundun tempinin ${Math.round(f.share * 100)}%-ni saxla`
-                : 'Sərbəst kölgə ilə döyüş',
+      f.kind === 'lesson'
+        ? LESSON_TEXT[f.id].title
+        : f.kind === 'speed'
+          ? 'Maksimum sürətlə düz zərbələr, əllər müdafiəyə qayıdır'
+          : f.kind === 'burst'
+            ? 'Zəngə qədər dayanmadan bütün gücünlə'
+            : f.kind === 'combos'
+              ? f.level === 'basic'
+                ? 'Məşqçi: əsas kombinasiyalar'
+                : 'Məşqçi: mürəkkəb kombinasiyalar'
+              : f.kind === 'pace'
+                ? `Temp: adidən ${Math.round((f.factor - 1) * 100)}% yüksək`
+                : f.kind === 'hold'
+                  ? `Birinci raundun tempinin ${Math.round(f.share * 100)}%-ni saxla`
+                  : 'Sərbəst kölgə ilə döyüş',
     focusShort: (f: RoundFocus) =>
-      f.kind === 'speed'
-        ? 'Sürət'
-        : f.kind === 'burst'
-          ? 'Maksimum'
-          : f.kind === 'combos'
-            ? 'Kombinasiyalar'
-            : f.kind === 'pace'
-              ? 'Temp'
-              : f.kind === 'hold'
-                ? 'Tempi saxla'
-                : 'Sərbəst',
+      f.kind === 'lesson'
+        ? LESSON_TEXT[f.id].title
+        : f.kind === 'speed'
+          ? 'Sürət'
+          : f.kind === 'burst'
+            ? 'Maksimum'
+            : f.kind === 'combos'
+              ? 'Kombinasiyalar'
+              : f.kind === 'pace'
+                ? 'Temp'
+                : f.kind === 'hold'
+                  ? 'Tempi saxla'
+                  : 'Sərbəst',
     target: (n: number) => `hədəf dəqiqədə ${n}`,
     paceNow: (now: number, target: number) => `dəqiqədə ${now} / ${target}`,
     summary: (rounds: number, total: string) => `${rounds} raund · istirahətlə ${total}`,
@@ -774,6 +920,71 @@ export const az: Messages = {
     demo: 'Demo test: nəticə saxlanmır.',
     saved: '«İnkişaf» bölməsinə saxlanıldı.',
     open: 'İnkişafı aç',
+  },
+  course: {
+    title: 'Kurs',
+    subtitle: 'Duruşdan kombinasiyalara: altı səviyyə, dərs-dərs',
+    level: (n: number) => `Səviyyə ${n}`,
+    levels: [
+      'Duruş və müdafiə',
+      'Ceb',
+      'Düz zərbə və ikilik',
+      'Yan zərbələr',
+      'Aperkotlar',
+      'Kombinasiyalar',
+    ],
+    progress: (done: number, total: number) => `${total} dərsdən ${done}-i keçilib`,
+    nextUp: 'Növbəti dərs',
+    continue: 'Davam et',
+    complete: 'Kurs bitdi',
+    completeText: 'Bütün dərslər keçilib. Səviyyəni test və proqramlarla saxla.',
+    state: { passed: 'Keçilib', skipped: 'Buraxılıb', open: 'Açıq', locked: 'Bağlı' },
+    lessonOf: (level: number, i: number, n: number) => `Səviyyə ${level} · dərs ${i}/${n}`,
+    how: 'Necə etməli',
+    task: 'Tapşırıq',
+    goalsTitle: 'Keçmək üçün',
+    start: 'Dərsə başla',
+    length: (min: string) => `${min} dəq · kamera`,
+    withCoach: 'Məşqçi zərbələri səslə deyir: hər əmrə cavab ver.',
+    skip: 'Dərsi burax',
+    skipConfirm: 'Dərs buraxılsın? Növbəti açılacaq, buna sonra qayıda bilərsən.',
+    back: 'Bütün dərslər',
+    slow: 'Yavaş',
+    normal: 'Normal',
+    attempts: (n: number) => `${n} cəhd`,
+    numbers: [
+      'ceb',
+      'düz zərbə',
+      'qabaq əllə yan',
+      'arxa əllə yan',
+      'qabaq əllə aperkot',
+      'arxa əllə aperkot',
+    ],
+    goal: {
+      punches: (count: number, which: string | null) =>
+        which ? `${count} və ya daha çox zərbə: ${which}` : `${count} və ya daha çox zərbə`,
+      share: (pct: number, which: string) => `zərbələrin ən azı ${pct}%-i: ${which}`,
+      guard: (perMin: string) => `müdafiənin düşməsi: dəqiqədə ən çox ${perMin}`,
+      return: (ms: number) => `əllər müdafiəyə ${ms} ms və ya daha tez qayıdır`,
+      speed: (v: string) => `median sürət ${v} m/s və ya çox`,
+      drill: (pct: number) => `məşqçinin əmrlərinin ${pct}%-i düzgün`,
+      combos: (n: number) => `${n} və ya daha çox kombinasiya`,
+      pace: (n: number) => `dəqiqədə ${n} və ya daha çox zərbə`,
+    },
+    result: {
+      passed: 'Dərs keçildi',
+      failed: 'Hələ yox: yenidən cəhd et',
+      incomplete: 'Zəngdən əvvəl dayandırıldı: dərs yalnız raund sona çatanda sayılır.',
+      demo: 'Demo: irəliləyiş saxlanmır.',
+      you: 'səndə',
+      notMeasured: 'ölçülmədi',
+      next: 'Növbəti dərs',
+      retry: 'Yenidən',
+      toCourse: 'Bütün dərslər',
+    },
+    todayTitle: 'Kurs',
+    todayNext: (level: number, title: string) => `Səviyyə ${level}: ${title}`,
+    lessons: LESSON_TEXT,
   },
   voice: {
     handsUp: ['Əllər yuxarı!', 'Müdafiəni saxla!', 'Əllər, əllər!'],

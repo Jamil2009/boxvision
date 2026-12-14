@@ -80,6 +80,12 @@ const PATHS = {
       <path d="M9 14.5l2 2 4-4" />
     </>
   ),
+  course: (
+    <>
+      <path d="M4 19.5h4.5v-4.5H13v-4.5h4.5V6H21" />
+      <circle cx="6" cy="9" r="1.6" fill="currentColor" />
+    </>
+  ),
   chart: (
     <>
       <path d="M4 19.5h16" />

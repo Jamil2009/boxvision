@@ -14,6 +14,16 @@ import { useWakeLock } from '../app/useWakeLock';
 import { clearHistory, deleteRound, loadHistory, saveRound } from '../app/historyStore';
 import { deleteAssessment, loadAssessments, saveAssessment } from '../app/assessmentStore';
 import { assess, type Assessment } from '../core/assessment';
+import { loadCourse, saveCourse } from '../app/courseStore';
+import {
+  checkLesson,
+  lessonById,
+  nextLesson,
+  recordAttempt,
+  skipLesson,
+  type CourseProgress,
+  type LessonId,
+} from '../core/course';
 import { loadSettings, saveSettings, type Settings } from '../app/settings';
 import { summarizeDrill } from '../core/drill';
 import { buildEntry, type HistoryEntry } from '../core/history';
@@ -35,6 +45,7 @@ import { History } from './History';
 import { Home } from './Home';
 import { BrandMark, Icon } from './Icon';
 import { Labeler, type DetectorRun } from './Labeler';
+import { Course, LessonResultCard, type LessonOutcome } from './Course';
 import { Progress } from './Progress';
 import type { TestOutcome } from './skills';
 import { Today } from './Today';
@@ -82,7 +93,14 @@ function fileError(err: unknown): AppError {
   return err instanceof Error ? { raw: err.message } : { key: 'videoGeneric' };
 }
 
-type View = 'home' | 'today' | 'train' | 'progress' | 'history' | 'label' | 'review';
+type View = 'home' | 'today' | 'course' | 'train' | 'progress' | 'history' | 'label' | 'review';
+
+/** A course lesson as a one-round workout: its length, and the coach when it has calls. */
+const lessonProgram = (id: LessonId): Program => ({
+  id: 'lesson',
+  restSec: 0,
+  rounds: [{ lengthSec: lessonById(id).lengthSec, focus: { kind: 'lesson', id } }],
+});
 
 /** Everything the coach's voice needs in the current language. */
 const voiceConfig = (msg: Messages, locale: Locale): VoiceConfig => ({
@@ -146,6 +164,11 @@ export function App() {
   const [testMode, setTestMode] = useState(false);
   /** The finished (or abandoned) test, for the report. */
   const [testOutcome, setTestOutcome] = useState<TestOutcome | null>(null);
+  /** Course progress, the lesson page open, the lesson about to run and its result. */
+  const [course, setCourse] = useState<CourseProgress>(loadCourse);
+  const [openLesson, setOpenLesson] = useState<LessonId | null>(null);
+  const [lessonMode, setLessonMode] = useState<LessonId | null>(null);
+  const [lessonOutcome, setLessonOutcome] = useState<LessonOutcome | null>(null);
   /** The detector's punches from the last analysed video, shown beside the hand labels. */
   const [lastRun, setLastRun] = useState<DetectorRun | null>(null);
   /** The video open in the labeller, and the last one picked for analysis. */
@@ -187,13 +210,15 @@ export function App() {
       if (!c || !plan) return;
       const base = settingsRef.current;
       const focus = plan.focus;
+      const calls = focus.kind === 'lesson' ? lessonById(focus.id).calls : null;
       const override: Partial<Settings> = {
         roundLengthSec: plan.lengthSec,
         ...(w.program.id === 'custom'
           ? {}
           : {
-              coach: focus.kind === 'combos',
+              coach: focus.kind === 'combos' || calls !== null,
               coachLevel: focus.kind === 'combos' ? focus.level : base.coachLevel,
+              coachCombos: calls,
             }),
       };
       roundOverrideRef.current = override;
@@ -203,7 +228,8 @@ export function App() {
       setWorkout({ ...w, index, targets, restEndsAt: null });
       void c.startRound();
       const total = w.program.rounds.length;
-      c.announce({ kind: 'round', n: index, last: index === total }, 0.9);
+      // A single round (a lesson) has no "round one" to call: the bell is enough.
+      if (total > 1) c.announce({ kind: 'round', n: index, last: index === total }, 0.9);
     },
     [setWorkout],
   );
@@ -213,9 +239,30 @@ export function App() {
     (w: Workout, results: RoundResult[]) => {
       setWorkout(null);
       controllerRef.current?.updateSettings(settingsRef.current);
+      const first = results[0];
+      const lessonFocus = w.program.rounds[0]?.focus;
+      if (w.program.id === 'lesson' && lessonFocus?.kind === 'lesson' && first) {
+        setLessonMode(null);
+        const result = checkLesson(lessonById(lessonFocus.id), {
+          durationMs: first.durationMs,
+          endedBy: first.endedBy,
+          punches: first.punches,
+          drops: first.drops,
+          drill: first.drill ? summarizeDrill(first.drill) : null,
+        });
+        // The demo is synthetic: it can show a lesson, never pass one.
+        const saved = first.source === 'camera';
+        if (saved && !result.incomplete) {
+          setCourse((p) =>
+            saveCourse(recordAttempt(p, lessonFocus.id, result.passed, first.startedAt)),
+          );
+        }
+        setLessonOutcome({ result, saved });
+      } else {
+        setLessonOutcome(null);
+      }
       if (w.program.id === 'test') {
         setTestMode(false);
-        const first = results[0];
         const scored =
           first && results.length === w.program.rounds.length
             ? assess(
@@ -338,7 +385,10 @@ export function App() {
 
   const patchSettings = useCallback((patch: Partial<Settings>) => {
     setSettings((s) => ({ ...s, ...patch }));
-    if (patch.program !== undefined) setTestMode(false);
+    if (patch.program !== undefined) {
+      setTestMode(false);
+      setLessonMode(null);
+    }
   }, []);
 
   /**
@@ -454,15 +504,33 @@ export function App() {
 
   /** Today / Progress: the next workout is the BoxVision Test. */
   const startTest = useCallback(() => {
+    setLessonMode(null);
     setTestMode(true);
     goTrain();
   }, [goTrain]);
+
+  /** Course: the next workout is this lesson. */
+  const startLesson = useCallback(
+    (id: LessonId) => {
+      setTestMode(false);
+      setLessonMode(id);
+      goTrain();
+    },
+    [goTrain],
+  );
+
+  const openCourse = useCallback((id: LessonId | null) => {
+    setOpenLesson(id);
+    setResult(null);
+    setView('course');
+  }, []);
 
   /** Today: the program that trains the weakest skill. */
   const startProgram = useCallback(
     (id: keyof typeof PROGRAMS) => {
       setSettings((s) => ({ ...s, program: id }));
       setTestMode(false);
+      setLessonMode(null);
       goTrain();
     },
     [goTrain],
@@ -478,6 +546,7 @@ export function App() {
   const recommendation = useMemo(() => recommendProgram(history), [history]);
   const plannedProgram = useMemo((): Program | null => {
     if (source !== 'camera' && source !== 'demo') return null;
+    if (lessonMode) return lessonProgram(lessonMode);
     if (testMode) return TEST_PROGRAM;
     if (settings.program === 'auto') return PROGRAMS[recommendation.id];
     if (settings.program !== 'custom') return PROGRAMS[settings.program];
@@ -492,6 +561,7 @@ export function App() {
     settings.restSec,
     recommendation,
     testMode,
+    lessonMode,
   ]);
 
   const nextRound = useCallback(() => {
@@ -561,6 +631,7 @@ export function App() {
       } else {
         setWorkout(null);
         setTestOutcome(null);
+        setLessonOutcome(null);
         void c.startRound();
       }
     }
@@ -682,10 +753,11 @@ export function App() {
 
   const navItems: readonly {
     view: View;
-    icon: 'today' | 'target' | 'chart' | 'history';
+    icon: 'today' | 'course' | 'target' | 'chart' | 'history';
     label: string;
   }[] = [
     { view: 'today', icon: 'today', label: t.app.today },
+    { view: 'course', icon: 'course', label: t.app.course },
     { view: 'train', icon: 'target', label: t.app.train },
     { view: 'progress', icon: 'chart', label: t.app.progress },
     { view: 'history', icon: 'history', label: t.app.history },
@@ -705,7 +777,7 @@ export function App() {
         >
           <BrandMark />
           <span className="brand__name">BoxVision</span>
-          <span className="brand__version">v1.3</span>
+          <span className="brand__version">v1.4</span>
           {/* The accessible name keeps the visible text and adds where the button goes. */}
           <span className="visually-hidden"> · {t.home.home}</span>
         </button>
@@ -725,7 +797,11 @@ export function App() {
               disabled={(running || resting) && item.view !== 'train'}
               onClick={() => {
                 // The menu's Train is free training: a test is started from Today or Progress.
-                if (!running && !resting) setTestMode(false);
+                if (!running && !resting) {
+                  setTestMode(false);
+                  setLessonMode(null);
+                }
+                if (item.view === 'course') setOpenLesson(null);
                 setView(item.view);
               }}
             >
@@ -786,9 +862,27 @@ export function App() {
             history={history}
             onTakeTest={startTest}
             onStartProgram={startProgram}
+            course={course}
+            onOpenLesson={(id) => {
+              openCourse(id);
+            }}
             onFreeTraining={() => {
               setTestMode(false);
               goTrain();
+            }}
+          />
+        )}
+        {view === 'course' && (
+          <Course
+            progress={course}
+            open={openLesson}
+            onOpen={openCourse}
+            onStart={startLesson}
+            onSkip={(id) => {
+              const p = saveCourse(skipLesson(course, id));
+              setCourse(p);
+              const next = nextLesson(p);
+              setOpenLesson(next?.id ?? null);
             }}
           />
         )}
@@ -837,6 +931,24 @@ export function App() {
             result={result}
             workout={workoutRecord}
             test={testOutcome}
+            lesson={
+              lessonOutcome ? (
+                <LessonResultCard
+                  outcome={lessonOutcome}
+                  hasNext={nextLesson(course) !== null}
+                  onNext={() => {
+                    openCourse(nextLesson(course)?.id ?? null);
+                  }}
+                  onRetry={() => {
+                    setLessonOutcome(null);
+                    startLesson(lessonOutcome.result.lessonId);
+                  }}
+                  onCourse={() => {
+                    openCourse(null);
+                  }}
+                />
+              ) : null
+            }
             onOpenProgress={() => {
               setView('progress');
             }}
@@ -845,6 +957,7 @@ export function App() {
             onNewRound={() => {
               setResult(null);
               setTestOutcome(null);
+              setLessonOutcome(null);
               // The next thing to do is start again: put focus on Start.
               requestAnimationFrame(() => document.getElementById('round-toggle')?.focus());
             }}

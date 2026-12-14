@@ -6,6 +6,105 @@ import type { Messages } from './en';
 const KIND = { straight: '直拳', hook: '摆拳', uppercut: '上勾拳' };
 const ROLE = { lead: '前手', rear: '后手' };
 
+/** Course lessons (core/course.ts) by id: title, task, how to do it. */
+const LESSON_TEXT = {
+  stance: {
+    title: '站姿与防守',
+    task: '保持站姿移动，轻打刺拳：10 拳或更多。每拳之后拳套立刻回到脸颊。',
+    points: [
+      '双脚与肩同宽，前脚在前，膝盖微屈。',
+      '拳套贴着颧骨，肘部收紧护住身体。',
+      '下巴微收，目光越过拳套。',
+    ],
+  },
+  handsHome: {
+    title: '收拳回家',
+    task: '以轻松节奏打刺拳和直拳。拳套回到脸前，这一拳才算结束。',
+    points: ['拳套沿出拳的路线收回。', '一只手出拳时，另一只手保持防守。', '出拳快，收拳更快。'],
+  },
+  jab: {
+    title: '刺拳（1）',
+    task: '只用前手打刺拳：20 拳或更多。',
+    points: ['从脸颊直线打出，最后拳头内旋。', '前脚小步上前可以增加距离。', '后手拳套贴着下巴。'],
+  },
+  doubleJab: {
+    title: '双刺拳',
+    task: '教练喊“一”或“一一”。用相同数量的刺拳回应。',
+    points: ['第一拳收回一半时打出第二拳。', '两拳之间不要放下手。', '听到口令再反应，不要抢先。'],
+  },
+  fastJab: {
+    title: '快速刺拳',
+    task: '以最快速度打出干脆的刺拳，30 拳或更多，不放下防守。',
+    points: [
+      '手臂放松到最后一刻，然后猛然发力。',
+      '每拳都短促呼气。',
+      '速度不只在出拳，也在收拳。',
+    ],
+  },
+  cross: {
+    title: '直拳（2）',
+    task: '只用后手打直拳：20 拳或更多。',
+    points: ['后脚蹬地，转髋转肩。', '出拳时后脚跟抬起。', '前手拳套护住下巴。'],
+  },
+  oneTwo: {
+    title: '一二',
+    task: '教练喊 1、2 或 1-2。用正确的手、按正确的顺序回应。',
+    points: ['先刺拳，刺拳收回时打出直拳。', '两拳在同一条线上。', '打完一二回到防守。'],
+  },
+  oneTwoFree: {
+    title: '自主一二',
+    task: '一分半钟按自己的节奏打一二：12 次或更多，之间保持防守。',
+    points: ['组合之间移动：上一步，退一步。', '心里数：一二，复位。', '移动时双手抬起。'],
+  },
+  leadHook: {
+    title: '前手勾拳（3）',
+    task: '打前手勾拳：15 拳或更多。肘部抬起，手臂弯成直角。',
+    points: [
+      '以前脚为轴转动：勾拳来自髋部。',
+      '肘部与肩同高，前臂水平。',
+      '短促出拳：拳套不要甩得太开。',
+    ],
+  },
+  oneTwoThree: {
+    title: '一二三',
+    task: '教练喊 1-2 和 1-2-3。以前手勾拳收尾。',
+    points: [
+      '直拳让你转过去，勾拳让你转回来。',
+      '打勾拳时后手拳套护住下巴。',
+      '三拳之后回到防守。',
+    ],
+  },
+  rearHook: {
+    title: '后手勾拳（4）',
+    task: '打后手勾拳：15 拳或更多。',
+    points: ['以后脚为轴转动，脚跟抬起。', '肘部抬起，手臂弯曲，短弧线。', '前手拳套护住下巴。'],
+  },
+  uppercuts: {
+    title: '上勾拳（5、6）',
+    task: '双手打上勾拳：15 拳或更多。',
+    points: [
+      '膝盖稍微下沉，然后用腿向上发力。',
+      '掌心朝向自己，拳套从下方打向目标下巴。',
+      '不要先把拳套放到腰部：那样会暴露出拳。',
+    ],
+  },
+  uppercutCombo: {
+    title: '上勾拳组合',
+    task: '教练喊 6-3-2、5-2 和 1-6-3。按顺序回应。',
+    points: ['上勾拳为勾拳打开路线。', '保持紧凑：肘部靠近身体。', '以直拳收尾并回到防守。'],
+  },
+  coachCombos: {
+    title: '教练组合拳',
+    task: '一分半钟的教练完整组合拳。答对 60%。',
+    points: ['听完整个口令再出拳。', '组合之间双手回到防守。', '每拳都呼气。'],
+  },
+  finalRound: {
+    title: '最后一回合',
+    task: '两分钟全部综合：每分钟 50 拳、20 个组合、保持防守、快速收拳。',
+    points: ['混合直拳、勾拳和上勾拳。', '组合之间移动。', '保持到铃声响起。'],
+  },
+};
+
 export const zh: Messages = {
   meta: { lang: 'zh-CN', name: '中文', title: 'BoxVision — 本地拳击分析' },
   app: {
@@ -16,6 +115,7 @@ export const zh: Messages = {
     train: '训练',
     history: '历史',
     today: '今天',
+    course: '课程',
     progress: '进步',
     label: '标注',
     controls: '回合控制与实时统计',
@@ -217,6 +317,7 @@ export const zh: Messages = {
   programs: {
     label: '训练计划',
     names: {
+      lesson: '课程练习',
       test: 'BoxVision 测试',
       auto: '自动：根据我的回合选择',
       custom: '自定义回合',
@@ -226,6 +327,7 @@ export const zh: Messages = {
       intervals: '速度间歇',
     },
     about: {
+      lesson: '课程中的一个练习回合。',
       test: '三个一分钟回合：速度、教练组合拳、全力节奏。给出你的水平和五项技能评分。',
       auto: '根据你最近的回合选择今天的训练计划。',
       custom: '回合数、时长和休息按你的设置。',
@@ -248,31 +350,35 @@ export const zh: Messages = {
                 ? '节奏能保持到最后一回合：现在提升速度'
                 : '均衡训练：技术、组合拳、节奏',
     focus: (f: RoundFocus) =>
-      f.kind === 'speed'
-        ? '全速直拳，收回防守'
-        : f.kind === 'burst'
-          ? '全力不停，直到铃声'
-          : f.kind === 'combos'
-            ? f.level === 'basic'
-              ? '教练：基础组合拳'
-              : '教练：进阶组合拳'
-            : f.kind === 'pace'
-              ? `节奏：比平时高 ${Math.round((f.factor - 1) * 100)}%`
-              : f.kind === 'hold'
-                ? `保持第一回合 ${Math.round(f.share * 100)}% 的节奏`
-                : '自由空击',
+      f.kind === 'lesson'
+        ? LESSON_TEXT[f.id].title
+        : f.kind === 'speed'
+          ? '全速直拳，收回防守'
+          : f.kind === 'burst'
+            ? '全力不停，直到铃声'
+            : f.kind === 'combos'
+              ? f.level === 'basic'
+                ? '教练：基础组合拳'
+                : '教练：进阶组合拳'
+              : f.kind === 'pace'
+                ? `节奏：比平时高 ${Math.round((f.factor - 1) * 100)}%`
+                : f.kind === 'hold'
+                  ? `保持第一回合 ${Math.round(f.share * 100)}% 的节奏`
+                  : '自由空击',
     focusShort: (f: RoundFocus) =>
-      f.kind === 'speed'
-        ? '速度'
-        : f.kind === 'burst'
-          ? '全力'
-          : f.kind === 'combos'
-            ? '组合拳'
-            : f.kind === 'pace'
-              ? '节奏'
-              : f.kind === 'hold'
-                ? '保持节奏'
-                : '自由',
+      f.kind === 'lesson'
+        ? LESSON_TEXT[f.id].title
+        : f.kind === 'speed'
+          ? '速度'
+          : f.kind === 'burst'
+            ? '全力'
+            : f.kind === 'combos'
+              ? '组合拳'
+              : f.kind === 'pace'
+                ? '节奏'
+                : f.kind === 'hold'
+                  ? '保持节奏'
+                  : '自由',
     target: (n: number) => `目标：每分钟 ${n} 拳`,
     paceNow: (now: number, target: number) => `每分钟 ${now} / ${target}`,
     summary: (rounds: number, total: string) => `${rounds} 回合 · 含休息共 ${total}`,
@@ -737,6 +843,57 @@ export const zh: Messages = {
     demo: '演示测试：结果不会保存。',
     saved: '已保存到“进步”。',
     open: '打开进步',
+  },
+  course: {
+    title: '课程',
+    subtitle: '从站姿到组合拳：六个等级，一课一课学',
+    level: (n: number) => `第 ${n} 级`,
+    levels: ['站姿与防守', '刺拳', '直拳与一二', '勾拳', '上勾拳', '组合拳'],
+    progress: (done: number, total: number) => `已通过 ${done}/${total} 课`,
+    nextUp: '下一课',
+    continue: '继续',
+    complete: '课程完成',
+    completeText: '所有课程都已完成。用测试和训练计划保持你的水平。',
+    state: { passed: '已通过', skipped: '已跳过', open: '可学习', locked: '未解锁' },
+    lessonOf: (level: number, i: number, n: number) => `第 ${level} 级 · 第 ${i}/${n} 课`,
+    how: '怎么做',
+    task: '任务',
+    goalsTitle: '通过条件',
+    start: '开始这一课',
+    length: (min: string) => `${min} 分钟 · 摄像头`,
+    withCoach: '教练会喊出拳法：回应每一个口令。',
+    skip: '跳过这一课',
+    skipConfirm: '跳过这一课？下一课会解锁，之后可以再回来。',
+    back: '全部课程',
+    slow: '慢速',
+    normal: '正常',
+    attempts: (n: number) => `${n} 次尝试`,
+    numbers: ['刺拳', '直拳', '前手勾拳', '后手勾拳', '前手上勾拳', '后手上勾拳'],
+    goal: {
+      punches: (count: number, which: string | null) =>
+        which ? `至少 ${count} 拳：${which}` : `至少 ${count} 拳`,
+      share: (pct: number, which: string) => `至少 ${pct}% 的出拳是：${which}`,
+      guard: (perMin: string) => `放下防守：每分钟最多 ${perMin} 次`,
+      return: (ms: number) => `${ms} 毫秒内收回防守`,
+      speed: (v: string) => `速度中位数至少 ${v} 米/秒`,
+      drill: (pct: number) => `正确完成 ${pct}% 的教练口令`,
+      combos: (n: number) => `至少 ${n} 个组合`,
+      pace: (n: number) => `每分钟至少 ${n} 拳`,
+    },
+    result: {
+      passed: '本课通过',
+      failed: '还差一点：再试一次',
+      incomplete: '铃声前停止了：只有完整打完回合，这一课才算数。',
+      demo: '演示：进度不会保存。',
+      you: '你',
+      notMeasured: '未测量',
+      next: '下一课',
+      retry: '再试一次',
+      toCourse: '全部课程',
+    },
+    todayTitle: '课程',
+    todayNext: (level: number, title: string) => `第 ${level} 级：${title}`,
+    lessons: LESSON_TEXT,
   },
   voice: {
     handsUp: ['护住头！', '手抬起来！', '注意防守！'],

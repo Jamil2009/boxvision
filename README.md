@@ -2,7 +2,7 @@
 
 **BoxVision teaches boxing to people who train without a personal coach.** A three-minute test in front of the phone camera gives you a level and five skill scores; every day the app trains your weakest skill, and every two weeks it tests you again to show what moved. During every round it counts your punches, measures their speed and warns you out loud when your guard drops. Nothing is uploaded: pose estimation runs on the device.
 
-**Test → focus → train → feedback → progress** is the whole loop.
+**Test → learn → train → feedback → progress** is the whole loop: the test says where you are, the course teaches the punches one lesson at a time, the programs train your weakest skill.
 
 **Try it:** https://jamil2009.github.io/boxvision/ (choose **Demo** to see a synthetic round without a camera)
 
@@ -22,7 +22,7 @@
 
 > **中文简介.** BoxVision 帮助没有私人教练的人学习拳击：在摄像头前完成三分钟的 BoxVision 测试，得到你的水平和五项技能评分（防守、速度、收拳、组合拳、节奏），之后每天针对最弱的技能训练，每两周重新测试。BoxVision 是一个在浏览器中运行的 AI 拳击教练。用手机摄像头对准自己，它会实时统计出拳次数、测量出拳速度，并在你放下护手时语音提醒。姿态识别（MediaPipe，33 个身体关键点）完全在设备上运行：视频不会上传，也不访问境外服务器，可离线使用。每回合结束后，"教练笔记"会根据你的数据给出改进建议和练习方法。界面支持阿塞拜疆语、俄语、英语和中文。
 
-> Status: v1.3. The BoxVision Test with a level and five skill scores, a Today screen built around the weakest skill, and Progress test after test. Before that: Coach's notes after every round, including how fast each hand comes back to the guard; video review with the skeleton and every punch in slow motion; a shareable round card; the coach's own recorded neural voice; a cover page and brand; programs with personal targets and an Auto mode; timed rounds; offline use and home-screen install; a punch labelling tool with an accuracy check. Checked with axe-core, offline and performance tests; 138 unit tests run on every push.
+> Status: v1.4. A course of 15 lessons in six levels, each with an animated demo and goals checked by the camera. v1.3: The BoxVision Test with a level and five skill scores, a Today screen built around the weakest skill, and Progress test after test. Before that: Coach's notes after every round, including how fast each hand comes back to the guard; video review with the skeleton and every punch in slow motion; a shareable round card; the coach's own recorded neural voice; a cover page and brand; programs with personal targets and an Auto mode; timed rounds; offline use and home-screen install; a punch labelling tool with an accuracy check. Checked with axe-core, offline and performance tests; 138 unit tests run on every push.
 
 ## The problem
 
@@ -53,6 +53,21 @@ The overall score is the mean, and it sets the level: Beginner (0–34), Amateur
 **Today** is the first screen inside the app. Before the first test it is one thing only, the test. After it: your level, the weakest skill with a drill and the program that trains it (guard and hand return → Fundamentals, combinations → Classic, speed → Speed intervals, pace → Endurance), this week's rounds, and the days until the next test. **Progress** shows the skill radar against your first test, the score over time and every test.
 
 The anchors are a first calibration from the labelled clips; the gym footage check (below) will tune them.
+
+## The course
+
+Six levels, fifteen lessons, from the stance to the coach's full combinations (`src/core/course.ts`, with tests):
+
+| Level                 | Lessons                                           |
+| --------------------- | ------------------------------------------------- |
+| 1 · Stance and guard  | Stance and guard · Hands home                     |
+| 2 · Jab               | The jab · Double jab · Fast jab                   |
+| 3 · Cross and one-two | The cross · One-two (coach) · One-two on your own |
+| 4 · Hooks             | Lead hook · One-two-three (coach) · Rear hook     |
+| 5 · Uppercuts         | Uppercuts · Uppercut combinations (coach)         |
+| 6 · Combinations      | The coach's combinations · Final round            |
+
+Each lesson page shows an animated boxer throwing the lesson's punches at a focus mitt (full speed or slow, numbered in the universal 1–6 system), three points on how to do it, the task and the goals that pass it. A lesson is one timed round on the camera; the goals are things the app measures: punches of the right number (1 jab … 6 rear uppercut), their share, guard drops a minute, median hand return, median speed, combinations, pace, or the share of the coach's calls answered right (the coach calls the lesson's own combinations). The report opens with each goal, the target and what you did. Passing opens the next lesson; a lesson can be skipped, which opens the next one but doesn't count as passed. Hook and uppercut goals ask for a lower share (40 %) because punch type is still rule-based. The demo can run a lesson to show it, never pass one.
 
 ## What it does
 

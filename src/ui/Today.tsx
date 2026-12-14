@@ -5,6 +5,13 @@ import {
   weakestSkill,
   type Assessment,
 } from '../core/assessment';
+import {
+  LESSONS,
+  nextLesson,
+  passedCount,
+  type CourseProgress,
+  type LessonId,
+} from '../core/course';
 import { weekSummary, type HistoryEntry } from '../core/history';
 import { PROGRAMS } from '../core/programs';
 import { useI18n } from '../i18n/context';
@@ -21,6 +28,46 @@ interface TodayProps {
   /** Starts the program that trains the weakest skill. */
   onStartProgram: (id: keyof typeof PROGRAMS) => void;
   onFreeTraining: () => void;
+  course: CourseProgress;
+  onOpenLesson: (id: LessonId) => void;
+}
+
+/** The next lesson of the course, with how far along the course is. */
+function CourseCard({
+  course,
+  onOpenLesson,
+}: {
+  course: CourseProgress;
+  onOpenLesson: (id: LessonId) => void;
+}) {
+  const { t } = useI18n();
+  const c = t.course;
+  const next = nextLesson(course);
+  const passed = passedCount(course);
+  return (
+    <section className="card today-course" aria-labelledby="today-course-title">
+      <div>
+        <h2 id="today-course-title" className="today-focus__kicker">
+          {c.todayTitle} · {c.progress(passed, LESSONS.length)}
+        </h2>
+        <p className="today-course__next">
+          {next ? c.todayNext(next.level, c.lessons[next.id].title) : c.complete}
+        </p>
+      </div>
+      {next && (
+        <button
+          type="button"
+          className="btn btn--secondary"
+          onClick={() => {
+            onOpenLesson(next.id);
+          }}
+        >
+          <Icon name="course" size={18} />
+          {c.continue}
+        </button>
+      )}
+    </section>
+  );
 }
 
 /**
@@ -34,6 +81,8 @@ export function Today({
   onTakeTest,
   onStartProgram,
   onFreeTraining,
+  course,
+  onOpenLesson,
 }: TodayProps) {
   const { t } = useI18n();
   const d = t.today;
@@ -69,6 +118,7 @@ export function Today({
             {d.freeTraining} →
           </button>
         </section>
+        <CourseCard course={course} onOpenLesson={onOpenLesson} />
       </article>
     );
   }
@@ -132,6 +182,8 @@ export function Today({
           </button>
         </section>
       </div>
+
+      <CourseCard course={course} onOpenLesson={onOpenLesson} />
 
       <section className="card">
         <h2 className="card__title">{d.allSkills}</h2>

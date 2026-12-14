@@ -99,6 +99,8 @@ export function LivePanel({
             </>
           ) : workout?.resting ? (
             t.workout.startRound(workout.index + 1)
+          ) : plan?.id === 'lesson' ? (
+            t.course.start
           ) : plan ? (
             t.workout.start
           ) : (
@@ -110,16 +112,20 @@ export function LivePanel({
         </button>
         {plan && !running && !workout?.resting && (
           <p className="panel__hint workout-plan tabular">
-            {plan.id === 'custom'
-              ? t.workout.plan(
-                  plan.rounds.length,
-                  formatClock((plan.rounds[0]?.lengthSec ?? 0) * 1000),
-                  formatClock(plan.restSec * 1000),
-                )
-              : `${t.programs.names[plan.id]} · ${t.programs.summary(
-                  plan.rounds.length,
-                  formatClock(programDurationSec(plan) * 1000),
-                )}`}
+            {plan.id === 'lesson' && plan.rounds[0]?.focus.kind === 'lesson'
+              ? `${t.programs.names.lesson}: ${t.course.lessons[plan.rounds[0].focus.id].title} · ${formatClock(
+                  plan.rounds[0].lengthSec * 1000,
+                )}`
+              : plan.id === 'custom'
+                ? t.workout.plan(
+                    plan.rounds.length,
+                    formatClock((plan.rounds[0]?.lengthSec ?? 0) * 1000),
+                    formatClock(plan.restSec * 1000),
+                  )
+                : `${t.programs.names[plan.id]} · ${t.programs.summary(
+                    plan.rounds.length,
+                    formatClock(programDurationSec(plan) * 1000),
+                  )}`}
           </p>
         )}
       </div>

@@ -107,6 +107,8 @@ export class DrillScheduler {
     private readonly level: DrillLevel,
     startAt: number,
     seed = Date.now(),
+    /** A lesson's own combinations, called instead of the level's. */
+    private readonly combos: readonly (readonly number[])[] | null = null,
   ) {
     this.nextAt = startAt;
     this.state = seed >>> 0 || 1;
@@ -115,7 +117,7 @@ export class DrillScheduler {
   /** Returns a callout if one is due at time `t`, otherwise null. */
   poll(t: number): Callout | null {
     if (t < this.nextAt) return null;
-    const pool = DRILL_COMBOS[this.level];
+    const pool = this.combos && this.combos.length > 0 ? this.combos : DRILL_COMBOS[this.level];
     const combo = pool[Math.floor(this.random() * pool.length)] ?? [1];
     const callout: Callout = { id: this.nextId++, t, combo };
     this.nextAt = t + answerWindowMs(combo) + 1500 + this.random() * 1500;

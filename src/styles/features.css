@@ -85,8 +85,21 @@
   }
 }
 
-/* Three sections no longer fit with their names below ~760px: icons keep their aria-labels. */
-@media (max-width: 760px) {
+/* Five sections since v1.4: the privacy note gives way first, then the section names. */
+@media (max-width: 1280px) {
+  .privacy-note__long {
+    display: none;
+  }
+}
+
+@media (max-width: 1100px) {
+  .privacy-note {
+    display: none;
+  }
+}
+
+/* The sections no longer fit with their names below ~880px: icons keep their aria-labels. */
+@media (max-width: 880px) {
   .nav__label {
     display: none;
   }

@@ -5,6 +5,7 @@
  *
  * Pure data and functions; the app runs them (src/ui/App.tsx).
  */
+import type { LessonId } from './course';
 import type { DrillLevel } from './drill';
 import type { HistoryEntry } from './history';
 
@@ -20,7 +21,9 @@ export type RoundFocus =
   /** The test's first round: straight punches at full speed, back to the guard. */
   | { kind: 'speed' }
   /** The test's last round: everything you have, non-stop to the bell. */
-  | { kind: 'burst' };
+  | { kind: 'burst' }
+  /** A lesson of the course (core/course.ts). */
+  | { kind: 'lesson'; id: LessonId };
 
 export interface RoundPlan {
   lengthSec: number;
@@ -28,7 +31,7 @@ export interface RoundPlan {
 }
 
 export interface Program {
-  id: Exclude<ProgramId, 'auto'> | 'test';
+  id: Exclude<ProgramId, 'auto'> | 'test' | 'lesson';
   restSec: number;
   rounds: readonly RoundPlan[];
 }

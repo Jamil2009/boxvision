@@ -7,6 +7,7 @@ import './styles/labeler.css';
 import './styles/workout.css';
 import './styles/home.css';
 import './styles/skills.css';
+import './styles/course.css';
 import '@fontsource-variable/oswald';
 import { I18nProvider } from './i18n/I18nProvider';
 import { App } from './ui/App';

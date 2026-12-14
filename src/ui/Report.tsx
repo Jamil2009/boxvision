@@ -1,6 +1,6 @@
 import { useFocusOnMount } from './useFocusOnMount';
 import { dec } from '../i18n/number';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import type { RoundResult, VideoIdentity } from '../app/controller';
 import { findLabels } from '../app/labelStore';
 import type { HistoryEntry } from '../core/history';
@@ -56,6 +56,8 @@ interface ReportProps {
   /** The BoxVision Test this workout was, scored (or not finished); null for training. */
   test?: TestOutcome | null;
   onOpenProgress?: () => void;
+  /** The course lesson this round was, checked; shown first. */
+  lesson?: ReactNode;
   /** The previous saved round from the same source, for a "vs last time" line. */
   previous: HistoryEntry | null;
   /** Saved rounds, newest first: the coach compares this round with them. */
@@ -72,6 +74,7 @@ export function Report({
   workout,
   test = null,
   onOpenProgress,
+  lesson = null,
   previous,
   history,
   onNewRound,
@@ -226,6 +229,7 @@ export function Report({
         </div>
       </header>
 
+      {lesson}
       {test && (
         <TestResultCard
           outcome={test}

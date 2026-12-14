@@ -18,6 +18,8 @@ export interface Settings {
   /** Coach mode: the app calls combinations and scores the answers (live camera). */
   coach: boolean;
   coachLevel: DrillLevel;
+  /** A lesson's own combinations for the coach (set for the lesson only, never stored). */
+  coachCombos: readonly (readonly number[])[] | null;
   /** '' = BoxVision's recorded neural voice; 'device' = the device's best; else a voice name. */
   voiceName: string;
   /** Rounds in a workout (1 = a single round), and the rest between them, s. */
@@ -40,6 +42,7 @@ export const DEFAULT_SETTINGS: Settings = {
   mirror: true,
   coach: false,
   coachLevel: 'basic',
+  coachCombos: null,
   voiceName: '',
   rounds: 3,
   restSec: 60,
@@ -93,6 +96,7 @@ export function loadSettings(): Settings {
       mirror: typeof r.mirror === 'boolean' ? r.mirror : d.mirror,
       coach: typeof r.coach === 'boolean' ? r.coach : d.coach,
       coachLevel: oneOf(r.coachLevel, ['basic', 'advanced'] as const, d.coachLevel),
+      coachCombos: null,
       voiceName: typeof r.voiceName === 'string' ? r.voiceName : d.voiceName,
       rounds: oneOf(r.rounds, ROUND_COUNTS, d.rounds as 3),
       restSec: oneOf(r.restSec, REST_LENGTHS, d.restSec as 60),

@@ -495,7 +495,12 @@ export class AnalysisController {
     // The coach needs someone to answer: live camera only.
     this.drill =
       this.settings.coach && (this.source === 'camera' || this.coachOnAnySource)
-        ? new DrillScheduler(this.settings.coachLevel, DRILL_START_MS)
+        ? new DrillScheduler(
+            this.settings.coachLevel,
+            DRILL_START_MS,
+            Date.now(),
+            this.settings.coachCombos,
+          )
         : null;
 
     if (this.source === 'file') {
