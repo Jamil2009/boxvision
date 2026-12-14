@@ -12,6 +12,8 @@ import { isGuideDismissed } from '../app/guideStorage';
 import { hasSeenHome, markHomeSeen } from '../app/homeStorage';
 import { useWakeLock } from '../app/useWakeLock';
 import { clearHistory, deleteRound, loadHistory, saveRound } from '../app/historyStore';
+import { deleteAssessment, loadAssessments, saveAssessment } from '../app/assessmentStore';
+import { assess, type Assessment } from '../core/assessment';
 import { loadSettings, saveSettings, type Settings } from '../app/settings';
 import { summarizeDrill } from '../core/drill';
 import { buildEntry, type HistoryEntry } from '../core/history';
@@ -19,6 +21,7 @@ import {
   customProgram,
   PROGRAMS,
   recommendProgram,
+  TEST_PROGRAM,
   targetPace,
   usualPace,
   type Program,
@@ -32,6 +35,9 @@ import { History } from './History';
 import { Home } from './Home';
 import { BrandMark, Icon } from './Icon';
 import { Labeler, type DetectorRun } from './Labeler';
+import { Progress } from './Progress';
+import type { TestOutcome } from './skills';
+import { Today } from './Today';
 import { LivePanel } from './LivePanel';
 import { Report, type WorkoutRecord } from './Report';
 import { Review, type ReviewSource } from './Review';
@@ -76,7 +82,7 @@ function fileError(err: unknown): AppError {
   return err instanceof Error ? { raw: err.message } : { key: 'videoGeneric' };
 }
 
-type View = 'home' | 'train' | 'history' | 'label' | 'review';
+type View = 'home' | 'today' | 'train' | 'progress' | 'history' | 'label' | 'review';
 
 /** Everything the coach's voice needs in the current language. */
 const voiceConfig = (msg: Messages, locale: Locale): VoiceConfig => ({
@@ -132,8 +138,14 @@ export function App() {
   const [aspect, setAspect] = useState(16 / 9);
   const [result, setResult] = useState<RoundResult | null>(null);
   const [error, setError] = useState<AppError | null>(null);
-  const [view, setView] = useState<View>(() => (hasSeenHome() ? 'train' : 'home'));
+  const [view, setView] = useState<View>(() => (hasSeenHome() ? 'today' : 'home'));
   const [history, setHistory] = useState<HistoryEntry[]>(loadHistory);
+  /** BoxVision Test results, newest first. */
+  const [assessments, setAssessments] = useState<Assessment[]>(loadAssessments);
+  /** The next workout started is the BoxVision Test (chosen on Today or Progress). */
+  const [testMode, setTestMode] = useState(false);
+  /** The finished (or abandoned) test, for the report. */
+  const [testOutcome, setTestOutcome] = useState<TestOutcome | null>(null);
   /** The detector's punches from the last analysed video, shown beside the hand labels. */
   const [lastRun, setLastRun] = useState<DetectorRun | null>(null);
   /** The video open in the labeller, and the last one picked for analysis. */
@@ -201,6 +213,34 @@ export function App() {
     (w: Workout, results: RoundResult[]) => {
       setWorkout(null);
       controllerRef.current?.updateSettings(settingsRef.current);
+      if (w.program.id === 'test') {
+        setTestMode(false);
+        const first = results[0];
+        const scored =
+          first && results.length === w.program.rounds.length
+            ? assess(
+                results.map((r) => ({
+                  durationMs: r.durationMs,
+                  endedBy: r.endedBy,
+                  punches: r.punches,
+                  drops: r.drops,
+                  drill: r.drill ? summarizeDrill(r.drill) : null,
+                })),
+                first.startedAt,
+              )
+            : null;
+        if (!scored) {
+          setTestOutcome({ kind: 'incomplete' });
+        } else {
+          // The demo is synthetic: its "level" is shown, never saved.
+          const saved = first?.source === 'camera';
+          const before = loadAssessments();
+          setTestOutcome({ kind: 'done', assessment: scored, previous: before[0] ?? null, saved });
+          if (saved) setAssessments(saveAssessment(scored));
+        }
+      } else {
+        setTestOutcome(null);
+      }
       setWorkoutRecord(
         results.length > 1 ? { program: w.program, results, targets: w.targets } : null,
       );
@@ -298,6 +338,7 @@ export function App() {
 
   const patchSettings = useCallback((patch: Partial<Settings>) => {
     setSettings((s) => ({ ...s, ...patch }));
+    if (patch.program !== undefined) setTestMode(false);
   }, []);
 
   /**
@@ -404,6 +445,29 @@ export function App() {
     setGuide('info');
   }, []);
 
+  /** To training with the camera on (if it isn't yet): Start is the next thing to press. */
+  const goTrain = useCallback(() => {
+    setResult(null);
+    setView('train');
+    if (source !== 'camera' && source !== 'demo') openCamera();
+  }, [source, openCamera]);
+
+  /** Today / Progress: the next workout is the BoxVision Test. */
+  const startTest = useCallback(() => {
+    setTestMode(true);
+    goTrain();
+  }, [goTrain]);
+
+  /** Today: the program that trains the weakest skill. */
+  const startProgram = useCallback(
+    (id: keyof typeof PROGRAMS) => {
+      setSettings((s) => ({ ...s, program: id }));
+      setTestMode(false);
+      goTrain();
+    },
+    [goTrain],
+  );
+
   const running = snapshot.phase === 'running';
   const engineReady = source === 'demo' || engine.state === 'ready';
   const canStart = source !== null && sourceReady && engineReady;
@@ -414,6 +478,7 @@ export function App() {
   const recommendation = useMemo(() => recommendProgram(history), [history]);
   const plannedProgram = useMemo((): Program | null => {
     if (source !== 'camera' && source !== 'demo') return null;
+    if (testMode) return TEST_PROGRAM;
     if (settings.program === 'auto') return PROGRAMS[recommendation.id];
     if (settings.program !== 'custom') return PROGRAMS[settings.program];
     return settings.rounds > 1 && settings.roundLengthSec > 0
@@ -426,6 +491,7 @@ export function App() {
     settings.roundLengthSec,
     settings.restSec,
     recommendation,
+    testMode,
   ]);
 
   const nextRound = useCallback(() => {
@@ -494,6 +560,7 @@ export function App() {
         beginRound(w, 1);
       } else {
         setWorkout(null);
+        setTestOutcome(null);
         void c.startRound();
       }
     }
@@ -613,10 +680,15 @@ export function App() {
         }
       : null;
 
-  const navItems: readonly { view: View; icon: 'target' | 'history' | 'tag'; label: string }[] = [
+  const navItems: readonly {
+    view: View;
+    icon: 'today' | 'target' | 'chart' | 'history';
+    label: string;
+  }[] = [
+    { view: 'today', icon: 'today', label: t.app.today },
     { view: 'train', icon: 'target', label: t.app.train },
+    { view: 'progress', icon: 'chart', label: t.app.progress },
     { view: 'history', icon: 'history', label: t.app.history },
-    { view: 'label', icon: 'tag', label: t.app.label },
   ];
 
   return (
@@ -633,7 +705,7 @@ export function App() {
         >
           <BrandMark />
           <span className="brand__name">BoxVision</span>
-          <span className="brand__version">v1.2</span>
+          <span className="brand__version">v1.3</span>
           {/* The accessible name keeps the visible text and adds where the button goes. */}
           <span className="visually-hidden"> · {t.home.home}</span>
         </button>
@@ -652,6 +724,8 @@ export function App() {
               aria-label={item.label}
               disabled={(running || resting) && item.view !== 'train'}
               onClick={() => {
+                // The menu's Train is free training: a test is started from Today or Progress.
+                if (!running && !resting) setTestMode(false);
                 setView(item.view);
               }}
             >
@@ -702,7 +776,31 @@ export function App() {
           <Home
             onOpen={() => {
               markHomeSeen();
-              setView('train');
+              setView('today');
+            }}
+          />
+        )}
+        {view === 'today' && (
+          <Today
+            assessments={assessments}
+            history={history}
+            onTakeTest={startTest}
+            onStartProgram={startProgram}
+            onFreeTraining={() => {
+              setTestMode(false);
+              goTrain();
+            }}
+          />
+        )}
+        {view === 'progress' && (
+          <Progress
+            assessments={assessments}
+            onTakeTest={startTest}
+            onDelete={(id) => {
+              setAssessments(deleteAssessment(id));
+            }}
+            onOpenLab={() => {
+              setView('label');
             }}
           />
         )}
@@ -738,10 +836,15 @@ export function App() {
           <Report
             result={result}
             workout={workoutRecord}
+            test={testOutcome}
+            onOpenProgress={() => {
+              setView('progress');
+            }}
             previous={previous}
             history={history}
             onNewRound={() => {
               setResult(null);
+              setTestOutcome(null);
               // The next thing to do is start again: put focus on Start.
               requestAnimationFrame(() => document.getElementById('round-toggle')?.focus());
             }}

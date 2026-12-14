@@ -15,6 +15,8 @@ export const zh: Messages = {
     language: '语言',
     train: '训练',
     history: '历史',
+    today: '今天',
+    progress: '进步',
     label: '标注',
     controls: '回合控制与实时统计',
     nav: '栏目',
@@ -215,6 +217,7 @@ export const zh: Messages = {
   programs: {
     label: '训练计划',
     names: {
+      test: 'BoxVision 测试',
       auto: '自动：根据我的回合选择',
       custom: '自定义回合',
       fundamentals: '基础',
@@ -223,6 +226,7 @@ export const zh: Messages = {
       intervals: '速度间歇',
     },
     about: {
+      test: '三个一分钟回合：速度、教练组合拳、全力节奏。给出你的水平和五项技能评分。',
       auto: '根据你最近的回合选择今天的训练计划。',
       custom: '回合数、时长和休息按你的设置。',
       fundamentals: '适合初学者：一回合热身，然后两回合由教练喊出的基础组合拳。',
@@ -244,23 +248,31 @@ export const zh: Messages = {
                 ? '节奏能保持到最后一回合：现在提升速度'
                 : '均衡训练：技术、组合拳、节奏',
     focus: (f: RoundFocus) =>
-      f.kind === 'combos'
-        ? f.level === 'basic'
-          ? '教练：基础组合拳'
-          : '教练：进阶组合拳'
-        : f.kind === 'pace'
-          ? `节奏：比平时高 ${Math.round((f.factor - 1) * 100)}%`
-          : f.kind === 'hold'
-            ? `保持第一回合 ${Math.round(f.share * 100)}% 的节奏`
-            : '自由空击',
+      f.kind === 'speed'
+        ? '全速直拳，收回防守'
+        : f.kind === 'burst'
+          ? '全力不停，直到铃声'
+          : f.kind === 'combos'
+            ? f.level === 'basic'
+              ? '教练：基础组合拳'
+              : '教练：进阶组合拳'
+            : f.kind === 'pace'
+              ? `节奏：比平时高 ${Math.round((f.factor - 1) * 100)}%`
+              : f.kind === 'hold'
+                ? `保持第一回合 ${Math.round(f.share * 100)}% 的节奏`
+                : '自由空击',
     focusShort: (f: RoundFocus) =>
-      f.kind === 'combos'
-        ? '组合拳'
-        : f.kind === 'pace'
-          ? '节奏'
-          : f.kind === 'hold'
-            ? '保持节奏'
-            : '自由',
+      f.kind === 'speed'
+        ? '速度'
+        : f.kind === 'burst'
+          ? '全力'
+          : f.kind === 'combos'
+            ? '组合拳'
+            : f.kind === 'pace'
+              ? '节奏'
+              : f.kind === 'hold'
+                ? '保持节奏'
+                : '自由',
     target: (n: number) => `目标：每分钟 ${n} 拳`,
     paceNow: (now: number, target: number) => `每分钟 ${now} / ${target}`,
     summary: (rounds: number, total: string) => `${rounds} 回合 · 含休息共 ${total}`,
@@ -405,7 +417,7 @@ export const zh: Messages = {
     leadP1:
       'BoxVision 让任何手机摄像头变成拳击教练。姿态模型在每一帧中找到 33 个身体关键点；在标注过的拳馆视频上构建并验证的检测器负责计数、区分刺拳和摆拳，并测量出拳速度。',
     leadP2:
-      '它带回合铃进行训练，喊出组合拳并评估你的完成情况，还会根据你自己的训练记录选择今天的计划——支持阿塞拜疆语、俄语、英语和中文。',
+      '从 BoxVision 测试开始：三个一分钟回合给出你的水平和五项技能评分。之后应用会针对你最弱的技能训练——带铃声的回合、口令组合拳——并每两周重新测试，让你看到哪里进步了。支持阿塞拜疆语、俄语、英语和中文。',
     numbers: {
       f1: 'F1（真实视频）',
       landmarks: '每帧关键点',
@@ -413,12 +425,12 @@ export const zh: Messages = {
       languages: '语言',
     },
     featuresLabel: '功能',
-    marquee: ['训练计划', '教练', '离线', '标注', '自动'],
+    marquee: ['测试', '水平', '教练', '离线', '进步'],
     cards: [
       {
-        title: '自动计划',
-        text: '查看你最近的训练：节奏下降——练耐力；组合拳打得好——加难度。',
-        tag: '个性化',
+        title: '你的水平',
+        text: '三个一分钟回合为防守、速度、收拳、组合拳和节奏打出 0 到 100 分。每两周重新测试一次。',
+        tag: '测试',
       },
       {
         title: '语音教练',
@@ -628,6 +640,94 @@ export const zh: Messages = {
     chooseVideo: '选择视频',
     done: '完成',
     link: '如何摆放摄像头',
+  },
+  skills: {
+    names: {
+      guard: '防守',
+      speed: '速度',
+      return: '收拳',
+      combos: '组合拳',
+      pace: '节奏与耐力',
+    },
+    about: {
+      guard: '双手很少掉到下巴以下',
+      speed: '直拳有多快',
+      return: '每只手多快回到防守位置',
+      combos: '按教练口令打出组合拳',
+      pace: '每分钟出拳数，并保持到铃声',
+    },
+    tips: {
+      guard: '出拳之间拳套贴着颧骨。练习：一回合 1-2，每拳之后用拳套碰一下下巴。',
+      speed:
+        '速度来自放松：击中前一刻之前保持松弛，然后猛然发力。练习：“速度间歇”，30 秒直拳冲刺。',
+      return: '手没收回来，这一拳就没结束。练习：一回合单个刺拳，拳套收回和打出一样快。',
+      combos: '用数字思考：1-2、1-2-3、1-1-2。练习：“经典”，教练喊出组合拳并为每次回应打分。',
+      pace: '每一拳都呼气，脚步不停。练习：“耐力”，六个回合，保持第一回合 90% 的节奏。',
+    },
+    raw: {
+      guard: (n: string) => `每分钟放下手 ${n} 次`,
+      speed: (v: string) => `中位数 ${v}`,
+      return: (ms: number) => `${ms} 毫秒收回`,
+      combosCoach: (pct: number) => `完成 ${pct}% 的口令`,
+      combosShare: (pct: number) => `${pct}% 的拳在组合中`,
+      pace: (n: number) => `每分钟 ${n} 拳`,
+    },
+    notMeasured: '未测量',
+  },
+  levels: { beginner: '新手', amateur: '业余', advanced: '进阶', elite: '精英' },
+  today: {
+    title: '今天',
+    newTitle: '测出你的水平',
+    newIntro:
+      'BoxVision 测试是在摄像头前进行的三个一分钟回合。它给出你的水平和五项技能评分，训练会围绕最弱的一项展开。',
+    steps: ['速度：全力打直拳', '组合拳：按教练口令出拳', '节奏：全力打到铃声'],
+    takeTest: '开始测试',
+    testLength: '含休息 4 分钟 · 摄像头',
+    freeTraining: '自由训练',
+    level: '你的水平',
+    score: '得分',
+    toNext: (points: number, level: string) => `距离“${level}”还差 ${points} 分`,
+    topLevel: '最高水平',
+    sinceLast: (delta: number) =>
+      delta === 0 ? '与上次测试相同' : `比上次测试 ${delta > 0 ? '+' : '−'}${Math.abs(delta)}`,
+    focusTitle: '今日重点',
+    focusLead: (skill: string, score: number) => `${skill}：${score}/100，你最弱的技能。`,
+    workout: (name: string) => `今日训练：“${name}”`,
+    startWorkout: '开始训练',
+    retestIn: (days: number) => `${days} 天后进行下一次测试`,
+    retestDue: '已经两周了：重新测试，看看哪些进步了。',
+    retake: '重新测试',
+    weekTitle: '本周',
+    weekRounds: '回合',
+    weekPunches: '出拳',
+    streak: '连续天数',
+    allSkills: '全部技能',
+  },
+  progress: {
+    title: '进步',
+    subtitle: 'BoxVision 测试结果，一次又一次',
+    empty: '还没有测试。完成 BoxVision 测试后，你的技能会显示在这里。',
+    skillsTitle: '技能',
+    latest: '最近一次',
+    first: '第一次',
+    overTime: '得分变化',
+    needTwo: '第二次测试后显示图表。',
+    tests: '全部测试',
+    date: '日期',
+    overall: '得分',
+    level: '水平',
+    delete: '删除',
+    confirmDelete: '删除这次测试结果？',
+    lab: '实验室',
+    labAbout: '标注工具：在你自己的视频上手动标出每一拳，检查计数有多准确。',
+    openLab: '打开标注工具',
+  },
+  testResult: {
+    title: 'BoxVision 测试',
+    incomplete: '测试未完成：三个回合都必须打到铃声，且至少 10 拳。未保存任何内容。',
+    demo: '演示测试：结果不会保存。',
+    saved: '已保存到“进步”。',
+    open: '打开进步',
   },
   voice: {
     handsUp: ['护住头！', '手抬起来！', '注意防守！'],

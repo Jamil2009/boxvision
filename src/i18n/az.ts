@@ -15,6 +15,8 @@ export const az: Messages = {
     language: 'Dil',
     train: 'Məşq',
     history: 'Tarixçə',
+    today: 'Bu gün',
+    progress: 'İnkişaf',
     label: 'İşarələmə',
     controls: 'Raundun idarəsi və statistika',
     nav: 'Bölmələr',
@@ -225,6 +227,7 @@ export const az: Messages = {
   programs: {
     label: 'Proqram',
     names: {
+      test: 'BoxVision testi',
       auto: 'Avto: raundlarıma görə seçim',
       custom: 'Öz raundlarım',
       fundamentals: 'Əsaslar',
@@ -233,6 +236,7 @@ export const az: Messages = {
       intervals: 'Sürət intervalları',
     },
     about: {
+      test: 'Hər biri bir dəqiqəlik üç raund: sürət, məşqçinin kombinasiyaları, maksimum temp. Səviyyəni və beş bacarığın qiymətini verir.',
       auto: 'Son raundlarınıza görə bugünkü proqramı seçir.',
       custom: 'Raundlar, müddət və istirahət — sizin qurduğunuz kimi.',
       fundamentals:
@@ -256,23 +260,31 @@ export const az: Messages = {
                 ? 'temp son raunda qədər saxlanılır: indi sürəti artıraq'
                 : 'balanslı məşq: texnika, kombinasiyalar, temp',
     focus: (f: RoundFocus) =>
-      f.kind === 'combos'
-        ? f.level === 'basic'
-          ? 'Məşqçi: əsas kombinasiyalar'
-          : 'Məşqçi: mürəkkəb kombinasiyalar'
-        : f.kind === 'pace'
-          ? `Temp: adidən ${Math.round((f.factor - 1) * 100)}% yüksək`
-          : f.kind === 'hold'
-            ? `Birinci raundun tempinin ${Math.round(f.share * 100)}%-ni saxla`
-            : 'Sərbəst kölgə ilə döyüş',
+      f.kind === 'speed'
+        ? 'Maksimum sürətlə düz zərbələr, əllər müdafiəyə qayıdır'
+        : f.kind === 'burst'
+          ? 'Zəngə qədər dayanmadan bütün gücünlə'
+          : f.kind === 'combos'
+            ? f.level === 'basic'
+              ? 'Məşqçi: əsas kombinasiyalar'
+              : 'Məşqçi: mürəkkəb kombinasiyalar'
+            : f.kind === 'pace'
+              ? `Temp: adidən ${Math.round((f.factor - 1) * 100)}% yüksək`
+              : f.kind === 'hold'
+                ? `Birinci raundun tempinin ${Math.round(f.share * 100)}%-ni saxla`
+                : 'Sərbəst kölgə ilə döyüş',
     focusShort: (f: RoundFocus) =>
-      f.kind === 'combos'
-        ? 'Kombinasiyalar'
-        : f.kind === 'pace'
-          ? 'Temp'
-          : f.kind === 'hold'
-            ? 'Tempi saxla'
-            : 'Sərbəst',
+      f.kind === 'speed'
+        ? 'Sürət'
+        : f.kind === 'burst'
+          ? 'Maksimum'
+          : f.kind === 'combos'
+            ? 'Kombinasiyalar'
+            : f.kind === 'pace'
+              ? 'Temp'
+              : f.kind === 'hold'
+                ? 'Tempi saxla'
+                : 'Sərbəst',
     target: (n: number) => `hədəf dəqiqədə ${n}`,
     paceNow: (now: number, target: number) => `dəqiqədə ${now} / ${target}`,
     summary: (rounds: number, total: string) => `${rounds} raund · istirahətlə ${total}`,
@@ -428,7 +440,7 @@ export const az: Messages = {
     leadP1:
       'BoxVision istənilən telefonun kamerasını boks məşqçisinə çevirir. Poza modeli hər kadrda bədənin 33 nöqtəsini tapır; zalda işarələnmiş videolar üzərində qurulub yoxlanılmış detektor zərbələri sayır, cəbi yan zərbədən ayırır və sürəti ölçür.',
     leadP2:
-      'Qonqla raundlar keçirir, kombinasiyaları səslə deyir və cavabınızı qiymətləndirir, bugünkü proqramı isə öz tarixçənizə görə seçir — Azərbaycan, rus, ingilis və Çin dillərində.',
+      'BoxVision testi ilə başlayın: hər biri bir dəqiqəlik üç raund səviyyənizi və beş bacarığın qiymətini verir. Sonra tətbiq ən zəif bacarığınızı məşq etdirir — qonqla raundlar, səslə deyilən kombinasiyalar — və iki həftədən bir yenidən yoxlayır ki, nəyin artdığı görünsün. Azərbaycan, rus, ingilis və Çin dillərində.',
     numbers: {
       f1: 'Real videolarda F1',
       landmarks: 'Kadrda bədən nöqtəsi',
@@ -436,12 +448,12 @@ export const az: Messages = {
       languages: 'Dillər',
     },
     featuresLabel: 'İmkanlar',
-    marquee: ['Proqramlar', 'Məşqçi', 'Oflayn', 'İşarələmə', 'Avto'],
+    marquee: ['Test', 'Səviyyə', 'Məşqçi', 'Oflayn', 'İnkişaf'],
     cards: [
       {
-        title: 'Avto proqram',
-        text: 'Son məşqlərinizə baxır: temp düşür — dözümlülük, kombinasiyalar alınır — daha mürəkkəbləri.',
-        tag: 'Fərdi',
+        title: 'Səviyyən',
+        text: 'Bir dəqiqəlik üç raund müdafiəni, sürəti, əlin qayıdışını, kombinasiyaları və tempi 0-dan 100-ə qədər qiymətləndirir. Təkrar test iki həftədən bir.',
+        tag: 'Test',
       },
       {
         title: 'Səsli məşqçi',
@@ -654,6 +666,105 @@ export const az: Messages = {
     chooseVideo: 'Video seç',
     done: 'Hazırdır',
     link: 'Kamera necə qoyulur',
+  },
+  skills: {
+    names: {
+      guard: 'Müdafiə',
+      speed: 'Sürət',
+      return: 'Əlin qayıdışı',
+      combos: 'Kombinasiyalar',
+      pace: 'Temp və dözümlülük',
+    },
+    about: {
+      guard: 'Əllərin çənədən aşağı nə qədər az düşdüyü',
+      speed: 'Düz zərbələrin nə qədər sürətli olduğu',
+      return: 'Hər əlin müdafiəyə nə qədər tez qayıtdığı',
+      combos: 'Məşqçinin dediyi kombinasiyalar',
+      pace: 'Dəqiqədə zərbələr və tempin zəngə qədər saxlanması',
+    },
+    tips: {
+      guard:
+        'Zərbələr arasında əlcəklər yanaq sümüklərində qalır. Məşq: bir raund «bir-iki», hər zərbədən sonra əlcəklə çənəyə toxun.',
+      speed:
+        'Sürət rahatlıqdan gəlir: əl son ana qədər sərbəstdir, sonra kəskin zərbə. Məşq: «Sürət intervalları», 30 saniyəlik düz zərbə seriyaları.',
+      return:
+        'Əl geri qayıtmayınca zərbə bitmir. Məşq: bir raund tək ceblər, əlcək getdiyi kimi sürətlə qayıdır.',
+      combos:
+        'Rəqəmlərlə düşün: 1-2, 1-2-3, 1-1-2. Məşq: «Klassik», məşqçi kombinasiyaları deyir və hər cavabı qiymətləndirir.',
+      pace: 'Hər zərbədə nəfəs ver, ayaqlar hərəkətdə olsun. Məşq: «Dözümlülük», altı raund, birinci raundun tempinin 90%-ni saxla.',
+    },
+    raw: {
+      guard: (n: string) => `dəqiqədə ${n} dəfə əl düşür`,
+      speed: (v: string) => `median ${v}`,
+      return: (ms: number) => `${ms} ms-də qayıdır`,
+      combosCoach: (pct: number) => `əmrlərin ${pct}%-i yerinə yetirildi`,
+      combosShare: (pct: number) => `zərbələrin ${pct}%-i kombinasiyalarda`,
+      pace: (n: number) => `dəqiqədə ${n} zərbə`,
+    },
+    notMeasured: 'ölçülmədi',
+  },
+  levels: { beginner: 'Yeni başlayan', amateur: 'Həvəskar', advanced: 'Təcrübəli', elite: 'Elit' },
+  today: {
+    title: 'Bu gün',
+    newTitle: 'Səviyyəni öyrən',
+    newIntro:
+      'BoxVision testi kamera qarşısında hər biri bir dəqiqəlik üç raunddur. O, səviyyəni və beş bacarığın qiymətini verir, məşqlər isə ən zəif bacarığın ətrafında qurulur.',
+    steps: [
+      'Sürət: tam sürətlə düz zərbələr',
+      'Kombinasiyalar: məşqçinin əmrlərini yerinə yetir',
+      'Temp: zəngə qədər bütün gücünlə',
+    ],
+    takeTest: 'Testdən keç',
+    testLength: 'istirahətlə 4 dəqiqə · kamera',
+    freeTraining: 'Sərbəst məşq',
+    level: 'Səviyyən',
+    score: 'Bal',
+    toNext: (points: number, level: string) => `«${level}» səviyyəsinə ${points} bal qalıb`,
+    topLevel: 'Ən yüksək səviyyə',
+    sinceLast: (delta: number) =>
+      delta === 0
+        ? 'əvvəlki testdəki kimi'
+        : `əvvəlki testdən ${delta > 0 ? '+' : '−'}${Math.abs(delta)}`,
+    focusTitle: 'Bu günün fokusu',
+    focusLead: (skill: string, score: number) => `${skill}: 100-dən ${score}, ən zəif bacarığın.`,
+    workout: (name: string) => `Bu günün məşqi: «${name}»`,
+    startWorkout: 'Məşqə başla',
+    retestIn: (days: number) => `Növbəti test ${days} gündən sonra`,
+    retestDue: 'İki həftə keçib: testi yenidən keç və nəyin dəyişdiyinə bax.',
+    retake: 'Testi yenidən keç',
+    weekTitle: 'Bu həftə',
+    weekRounds: 'Raundlar',
+    weekPunches: 'Zərbələr',
+    streak: 'Ardıcıl günlər',
+    allSkills: 'Bütün bacarıqlar',
+  },
+  progress: {
+    title: 'İnkişaf',
+    subtitle: 'BoxVision testinin nəticələri, testdən testə',
+    empty: 'Hələ test yoxdur. BoxVision testindən keç, bacarıqların burada görünəcək.',
+    skillsTitle: 'Bacarıqlar',
+    latest: 'Son test',
+    first: 'İlk test',
+    overTime: 'Zamanla bal',
+    needTwo: 'Qrafik ikinci testdən sonra görünəcək.',
+    tests: 'Bütün testlər',
+    date: 'Tarix',
+    overall: 'Bal',
+    level: 'Səviyyə',
+    delete: 'Sil',
+    confirmDelete: 'Bu test nəticəsi silinsin?',
+    lab: 'Laboratoriya',
+    labAbout:
+      'İşarələmə aləti: öz videonda zərbələri əl ilə qeyd et və sayğacın nə qədər dəqiq olduğunu yoxla.',
+    openLab: 'İşarələməni aç',
+  },
+  testResult: {
+    title: 'BoxVision testi',
+    incomplete:
+      'Test bitmədi: hər üç raund zəngə qədər getməli və ən azı 10 zərbə olmalıdır. Heç nə saxlanmadı.',
+    demo: 'Demo test: nəticə saxlanmır.',
+    saved: '«İnkişaf» bölməsinə saxlanıldı.',
+    open: 'İnkişafı aç',
   },
   voice: {
     handsUp: ['Əllər yuxarı!', 'Müdafiəni saxla!', 'Əllər, əllər!'],

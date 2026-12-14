@@ -16,7 +16,11 @@ export type RoundFocus =
   /** Hit a pace: the athlete's usual pace times `factor`. */
   | { kind: 'pace'; factor: number }
   /** Keep at least `share` of the pace of the program's first round: conditioning. */
-  | { kind: 'hold'; share: number };
+  | { kind: 'hold'; share: number }
+  /** The test's first round: straight punches at full speed, back to the guard. */
+  | { kind: 'speed' }
+  /** The test's last round: everything you have, non-stop to the bell. */
+  | { kind: 'burst' };
 
 export interface RoundPlan {
   lengthSec: number;
@@ -24,7 +28,7 @@ export interface RoundPlan {
 }
 
 export interface Program {
-  id: Exclude<ProgramId, 'auto'>;
+  id: Exclude<ProgramId, 'auto'> | 'test';
   restSec: number;
   rounds: readonly RoundPlan[];
 }
@@ -78,6 +82,20 @@ export const PROGRAMS: Record<Exclude<ProgramId, 'custom' | 'auto'>, Program> = 
     restSec: 30,
     rounds: repeat(8, { lengthSec: 30, focus: { kind: 'pace', factor: 1.3 } }),
   },
+};
+
+/**
+ * The BoxVision Test (core/assessment.ts): one minute each of speed, the coach's basic
+ * combinations and all-out pace, with 30 s rest. Short on purpose, so it is retaken.
+ */
+export const TEST_PROGRAM: Program = {
+  id: 'test',
+  restSec: 30,
+  rounds: [
+    { lengthSec: 60, focus: { kind: 'speed' } },
+    { lengthSec: 60, focus: { kind: 'combos', level: 'basic' } },
+    { lengthSec: 60, focus: { kind: 'burst' } },
+  ],
 };
 
 /** The plan for "custom": the athlete's own rounds × length, all free. */

@@ -1,0 +1,472 @@
+/* The BoxVision Test: Today, Progress, skill bars, radar, level, the result card. */
+
+/* ── Today: before the first test ───────────────────────────────────────── */
+
+.today {
+  max-width: 980px;
+}
+
+.today-start {
+  display: grid;
+  gap: var(--space-4);
+  padding: clamp(24px, 5vw, 48px);
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(217, 43, 43, 0.16), transparent 60%), var(--surface);
+}
+
+.today-start__kicker {
+  font-size: var(--fs-sm);
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.today-start__title {
+  font-family: var(--font-display);
+  font-size: clamp(36px, 7vw, 64px);
+  font-weight: 700;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.today-start__title:focus {
+  outline: none;
+}
+
+.today-start__intro {
+  max-width: 62ch;
+  font-size: var(--fs-lg);
+  line-height: 1.55;
+  color: var(--text-2);
+}
+
+.today-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-3);
+  list-style: none;
+  padding: 0;
+}
+
+.today-steps__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  font-size: var(--fs-md);
+}
+
+.today-steps__num {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--surface-3);
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+
+.today-start__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.today-start__length {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+
+.today-start__free {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-2);
+  font-size: var(--fs-md);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.today-start__free:hover {
+  color: var(--text);
+}
+
+/* ── Today: after a test ───────────────────────────────────────────────── */
+
+.today-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: var(--space-4);
+}
+
+.today-level {
+  display: grid;
+  align-content: space-between;
+  gap: var(--space-4);
+}
+
+.today-retest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+
+.today-retest--due {
+  color: var(--warning);
+}
+
+.today-focus {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+}
+
+.today-focus__kicker {
+  font-size: var(--fs-sm);
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.today-focus__lead {
+  font-size: var(--fs-xl);
+  font-weight: 650;
+}
+
+.today-focus__tip {
+  font-size: var(--fs-md);
+  line-height: 1.55;
+  color: var(--text-2);
+}
+
+.today-focus__program {
+  display: grid;
+  gap: 2px;
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+.today-focus .btn {
+  justify-self: start;
+}
+
+/* ── Level badge ───────────────────────────────────────────────────────── */
+
+.level {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.level__score {
+  display: flex;
+  align-items: baseline;
+  font-family: var(--font-display);
+}
+
+.level__number {
+  font-size: 72px;
+  font-weight: 700;
+  line-height: 0.9;
+}
+
+.level__of {
+  font-size: var(--fs-xl);
+  color: var(--muted);
+}
+
+.level__text {
+  display: grid;
+  gap: 4px;
+}
+
+.level__label {
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.level__name {
+  font-family: var(--font-display);
+  font-size: var(--fs-2xl);
+  font-weight: 700;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.level__steps {
+  display: flex;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.level__step {
+  width: 28px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--surface-3);
+}
+
+.level__step--on {
+  background: var(--text);
+}
+
+.level__note {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+
+/* ── Skill bars ────────────────────────────────────────────────────────── */
+
+.skill-bars {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-3);
+  list-style: none;
+  padding: 0;
+}
+
+.skill-bar {
+  display: grid;
+  gap: 6px;
+}
+
+.skill-bar__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.skill-bar__name {
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+.skill-bar--focus .skill-bar__name::after {
+  content: ' ●';
+  color: var(--warning);
+  font-size: 10px;
+  vertical-align: 2px;
+}
+
+.skill-bar__value {
+  font-family: var(--font-display);
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.skill-bar__delta {
+  margin-left: 6px;
+  font-family: var(--font);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.skill-bar__delta--up {
+  color: var(--good);
+}
+
+.skill-bar__delta--down {
+  color: var(--warning);
+}
+
+.skill-bar__track {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+
+.skill-bar__fill {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--lead);
+  transition: width var(--dur) var(--ease-out);
+}
+
+.skill-bar--focus .skill-bar__fill {
+  background: var(--warning);
+}
+
+.skill-bar__raw {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+
+/* ── Radar ─────────────────────────────────────────────────────────────── */
+
+.skill-radar {
+  display: block;
+  width: 100%;
+  max-width: 400px;
+  margin: var(--space-3) auto 0;
+}
+
+.skill-radar__ring {
+  fill: none;
+  stroke: var(--border-strong);
+}
+
+.skill-radar__axis {
+  stroke: var(--border);
+}
+
+.skill-radar__label {
+  fill: var(--text-2);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.skill-radar__before {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+.skill-radar__now {
+  fill: rgba(57, 135, 229, 0.28);
+  stroke: var(--lead);
+  stroke-width: 2;
+}
+
+.skill-radar__dot {
+  fill: var(--lead);
+}
+
+.radar-legend {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-4);
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+
+.radar-legend span::before {
+  content: '';
+  display: inline-block;
+  width: 14px;
+  margin-right: 6px;
+  vertical-align: middle;
+  border-top: 2px solid var(--lead);
+}
+
+.radar-legend .radar-legend__before::before {
+  border-top: 2px dashed var(--muted);
+}
+
+/* ── Score over time ───────────────────────────────────────────────────── */
+
+.score-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: var(--space-3);
+}
+
+.score-chart__floor {
+  stroke: var(--border-strong);
+  stroke-dasharray: 3 4;
+}
+
+.score-chart__level,
+.score-chart__tick {
+  fill: var(--muted);
+  font-size: 11px;
+}
+
+.score-chart__line {
+  fill: none;
+  stroke: var(--lead);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.score-chart__dot {
+  fill: var(--surface);
+  stroke: var(--lead);
+  stroke-width: 2.5;
+}
+
+.tests-table td,
+.tests-table th {
+  white-space: nowrap;
+}
+
+.tests-table__score {
+  font-weight: 700;
+}
+
+.lab-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+/* ── Test result in the report ─────────────────────────────────────────── */
+
+.test-result {
+  display: grid;
+  gap: var(--space-4);
+  border-color: var(--border-strong);
+}
+
+.test-result__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.test-result__note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+
+.test-result--incomplete .test-result__note {
+  color: var(--warning);
+}
+
+.test-result__body {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.test-result .btn {
+  justify-self: start;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skill-bar__fill {
+    transition: none;
+  }
+}

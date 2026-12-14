@@ -22,6 +22,7 @@ import { ShareDialog } from './ShareDialog';
 import { CoachNotesCard } from './CoachNotesCard';
 import { coachNotes } from '../core/coachNotes';
 import type { CardData } from './shareCard';
+import { TestResultCard, type TestOutcome } from './skills';
 
 const stamp = (d: Date): string => {
   const p = (n: number) => n.toString().padStart(2, '0');
@@ -52,6 +53,9 @@ interface ReportProps {
   result: RoundResult;
   /** The workout this round closed, or null for a single round. */
   workout: WorkoutRecord | null;
+  /** The BoxVision Test this workout was, scored (or not finished); null for training. */
+  test?: TestOutcome | null;
+  onOpenProgress?: () => void;
   /** The previous saved round from the same source, for a "vs last time" line. */
   previous: HistoryEntry | null;
   /** Saved rounds, newest first: the coach compares this round with them. */
@@ -66,6 +70,8 @@ interface ReportProps {
 export function Report({
   result,
   workout,
+  test = null,
+  onOpenProgress,
   previous,
   history,
   onNewRound,
@@ -219,6 +225,15 @@ export function Report({
           </button>
         </div>
       </header>
+
+      {test && (
+        <TestResultCard
+          outcome={test}
+          onOpenProgress={() => {
+            onOpenProgress?.();
+          }}
+        />
+      )}
 
       <section className="card overview" aria-label={r.overview}>
         <div>

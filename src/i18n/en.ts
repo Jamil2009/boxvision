@@ -24,6 +24,8 @@ export const en = {
     language: 'Language',
     train: 'Train',
     history: 'History',
+    today: 'Today',
+    progress: 'Progress',
     label: 'Labels',
     controls: 'Round controls and live statistics',
     nav: 'Sections',
@@ -231,6 +233,7 @@ export const en = {
   programs: {
     label: 'Program',
     names: {
+      test: 'BoxVision Test',
       auto: 'Auto: picked from my rounds',
       custom: 'Your own rounds',
       fundamentals: 'Fundamentals',
@@ -239,6 +242,7 @@ export const en = {
       intervals: 'Speed intervals',
     },
     about: {
+      test: 'Three one-minute rounds: speed, the coach’s combinations, all-out pace. Gives your level and five skill scores.',
       auto: 'Chooses today’s program from your recent rounds.',
       custom: 'Rounds, length and rest as you set them.',
       fundamentals:
@@ -262,23 +266,31 @@ export const en = {
                 ? 'your pace holds to the last round: now push the speed'
                 : 'a balanced session: technique, combinations, pace',
     focus: (f: RoundFocus): string =>
-      f.kind === 'combos'
-        ? f.level === 'basic'
-          ? 'Coach: basic combinations'
-          : 'Coach: advanced combinations'
-        : f.kind === 'pace'
-          ? `Pace: ${Math.round((f.factor - 1) * 100)}% above your usual`
-          : f.kind === 'hold'
-            ? `Hold ${Math.round(f.share * 100)}% of round 1 pace`
-            : 'Free shadow boxing',
+      f.kind === 'speed'
+        ? 'Straight punches at full speed, hands back to the guard'
+        : f.kind === 'burst'
+          ? 'Everything you have, non-stop to the bell'
+          : f.kind === 'combos'
+            ? f.level === 'basic'
+              ? 'Coach: basic combinations'
+              : 'Coach: advanced combinations'
+            : f.kind === 'pace'
+              ? `Pace: ${Math.round((f.factor - 1) * 100)}% above your usual`
+              : f.kind === 'hold'
+                ? `Hold ${Math.round(f.share * 100)}% of round 1 pace`
+                : 'Free shadow boxing',
     focusShort: (f: RoundFocus): string =>
-      f.kind === 'combos'
-        ? 'Combinations'
-        : f.kind === 'pace'
-          ? 'Pace'
-          : f.kind === 'hold'
-            ? 'Hold pace'
-            : 'Free',
+      f.kind === 'speed'
+        ? 'Speed'
+        : f.kind === 'burst'
+          ? 'All out'
+          : f.kind === 'combos'
+            ? 'Combinations'
+            : f.kind === 'pace'
+              ? 'Pace'
+              : f.kind === 'hold'
+                ? 'Hold pace'
+                : 'Free',
     target: (n: number) => `target ${n}/min`,
     paceNow: (now: number, target: number) => `${now} / ${target} per min`,
     summary: (rounds: number, total: string) => `${rounds} rounds · ${total} with rest`,
@@ -433,7 +445,7 @@ export const en = {
     leadP1:
       'BoxVision turns any phone camera into a boxing coach. A pose model finds 33 body landmarks in every frame; a detector built and measured on labeled gym footage counts punches, tells a jab from a hook and times your speed.',
     leadP2:
-      'It runs rounds with a bell, calls combinations out loud and scores your answers, and picks today’s program from your own history — in Azerbaijani, Russian, English and Chinese.',
+      'Start with the BoxVision Test: three one-minute rounds give you a level and five skill scores. Then it trains your weakest skill with rounds, a bell and combinations called out loud, and retests you every two weeks to show what moved. In Azerbaijani, Russian, English and Chinese.',
     numbers: {
       f1: 'F1 on real footage',
       landmarks: 'Landmarks per frame',
@@ -441,12 +453,12 @@ export const en = {
       languages: 'Languages',
     },
     featuresLabel: 'Features',
-    marquee: ['Programs', 'Coach', 'Offline', 'Labels', 'Auto'],
+    marquee: ['Test', 'Level', 'Coach', 'Offline', 'Progress'],
     cards: [
       {
-        title: 'Auto program',
-        text: 'Reads your last sessions: pace fading? Endurance. Combinations landing? Harder ones.',
-        tag: 'Personal',
+        title: 'Your level',
+        text: 'Three one-minute rounds score your guard, speed, hand return, combinations and pace from 0 to 100. Retest every two weeks.',
+        tag: 'Test',
       },
       {
         title: 'Coach calls',
@@ -665,6 +677,107 @@ export const en = {
     chooseVideo: 'Choose video',
     done: 'Done',
     link: 'How to set up the camera',
+  },
+  skills: {
+    names: {
+      guard: 'Guard',
+      speed: 'Speed',
+      return: 'Hand return',
+      combos: 'Combinations',
+      pace: 'Pace & stamina',
+    },
+    about: {
+      guard: 'How rarely your hands drop below the jaw',
+      speed: 'How fast your straight punches are',
+      return: 'How fast each hand comes back to the guard',
+      combos: 'Throwing the combinations the coach calls',
+      pace: 'Punches a minute, held to the bell',
+    },
+    tips: {
+      guard:
+        'Between punches the gloves stay at your cheekbones. Drill: a round of 1-2, touching your chin with the glove after every punch.',
+      speed:
+        'Speed comes from staying loose until the last moment, then snapping. Drill: Speed intervals, 30-second bursts of straight punches.',
+      return:
+        'A punch isn’t over until the hand is home. Drill: a round of single jabs, the glove coming back as fast as it went out.',
+      combos:
+        'Think in numbers: 1-2, 1-2-3, 1-1-2. Drill: Classic, where the coach calls combinations and scores every answer.',
+      pace: 'Breathe out on every punch and keep the feet moving. Drill: Endurance, six rounds holding 90% of your first-round pace.',
+    },
+    raw: {
+      guard: (n: string) => `${n} guard drops a minute`,
+      speed: (v: string) => `median ${v}`,
+      return: (ms: number) => `back in ${ms} ms`,
+      combosCoach: (pct: number) => `${pct}% of calls answered`,
+      combosShare: (pct: number) => `${pct}% of punches in combinations`,
+      pace: (n: number) => `${n} punches a minute`,
+    },
+    notMeasured: 'not measured',
+  },
+  levels: { beginner: 'Beginner', amateur: 'Amateur', advanced: 'Advanced', elite: 'Elite' },
+  today: {
+    title: 'Today',
+    newTitle: 'Find out your level',
+    newIntro:
+      'The BoxVision Test is three one-minute rounds in front of the camera. It gives you a level and five skill scores, and your training is built around the weakest one.',
+    steps: [
+      'Speed: straight punches at full speed',
+      'Combinations: answer the coach’s calls',
+      'Pace: everything you have, to the bell',
+    ],
+    takeTest: 'Take the test',
+    testLength: '4 minutes with rest · camera',
+    freeTraining: 'Free training',
+    level: 'Your level',
+    score: 'Score',
+    toNext: (points: number, level: string) =>
+      `${plural('en', points, { one: '# point', other: '# points' })} to ${level}`,
+    topLevel: 'The top level',
+    sinceLast: (delta: number) =>
+      delta === 0
+        ? 'same as the last test'
+        : `${delta > 0 ? '+' : '−'}${Math.abs(delta)} since the last test`,
+    focusTitle: 'Today’s focus',
+    focusLead: (skill: string, score: number) => `${skill}: ${score} of 100, your weakest skill.`,
+    workout: (name: string) => `Today’s workout: ${name}`,
+    startWorkout: 'Start workout',
+    retestIn: (days: number) =>
+      `Next test in ${plural('en', days, { one: '# day', other: '# days' })}`,
+    retestDue: 'Two weeks have passed: retake the test and see what moved.',
+    retake: 'Retake the test',
+    weekTitle: 'This week',
+    weekRounds: 'Rounds',
+    weekPunches: 'Punches',
+    streak: 'Days in a row',
+    allSkills: 'All skills',
+  },
+  progress: {
+    title: 'Progress',
+    subtitle: 'Your BoxVision Test results, test after test',
+    empty: 'No tests yet. Take the BoxVision Test and your skills appear here.',
+    skillsTitle: 'Skills',
+    latest: 'Last test',
+    first: 'First test',
+    overTime: 'Score over time',
+    needTwo: 'The chart appears after your second test.',
+    tests: 'All tests',
+    date: 'Date',
+    overall: 'Score',
+    level: 'Level',
+    delete: 'Delete',
+    confirmDelete: 'Delete this test result?',
+    lab: 'Lab',
+    labAbout:
+      'The punch labelling tool: mark punches by hand on your own video and check how accurate the counter is.',
+    openLab: 'Open the labelling tool',
+  },
+  testResult: {
+    title: 'BoxVision Test',
+    incomplete:
+      'The test isn’t finished: all three rounds must run to the bell, with at least 10 punches. Nothing was saved.',
+    demo: 'Demo test: the result is not saved.',
+    saved: 'Saved to Progress.',
+    open: 'Open Progress',
   },
   voice: {
     handsUp: ['Hands up!', 'Guard up!', 'Hands, hands!'],

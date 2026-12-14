@@ -8,7 +8,7 @@ import type {
 } from '../app/controller';
 import type { TrackingQuality } from '../core/analyzer';
 import { roleOfNumber } from '../core/combos';
-import { metTarget, type ProgramId, type RoundFocus } from '../core/programs';
+import { metTarget, type Program, type RoundFocus } from '../core/programs';
 import { useI18n } from '../i18n/context';
 import { formatClock } from './format';
 import { Icon } from './Icon';
@@ -30,13 +30,13 @@ interface StageProps {
     total: number;
     focus: RoundFocus | null;
     target: number | null;
-    programId: ProgramId;
+    programId: Program['id'];
   } | null;
   /** The rest between rounds, while it runs, and what the next round asks for. */
   rest: {
     leftMs: number;
     lastRound: RoundResult | null;
-    next: { focus: RoundFocus | null; target: number | null; programId: ProgramId } | null;
+    next: { focus: RoundFocus | null; target: number | null; programId: Program['id'] } | null;
   } | null;
   onSkipRest: () => void;
   onEndWorkout: () => void;

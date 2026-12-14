@@ -1,6 +1,8 @@
 # BoxVision
 
-**An AI boxing coach that runs in the browser.** Point a phone at yourself and BoxVision counts your punches, measures how fast they are and warns you out loud when your guard drops. It works with a live camera or a recorded video. Nothing is uploaded: pose estimation runs on the device.
+**BoxVision teaches boxing to people who train without a personal coach.** A three-minute test in front of the phone camera gives you a level and five skill scores; every day the app trains your weakest skill, and every two weeks it tests you again to show what moved. During every round it counts your punches, measures their speed and warns you out loud when your guard drops. Nothing is uploaded: pose estimation runs on the device.
+
+**Test → focus → train → feedback → progress** is the whole loop.
 
 **Try it:** https://jamil2009.github.io/boxvision/ (choose **Demo** to see a synthetic round without a camera)
 
@@ -18,13 +20,39 @@
 | -------------------------------------------------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------- |
 | ![Shareable round card, 69 punches](docs/screenshots/round-card.png) | ![Cover on a phone](docs/screenshots/cover-phone.png) | ![Cover in Chinese: 每一拳都算数](docs/screenshots/cover-zh.png) |
 
-> **中文简介.** BoxVision 是一个在浏览器中运行的 AI 拳击教练。用手机摄像头对准自己，它会实时统计出拳次数、测量出拳速度，并在你放下护手时语音提醒。姿态识别（MediaPipe，33 个身体关键点）完全在设备上运行：视频不会上传，也不访问境外服务器，可离线使用。每回合结束后，"教练笔记"会根据你的数据给出改进建议和练习方法。界面支持阿塞拜疆语、俄语、英语和中文。
+> **中文简介.** BoxVision 帮助没有私人教练的人学习拳击：在摄像头前完成三分钟的 BoxVision 测试，得到你的水平和五项技能评分（防守、速度、收拳、组合拳、节奏），之后每天针对最弱的技能训练，每两周重新测试。BoxVision 是一个在浏览器中运行的 AI 拳击教练。用手机摄像头对准自己，它会实时统计出拳次数、测量出拳速度，并在你放下护手时语音提醒。姿态识别（MediaPipe，33 个身体关键点）完全在设备上运行：视频不会上传，也不访问境外服务器，可离线使用。每回合结束后，"教练笔记"会根据你的数据给出改进建议和练习方法。界面支持阿塞拜疆语、俄语、英语和中文。
 
-> Status: v1.2. Coach's notes after every round, including how fast each hand comes back to the guard; video review with the skeleton and every punch in slow motion; a shareable round card; the coach's own recorded neural voice; a cover page and brand; programs with personal targets and an Auto mode; timed rounds; offline use and home-screen install; a punch labelling tool with an accuracy check. Checked with axe-core, offline and performance tests; 138 unit tests run on every push.
+> Status: v1.3. The BoxVision Test with a level and five skill scores, a Today screen built around the weakest skill, and Progress test after test. Before that: Coach's notes after every round, including how fast each hand comes back to the guard; video review with the skeleton and every punch in slow motion; a shareable round card; the coach's own recorded neural voice; a cover page and brand; programs with personal targets and an Auto mode; timed rounds; offline use and home-screen install; a punch labelling tool with an accuracy check. Checked with axe-core, offline and performance tests; 138 unit tests run on every push.
 
 ## The problem
 
-In a group class one coach watches 10–20 people. Beginners, and children especially, repeat the same mistakes for months: dropping the hands after a punch, telegraphing, slowing down at the end of a round. Video analysis exists for professional teams, not for an ordinary gym in Baku.
+Most people who box train on their own for most of the week: at home, after a group class, or in a town with no boxing gym at all. In a group class one coach watches 10–20 people; between classes nobody watches at all. Beginners, and children especially, repeat the same mistakes for months: dropping the hands after a punch, leaving the hand out, slowing down at the end of a round. And they can't tell whether they are getting better. Video analysis exists for professional teams, not for an ordinary athlete in Baku.
+
+BoxVision answers three questions a coach would: **where are you now, what should you work on today, and is it working?**
+
+## The BoxVision Test
+
+Three one-minute rounds with 30 s rest, in front of the camera:
+
+1. **Speed**: straight punches at full speed, hands back to the guard.
+2. **Combinations**: the coach calls basic combinations out loud and scores each answer.
+3. **Pace**: everything you have, non-stop to the bell.
+
+Each of five skills gets a score from 0 to 100, a straight line between two anchors so a coach can read and argue with every rule (`src/core/assessment.ts`, with tests):
+
+| Skill          | Measured as                                                                           | 0           | 100           |
+| -------------- | ------------------------------------------------------------------------------------- | ----------- | ------------- |
+| Guard          | guard drops per minute, all three rounds                                              | 4 a minute  | none          |
+| Speed          | median peak wrist speed in the speed round                                            | 3 m/s       | 9 m/s         |
+| Hand return    | median time back to the guard (a hand left out counts as 0.6 s)                       | 0.45 s      | 0.15 s        |
+| Combinations   | the coach's calls answered right (75 %) and reaction time (25 %)                      | —           | all, in 0.5 s |
+| Pace & stamina | punches a minute in the last round (70 %) and the last third against the first (30 %) | 30 a minute | 150, held     |
+
+The overall score is the mean, and it sets the level: Beginner (0–34), Amateur (35–54), Advanced (55–74), Elite (75+). A test counts only if all three rounds run to the bell with at least 10 punches. The demo can run the test to show it, but its result is never saved.
+
+**Today** is the first screen inside the app. Before the first test it is one thing only, the test. After it: your level, the weakest skill with a drill and the program that trains it (guard and hand return → Fundamentals, combinations → Classic, speed → Speed intervals, pace → Endurance), this week's rounds, and the days until the next test. **Progress** shows the skill radar against your first test, the score over time and every test.
+
+The anchors are a first calibration from the labelled clips; the gym footage check (below) will tune them.
 
 ## What it does
 
