@@ -615,7 +615,7 @@ export const az: Messages = {
     eyebrow: (i: number, n: number) => `Kameranın qurulması · ${i}/${n}`,
     steps: [
       {
-        title: 'Qarşıdan, bir az bucaq altında çəkin',
+        title: 'Telefonu hara qoymalı',
         points: [
           'Telefonu **2–3 m** məsafədə, qabaq çiyninizə doğru təxminən **30°** çevirib qoyun.',
           '**Arxadan yox**: bədən hər iki qolu gizlədir.',
@@ -623,21 +623,21 @@ export const az: Messages = {
         ],
       },
       {
-        title: 'Obyektiv sinə hündürlüyündə, telefon tərpənməz',
+        title: 'Hansı hündürlükdə və nə qədər uzaqda',
         points: [
           'Telefonu təxminən **sinə hündürlüyünə** (1,2–1,4 m) qaldırın, obyektiv düz olsun.',
           'Ştativdən istifadə edin və ya telefonu möhkəm bir şeyə söykəyin. Tərpənən kamera tərpənən zərbə kimi görünür.',
         ],
       },
       {
-        title: 'Bədənin bütün yuxarı hissəsi kadrda',
+        title: 'Kadrda nə olmalıdır',
         points: [
           'Baş, **tam açılmış hər iki qol** və omba kadrın içində qalmalıdır.',
           'Bir uzun cəb vurun və əlcəyin kadrdan çıxmadığını yoxlayın.',
         ],
       },
       {
-        title: 'İşıq qarşıdan, 60 fps, üfüqi',
+        title: 'İşıq və video ayarları',
         points: [
           'Üzünüzü işığa çevirin. Arxadakı parlaq pəncərə sizi siluetə çevirir.',
           'Telefon imkan verirsə, **üfüqi** və **60 fps** ilə çəkin: 30-da sürətli zərbələr bulanır.',
@@ -645,14 +645,23 @@ export const az: Messages = {
       },
     ],
     art: {
-      best: 'ən yaxşı yer',
-      you: 'siz',
-      behind: 'arxadan',
-      side: 'yandan',
-      chest: 'sinə',
-      head: 'baş',
-      hips: 'omba',
-      safe: 'hər iki əlcək yaşıl çərçivənin içində',
+      goodView: 'Qarşıdan, 30° yana',
+      goodNote: 'hər iki qol görünür',
+      behindView: 'Arxadan',
+      behindNote: 'bədən qolları gizlədir',
+      sideView: 'Düz yandan',
+      sideNote: 'uzaq qol görünmür',
+      height: '1,2–1,4 m',
+      distance: '2–3 m',
+      chest: 'sinə hündürlüyü',
+      framingGood: 'Baş, əlcəklər və omba kadrda',
+      framingGoodNote: 'qol açılanda da',
+      framingBad: 'Çox yaxın',
+      framingBadNote: 'baş və əlcək kəsilib',
+      lightGood: 'İşıq üzərində',
+      lightGoodNote: 'lampa və ya pəncərə qarşıda',
+      lightBad: 'Pəncərə arxada',
+      lightBadNote: 'qara siluetə çevrilirsən',
       fps: '60 fps',
       landscape: 'üfüqi',
     },

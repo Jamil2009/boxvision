@@ -626,7 +626,7 @@ export const en = {
     eyebrow: (i: number, n: number) => `Camera set-up · ${i} of ${n}`,
     steps: [
       {
-        title: 'Film from the front, at a slight angle',
+        title: 'Where to put the phone',
         points: [
           'Put the phone **2–3 m** away, turned about **30°** towards your lead shoulder.',
           '**Not from behind**: your body hides both arms.',
@@ -634,21 +634,21 @@ export const en = {
         ],
       },
       {
-        title: 'Lens at chest height, phone steady',
+        title: 'How high and how far',
         points: [
           'Raise the phone to about **chest height** (1.2–1.4 m), lens level.',
           'Use a tripod, or lean the phone against something solid. A moving camera looks like moving punches.',
         ],
       },
       {
-        title: 'Keep your whole upper body in frame',
+        title: 'What must be in the picture',
         points: [
           'Head, **both arms at full reach** and your hips must stay inside the frame.',
           'Throw a long jab once and check your glove doesn’t leave the picture.',
         ],
       },
       {
-        title: 'Light in front, 60 fps, landscape',
+        title: 'Light and video settings',
         points: [
           'Face the light. A bright window behind you turns you into a silhouette.',
           'Record in **landscape** at **60 fps** if your phone allows it: fast punches blur at 30.',
@@ -656,14 +656,23 @@ export const en = {
       },
     ],
     art: {
-      best: 'best spot',
-      you: 'you',
-      behind: 'behind',
-      side: 'side-on',
-      chest: 'chest',
-      head: 'head',
-      hips: 'hips',
-      safe: 'both gloves stay inside the green box',
+      goodView: 'In front, 30° to the side',
+      goodNote: 'both arms visible',
+      behindView: 'From behind',
+      behindNote: 'the body hides the arms',
+      sideView: 'Straight from the side',
+      sideNote: 'the far arm is hidden',
+      height: '1.2–1.4 m',
+      distance: '2–3 m',
+      chest: 'chest height',
+      framingGood: 'Head, gloves and hips in',
+      framingGoodNote: 'even with the arm straight',
+      framingBad: 'Too close',
+      framingBadNote: 'head and glove cut off',
+      lightGood: 'Light on you',
+      lightGoodNote: 'lamp or window in front',
+      lightBad: 'Window behind you',
+      lightBadNote: 'you become a black shape',
       fps: '60 fps',
       landscape: 'landscape',
     },

@@ -1079,7 +1079,7 @@ select {
 
 .guide[open] {
   display: grid;
-  grid-template-columns: 1.1fr 1fr;
+  grid-template-columns: 1fr;
   animation: guide-in var(--dur) var(--ease-out);
 }
 
@@ -1099,8 +1099,8 @@ select {
   background: var(--page);
   display: grid;
   place-items: center;
-  padding: var(--space-4);
-  border-right: 1px solid var(--border);
+  padding: var(--space-4) var(--space-4) var(--space-2);
+  border-bottom: 1px solid var(--border);
   animation: art-in var(--dur) var(--ease-out);
 }
 
@@ -1207,12 +1207,8 @@ select {
 }
 
 @media (max-width: 680px) {
-  .guide[open] {
-    grid-template-columns: 1fr;
-  }
   .guide__art {
-    border-right: 0;
-    border-bottom: 1px solid var(--border);
+    padding: var(--space-2);
   }
   .guide__body {
     padding: var(--space-4);
@@ -1222,12 +1218,29 @@ select {
 .guide-svg {
   width: 100%;
   height: auto;
-  max-height: 300px;
+  max-height: min(340px, 42dvh);
 }
 
 .guide-svg__label {
   font: 500 12px var(--font);
   fill: var(--muted);
+}
+
+.guide-svg__title {
+  font: 700 14px var(--font);
+  fill: var(--text);
+}
+
+.guide-svg__label--good {
+  fill: #5fd35f;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.guide-svg__label--bad {
+  fill: #f07a7a;
+  font-size: 12.5px;
+  font-weight: 600;
 }
 
 .guide-svg__chip {
@@ -1256,6 +1269,42 @@ select {
 }
 
 /* Illustration motion: transform/opacity only, looping, gentle. */
+
+/* The drawn boxer's jab: the guard arm and the straight arm take turns. */
+.guide-anim-arm-guard {
+  animation: g-arm-guard 1.8s steps(1, end) infinite;
+}
+
+.guide-anim-arm-jab {
+  opacity: 0;
+  animation: g-arm-jab 1.8s steps(1, end) infinite;
+}
+
+@keyframes g-arm-guard {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  55% {
+    opacity: 0;
+  }
+  75% {
+    opacity: 1;
+  }
+}
+
+@keyframes g-arm-jab {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  55% {
+    opacity: 1;
+  }
+  75% {
+    opacity: 0;
+  }
+}
 .guide-anim-pulse {
   animation: g-pulse 2.4s ease-in-out infinite;
 }
@@ -1263,84 +1312,6 @@ select {
 @keyframes g-pulse {
   50% {
     opacity: 0.06;
-  }
-}
-
-.guide-anim-jab {
-  transform-box: fill-box;
-  animation: g-jab 1.6s var(--ease-out) infinite;
-}
-
-@keyframes g-jab {
-  0%,
-  55%,
-  100% {
-    transform: translateX(0);
-  }
-  65%,
-  72% {
-    transform: translateX(-14px);
-  }
-}
-
-.guide-anim-jab-side {
-  animation: g-jab-side 1.6s var(--ease-out) infinite;
-}
-
-@keyframes g-jab-side {
-  0%,
-  55%,
-  100% {
-    transform: translateX(0);
-  }
-  65%,
-  72% {
-    transform: translateX(-34px);
-  }
-}
-
-.guide-anim-jab-front-lead,
-.guide-anim-jab-front-rear {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-.guide-anim-jab-front-lead {
-  animation: g-front 2s var(--ease-out) infinite;
-}
-
-.guide-anim-jab-front-rear {
-  animation: g-front 2s var(--ease-out) 1s infinite;
-}
-
-@keyframes g-front {
-  0%,
-  40%,
-  100% {
-    transform: scale(1);
-  }
-  50%,
-  56% {
-    transform: scale(1.12) translateY(-6px);
-  }
-}
-
-.guide-anim-ghost {
-  animation: g-ghost 3.2s ease-in-out infinite;
-}
-
-.guide-anim-ghost--late {
-  animation-delay: 1.6s;
-}
-
-@keyframes g-ghost {
-  0%,
-  100% {
-    opacity: 0.35;
-  }
-  40%,
-  60% {
-    opacity: 1;
   }
 }
 

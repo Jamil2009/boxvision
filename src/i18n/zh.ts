@@ -589,7 +589,7 @@ export const zh: Messages = {
     eyebrow: (i: number, n: number) => `摄像头摆放 · 第 ${i}/${n} 步`,
     steps: [
       {
-        title: '从正面、略带角度拍摄',
+        title: '手机放在哪里',
         points: [
           '把手机放在 **2–3 米** 外，朝你的前手肩方向转约 **30°**。',
           '**不要从背后拍**：身体会挡住双臂。',
@@ -597,21 +597,21 @@ export const zh: Messages = {
         ],
       },
       {
-        title: '镜头与胸口同高，手机保持稳定',
+        title: '多高、多远',
         points: [
           '把手机抬到大约 **胸口高度**（1.2–1.4 米），镜头保持水平。',
           '使用三脚架，或把手机靠在稳固的物体上。晃动的镜头看起来就像在出拳。',
         ],
       },
       {
-        title: '整个上半身都在画面内',
+        title: '画面里必须有什么',
         points: [
           '头部、**完全伸直的双臂** 和髋部都必须留在画面内。',
           '先打一记长刺拳，确认拳套没有出画。',
         ],
       },
       {
-        title: '光线在前方、60 帧、横屏',
+        title: '光线和视频设置',
         points: [
           '面向光源。身后明亮的窗户会让你变成剪影。',
           '如果手机支持，请用 **横屏** 和 **60 帧** 拍摄：30 帧时快速出拳会模糊。',
@@ -619,14 +619,23 @@ export const zh: Messages = {
       },
     ],
     art: {
-      best: '最佳位置',
-      you: '你',
-      behind: '背后',
-      side: '正侧面',
-      chest: '胸口',
-      head: '头部',
-      hips: '髋部',
-      safe: '两只拳套都在绿框内',
+      goodView: '正前方偏 30°',
+      goodNote: '双臂都看得见',
+      behindView: '从背后',
+      behindNote: '身体挡住双臂',
+      sideView: '正侧面',
+      sideNote: '远侧手臂被挡住',
+      height: '1.2–1.4 米',
+      distance: '2–3 米',
+      chest: '胸口高度',
+      framingGood: '头、拳套和髋部都在画面内',
+      framingGoodNote: '手臂伸直时也是',
+      framingBad: '太近了',
+      framingBadNote: '头和拳套被切掉',
+      lightGood: '光照在你身上',
+      lightGoodNote: '灯或窗户在前方',
+      lightBad: '窗户在身后',
+      lightBadNote: '你会变成黑色剪影',
       fps: '60 帧',
       landscape: '横屏',
     },
