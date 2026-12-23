@@ -244,6 +244,20 @@ function Mitt({ at, angle, flash }: { at: P; angle: number; flash: number }) {
   );
 }
 
+/** One punch at the moment of impact, still: the pictures of the static pages. */
+export function MoveStill({ punch, label }: { punch: number; label: string }) {
+  const mitt = MITT[punch];
+  return (
+    <svg viewBox="30 16 230 232" role="img" aria-label={label}>
+      <rect x={30} y={236} width={230} height={12} fill="#161614" />
+      <g transform="translate(118 236)">
+        {mitt && <Mitt at={mitt.at} angle={mitt.angle} flash={0.6} />}
+        <Figure pose={{ ...GUARD, ...STRIKE[punch]?.hit }} />
+      </g>
+    </svg>
+  );
+}
+
 const reduceMotion = (): boolean =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 

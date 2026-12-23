@@ -40,7 +40,7 @@ import {
 import { WARNING_SEC } from '../core/workout';
 import { useI18n } from '../i18n/context';
 import type { Messages } from '../i18n/en';
-import { LOCALE_ORDER, MESSAGES, type Locale } from '../i18n/locales';
+import { LINK, LOCALE_ORDER, MESSAGES, type Locale } from '../i18n/locales';
 import { History } from './History';
 import { Home } from './Home';
 import { BrandMark, Icon } from './Icon';
@@ -94,6 +94,10 @@ function fileError(err: unknown): AppError {
 }
 
 type View = 'home' | 'today' | 'course' | 'train' | 'progress' | 'history' | 'label' | 'review';
+
+/** The static pages link straight to the test or the course; otherwise the cover comes first. */
+const firstView = (): View =>
+  LINK.open === 'course' ? 'course' : LINK.open === 'test' || hasSeenHome() ? 'today' : 'home';
 
 /** A course lesson as a one-round workout: its length, and the coach when it has calls. */
 const lessonProgram = (id: LessonId): Program => ({
@@ -156,7 +160,7 @@ export function App() {
   const [aspect, setAspect] = useState(16 / 9);
   const [result, setResult] = useState<RoundResult | null>(null);
   const [error, setError] = useState<AppError | null>(null);
-  const [view, setView] = useState<View>(() => (hasSeenHome() ? 'today' : 'home'));
+  const [view, setView] = useState<View>(firstView);
   const [history, setHistory] = useState<HistoryEntry[]>(loadHistory);
   /** BoxVision Test results, newest first. */
   const [assessments, setAssessments] = useState<Assessment[]>(loadAssessments);
@@ -1070,7 +1074,14 @@ export function App() {
         }}
       />
 
-      <footer className="footer">{t.app.footer}</footer>
+      <footer className="footer">
+        <p className="footer__pages">
+          <a href={`./${locale}/test/`}>{t.programs.names.test}</a>
+          <a href={`./${locale}/course/`}>{t.app.course}</a>
+          <a href={`./${locale}/punch-counter/`}>{t.report.methodTitle}</a>
+        </p>
+        {t.app.footer}
+      </footer>
     </div>
   );
 }

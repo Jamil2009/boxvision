@@ -68,7 +68,9 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (request.mode === 'navigate') {
-    event.respondWith(page(event));
+    // Only the app itself. The static pages (/ru/course/ …, scripts/pages.ts) go straight to the
+    // network: stored as './' they would replace the app when offline.
+    if (isApp(url)) event.respondWith(page(event));
   } else if (MODEL_PATH.test(url.pathname)) {
     event.respondWith(cacheFirst(event, MODELS_CACHE));
   } else if (APP_PATH.test(url.pathname)) {
@@ -85,6 +87,12 @@ function isCacheable(response, url) {
   const type = response.headers.get('content-type') || '';
   const wantsHtml = url.pathname.endsWith('/') || url.pathname.endsWith('.html');
   return wantsHtml || !type.includes('text/html');
+}
+
+/** The app's own address: the folder this worker serves, or its index.html. */
+function isApp(url) {
+  const root = new URL('./', self.location.href).pathname;
+  return url.pathname === root || url.pathname === `${root}index.html`;
 }
 
 async function cacheFirst(event, cacheName) {

@@ -249,7 +249,7 @@ npm run dev      # http://localhost:5173
 
 ```bash
 npm run check    # typecheck + lint + format + unit tests
-npm run build    # static site in dist/, works from any sub-path
+npm run build    # static site in dist/; the app works from any sub-path, the search pages (scripts/pages.ts) from the domain root
 ```
 
 The camera needs HTTPS or `localhost`. During development, `?video=/path/to/clip.mp4` loads a local video without the file picker.

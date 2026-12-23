@@ -5,7 +5,7 @@
   "description": "On-device AI boxing coach for people who train without a personal coach: a skill test with a level, a daily focus on the weakest skill, punch counting, speed, timed rounds and progress — from a phone camera, with nothing uploaded.",
   "author": "Jamil Faraj",
   "license": "MIT",
-  "homepage": "https://jamil2009.github.io/boxvision/",
+  "homepage": "https://boxvisionaz.com/",
   "repository": {
     "type": "git",
     "url": "https://github.com/Jamil2009/boxvision.git"
@@ -27,7 +27,7 @@
   "scripts": {
     "assets": "node scripts/prepare-assets.mjs",
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && tsx --tsconfig tsconfig.app.json scripts/pages.ts",
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "lint": "eslint .",

@@ -153,6 +153,21 @@ select {
   color: var(--muted);
 }
 
+.footer__pages {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 var(--space-5);
+  margin: 0;
+}
+
+.footer__pages a {
+  padding: 12px 0;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  text-underline-offset: 3px;
+}
+
 @media (max-width: 1000px) {
   .workspace {
     grid-template-columns: minmax(0, 1fr);

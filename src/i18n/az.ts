@@ -590,7 +590,7 @@ export const az: Messages = {
     leadP1:
       'BoxVision istənilən telefonun kamerasını boks məşqçisinə çevirir. Poza modeli hər kadrda bədənin 33 nöqtəsini tapır; zalda işarələnmiş videolar üzərində qurulub yoxlanılmış detektor zərbələri sayır, cəbi yan zərbədən ayırır və sürəti ölçür.',
     leadP2:
-      'BoxVision testi ilə başlayın: hər biri bir dəqiqəlik üç raund səviyyənizi və beş bacarığın qiymətini verir. Sonra tətbiq ən zəif bacarığınızı məşq etdirir — qonqla raundlar, səslə deyilən kombinasiyalar — və iki həftədən bir yenidən yoxlayır ki, nəyin artdığı görünsün. Azərbaycan, rus, ingilis və Çin dillərində.',
+      'BoxVision testi ilə başla: hər biri bir dəqiqəlik üç raund səviyyəni və beş bacarığın qiymətini verir. Sonra tətbiq ən zəif bacarığını məşq etdirir — qonqla raundlar, səslə deyilən kombinasiyalar — və iki həftədən bir yenidən yoxlayır ki, nəyin artdığı görünsün. Azərbaycan, rus, ingilis və Çin dillərində.',
     numbers: {
       f1: 'Real videolarda F1',
       landmarks: 'Kadrda bədən nöqtəsi',

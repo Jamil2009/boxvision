@@ -14,8 +14,27 @@ const STORAGE_KEY = 'boxvision.locale';
 
 const isLocale = (v: unknown): v is Locale => v === 'en' || v === 'ru' || v === 'az' || v === 'zh';
 
+/**
+ * What a link from the static pages asked for (scripts/pages.ts): /?lang=ru&open=course. Read
+ * once at start-up and removed from the address, so a reload keeps the visitor's later choices.
+ */
+export const LINK: { lang: Locale | null; open: string | null } = (() => {
+  if (typeof window === 'undefined') return { lang: null, open: null };
+  const url = new URL(window.location.href);
+  const lang = url.searchParams.get('lang');
+  const open = url.searchParams.get('open');
+  if (lang !== null || open !== null) {
+    url.searchParams.delete('lang');
+    url.searchParams.delete('open');
+    window.history.replaceState(null, '', url);
+  }
+  if (isLocale(lang)) saveLocale(lang);
+  return { lang: isLocale(lang) ? lang : null, open };
+})();
+
 /** Saved choice first, then the browser's preferred languages, then English. */
 export function detectLocale(): Locale {
+  if (LINK.lang) return LINK.lang;
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (isLocale(saved)) return saved;
