@@ -154,7 +154,7 @@ export const en = {
     /** BCP 47 tag for speech synthesis and Intl. */
     lang: 'en-US',
     name: 'English',
-    title: 'BoxVision — on-device boxing analysis',
+    title: 'BoxVision — AI boxing coach in your browser',
   },
   app: {
     onDevice: 'On-device',

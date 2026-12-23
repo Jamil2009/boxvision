@@ -7,17 +7,56 @@
     <meta name="color-scheme" content="dark" />
     <meta
       name="description"
-      content="BoxVision counts punches, measures punch speed and warns when your guard drops — from a phone camera, entirely on-device."
+      content="Learn boxing without a personal coach. BoxVision uses your phone camera to count punches, measure their speed and warn you when your guard drops. Free, private, works offline."
     />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-title" content="BoxVision" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <title>BoxVision — on-device boxing analysis</title>
+    <link rel="canonical" href="https://boxvisionaz.com/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://boxvisionaz.com/" />
+    <meta property="og:title" content="BoxVision — AI boxing coach in your browser" />
+    <meta
+      property="og:description"
+      content="Learn boxing without a personal coach. BoxVision uses your phone camera to count punches, measure their speed and warn you when your guard drops. Free, private, works offline."
+    />
+    <meta property="og:image" content="https://boxvisionaz.com/og.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <title>BoxVision — AI boxing coach in your browser</title>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "BoxVision",
+        "url": "https://boxvisionaz.com/",
+        "description": "Learn boxing without a personal coach. BoxVision uses your phone camera to count punches, measure their speed and warn you when your guard drops. Free, private, works offline.",
+        "applicationCategory": "SportsApplication",
+        "operatingSystem": "Any (web browser)",
+        "inLanguage": ["en", "az", "ru", "zh"],
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "author": {
+          "@type": "Person",
+          "@id": "https://jamilfaraj.com/#me",
+          "name": "Jamil Faraj",
+          "url": "https://jamilfaraj.com/"
+        }
+      }
+    </script>
   </head>
   <body>
-    <noscript>BoxVision needs JavaScript to run.</noscript>
+    <noscript>
+      <h1>BoxVision</h1>
+      <p>
+        Learn boxing without a personal coach. BoxVision uses your phone camera to count punches,
+        measure their speed and warn you when your guard drops. Free, private, works offline.
+      </p>
+      <p>
+        BoxVision needs JavaScript to run. Made by
+        <a href="https://jamilfaraj.com/">Jamil Faraj</a>.
+      </p>
+    </noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -106,7 +106,7 @@ const LESSON_TEXT = {
 };
 
 export const zh: Messages = {
-  meta: { lang: 'zh-CN', name: '中文', title: 'BoxVision — 本地拳击分析' },
+  meta: { lang: 'zh-CN', name: '中文', title: 'BoxVision — 浏览器里的 AI 拳击教练' },
   app: {
     onDevice: '本机处理',
     privacy: ' · 视频不会离开浏览器',

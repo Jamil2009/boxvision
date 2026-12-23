@@ -149,7 +149,7 @@ const LESSON_TEXT = {
 };
 
 export const ru: Messages = {
-  meta: { lang: 'ru-RU', name: 'Русский', title: 'BoxVision — анализ бокса на устройстве' },
+  meta: { lang: 'ru-RU', name: 'Русский', title: 'BoxVision — ИИ-тренер по боксу в браузере' },
   app: {
     onDevice: 'На устройстве',
     privacy: ' · видео не покидает браузер',

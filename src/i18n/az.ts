@@ -146,7 +146,11 @@ const LESSON_TEXT = {
 };
 
 export const az: Messages = {
-  meta: { lang: 'az-AZ', name: 'Azərbaycanca', title: 'BoxVision — cihazda boks təhlili' },
+  meta: {
+    lang: 'az-AZ',
+    name: 'Azərbaycanca',
+    title: 'BoxVision — brauzerdə süni intellektli boks məşqçisi',
+  },
   app: {
     onDevice: 'Cihazda',
     privacy: ' · video brauzerdən çıxmır',

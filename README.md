@@ -4,7 +4,7 @@
 
 **Test → learn → train → feedback → progress** is the whole loop: the test says where you are, the course teaches the punches one lesson at a time, the programs train your weakest skill.
 
-**Try it:** https://jamil2009.github.io/boxvision/ (choose **Demo** to see a synthetic round without a camera)
+**Try it:** https://boxvisionaz.com (choose **Demo** to see a synthetic round without a camera)
 
 [![CI](https://github.com/Jamil2009/boxvision/actions/workflows/ci.yml/badge.svg)](https://github.com/Jamil2009/boxvision/actions/workflows/ci.yml) ![MIT licence](https://img.shields.io/badge/licence-MIT-d92b2b)
 
