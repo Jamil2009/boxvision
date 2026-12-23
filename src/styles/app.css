@@ -265,7 +265,10 @@ select {
 
 .stage {
   position: relative;
-  width: min(100%, calc((100dvh - var(--header-h) - 48px) * var(--aspect, 1.7778)));
+  width: min(
+    100%,
+    calc((100dvh - var(--header-h) - var(--tabbar-h, 0px) - 48px) * var(--aspect, 1.7778))
+  );
   aspect-ratio: var(--aspect, 1.7778);
   margin: 0 auto;
   background: var(--surface);
@@ -794,6 +797,8 @@ select {
 }
 
 .select {
+  max-width: 100%;
+  text-overflow: ellipsis;
   height: 32px;
   padding: 0 28px 0 10px;
   border-radius: var(--r-sm);
@@ -853,6 +858,8 @@ select {
   margin: 0 auto;
   padding: var(--space-5) var(--space-5) var(--space-6);
   display: grid;
+  /* wide charts and tables shrink or scroll; they never widen the page */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   animation: report-in var(--dur) var(--ease-out);
 }

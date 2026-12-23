@@ -200,28 +200,30 @@ export function RateChart({ buckets }: { buckets: readonly Bucket[] }) {
       </div>
       <details className="data-table-toggle">
         <summary>{msg.charts.asTable}</summary>
-        <table className="table" style={{ marginTop: 8 }}>
-          <thead>
-            <tr>
-              <th scope="col">{msg.charts.interval}</th>
-              <th scope="col">{msg.punch.role('lead')}</th>
-              <th scope="col">{msg.punch.role('rear')}</th>
-              <th scope="col">{msg.charts.meanSpeed}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {buckets.map((b) => (
-              <tr key={b.start}>
-                <td>
-                  {formatClock(b.start)}–{formatClock(b.end)}
-                </td>
-                <td>{b.counts.lead}</td>
-                <td>{b.counts.rear}</td>
-                <td>{b.meanSpeed === null ? '—' : dec(b.meanSpeed, 1, locale)}</td>
+        <div className="table-scroll" style={{ marginTop: 8 }}>
+          <table className="table">
+            <thead>
+              <tr>
+                <th scope="col">{msg.charts.interval}</th>
+                <th scope="col">{msg.punch.role('lead')}</th>
+                <th scope="col">{msg.punch.role('rear')}</th>
+                <th scope="col">{msg.charts.meanSpeed}</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {buckets.map((b) => (
+                <tr key={b.start}>
+                  <td>
+                    {formatClock(b.start)}–{formatClock(b.end)}
+                  </td>
+                  <td>{b.counts.lead}</td>
+                  <td>{b.counts.rear}</td>
+                  <td>{b.meanSpeed === null ? '—' : dec(b.meanSpeed, 1, locale)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </details>
     </>
   );

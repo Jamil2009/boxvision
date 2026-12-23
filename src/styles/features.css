@@ -111,9 +111,108 @@
   }
 }
 
-@media (max-width: 400px) {
-  .brand__name {
-    display: none;
+/*
+ * Phones: the logo, five sections and the language don't fit in one row (the header pushed the
+ * whole page wider than the screen). As in any phone app, the sections move to a bar at the
+ * bottom, with their names, and the top keeps the logo and the language.
+ */
+@media (max-width: 640px) {
+  .app {
+    --tabbar-h: calc(58px + env(safe-area-inset-bottom));
+    padding-bottom: var(--tabbar-h);
+  }
+
+  .header {
+    /* a blurred header would become the containing block of the fixed bar inside it */
+    backdrop-filter: none;
+    background: var(--page);
+  }
+
+  .nav {
+    position: fixed;
+    inset: auto 0 0;
+    height: var(--tabbar-h);
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0;
+    padding: 4px 4px env(safe-area-inset-bottom);
+    border: 0;
+    border-top: 1px solid var(--border-strong);
+    border-radius: 0;
+    background: var(--page);
+  }
+
+  .nav__item {
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    height: auto;
+    min-width: 0;
+    padding: 0;
+    font-size: 11px;
+    line-height: 1.2;
+  }
+
+  .nav__item svg {
+    width: 21px;
+    height: 21px;
+  }
+
+  .nav__item[aria-current='page'] {
+    background: transparent;
+  }
+
+  .nav__item[aria-current='page'] svg {
+    color: var(--brand);
+  }
+
+  .nav__label {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* iPhones zoom the page in when a control with text under 16px is tapped */
+  .lang-picker select {
+    height: 40px;
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 350px) {
+  .nav__item {
+    font-size: 10px;
+  }
+
+  .panel__section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .panel fieldset {
+    min-width: 0;
+  }
+
+  /* long option names wrap instead of widening the page */
+  .segmented {
+    grid-auto-columns: minmax(0, 1fr);
+  }
+
+  .segmented__option span {
+    height: 100%;
+    min-height: 34px;
+    padding: 2px;
+    font-size: 11px;
+    line-height: 1.2;
+    text-align: center;
+    hyphens: auto;
+    overflow-wrap: anywhere;
+  }
+
+  .panel__heading,
+  .field-row {
+    flex-wrap: wrap;
   }
 }
 

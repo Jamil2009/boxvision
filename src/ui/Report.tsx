@@ -342,42 +342,44 @@ export function Report({
         <section className="card">
           <h2 className="card__title">{r.typesTitle}</h2>
           <p className="card__subtitle">{r.typesSubtitle}</p>
-          <table className="table" style={{ marginTop: 16 }}>
-            <thead>
-              <tr>
-                <th scope="col">{r.hand}</th>
-                {KINDS.map((k) => (
-                  <th key={k} scope="col">
-                    {t.punch.kind(k)}
-                  </th>
-                ))}
-                <th scope="col">{r.total}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {ROLES.map((role) => (
-                <tr key={role}>
-                  <td>
-                    <span className="legend__item">
-                      <span className={`swatch swatch--${role}`} aria-hidden="true" />
-                      {t.punch.role(role)}
-                    </span>
-                  </td>
+          <div className="table-scroll" style={{ marginTop: 16 }}>
+            <table className="table">
+              <thead>
+                <tr>
+                  <th scope="col">{r.hand}</th>
                   {KINDS.map((k) => (
-                    <td key={k}>{summary.matrix[role][k]}</td>
+                    <th key={k} scope="col">
+                      {t.punch.kind(k)}
+                    </th>
                   ))}
-                  <td>{summary.byRole[role]}</td>
+                  <th scope="col">{r.total}</th>
                 </tr>
-              ))}
-              <tr className="table__total">
-                <td>{r.total}</td>
-                {KINDS.map((k) => (
-                  <td key={k}>{summary.matrix.lead[k] + summary.matrix.rear[k]}</td>
+              </thead>
+              <tbody>
+                {ROLES.map((role) => (
+                  <tr key={role}>
+                    <td>
+                      <span className="legend__item">
+                        <span className={`swatch swatch--${role}`} aria-hidden="true" />
+                        {t.punch.role(role)}
+                      </span>
+                    </td>
+                    {KINDS.map((k) => (
+                      <td key={k}>{summary.matrix[role][k]}</td>
+                    ))}
+                    <td>{summary.byRole[role]}</td>
+                  </tr>
                 ))}
-                <td>{summary.total}</td>
-              </tr>
-            </tbody>
-          </table>
+                <tr className="table__total">
+                  <td>{r.total}</td>
+                  {KINDS.map((k) => (
+                    <td key={k}>{summary.matrix.lead[k] + summary.matrix.rear[k]}</td>
+                  ))}
+                  <td>{summary.total}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </section>
       </div>
 
