@@ -309,13 +309,15 @@ ${LOCALE_ORDER.map((x) => `<link rel="alternate" hreflang="${htmlLang(x)}" href=
 <meta property="og:image" content="${SITE}og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0d0d0d">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
+<link rel="icon" href="/icons/icon-96.png?v=2" type="image/png" sizes="96x96">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2">
 <link rel="stylesheet" href="${css}">
 <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>
 </head>
 <body>
 <header class="top">
-<a class="brand" href="${href(l, 'home')}"><img src="/favicon.svg" alt="" width="30" height="30">BoxVision</a>
+<a class="brand" href="${href(l, 'home')}"><img src="/favicon.svg?v=2" alt="" width="30" height="30">BoxVision</a>
 <nav class="langs" aria-label="Language">${LOCALE_ORDER.map((x) => `<a href="${href(x, page)}" hreflang="${htmlLang(x)}" lang="${htmlLang(x)}"${x === l ? ' aria-current="page"' : ''}>${LANG_LABEL[x]}</a>`).join('')}</nav>
 </header>
 <main>
